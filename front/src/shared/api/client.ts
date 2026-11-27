@@ -6,12 +6,13 @@
 // (amb `status`, `code` i `requestId`) i propaga l'`AbortSignal` que li passi qui crida.
 //
 // La injecció de capçaleres del mode "veure com" viu aquí i només aquí: cap
-// component fa `fetch` a `/api/*` pel seu compte.
+// component fa `fetch` a `/api/*` pel seu compte. `createClient()` permet
+// injectar-ne la font; la instància compartida (`request`) llegeix `localStorage`.
 //
-// Capçaleres del mode "veure com" de l'admin (`x-view-role` + `x-view-adf-id`,
-// llegides de `localStorage`). El backend les ignora si la sessió no és
-// d'admin, de manera que mai permeten escalar privilegis: només degraden una
-// sessió real d'admin al rol/ADF previsualitzats.
+// Capçaleres del mode "veure com" de l'admin (`x-view-role` + `x-view-adf-id`).
+// El backend les ignora si la sessió no és d'admin, de manera que mai permeten
+// escalar privilegis: només degraden una sessió real d'admin al rol/ADF
+// previsualitzats.
 import { storageKey } from "@/utils/storageKeys";
 
 const VIEW_ROLE_KEY = storageKey("view_role");
@@ -50,8 +51,8 @@ function readLS(key: string): string | null {
   }
 }
 
-/** Capçaleres de "veure com" (buit si no hi ha cap vista activa). */
-function getViewAsHeaders(): Record<string, string> {
+/** Lector per defecte de "veure com": `view_role` + `active_adf_id` de `localStorage`. */
+export function viewAsHeadersFromStorage(): Record<string, string> {
   const role = readLS(VIEW_ROLE_KEY);
   if (role !== "coordinador" && role !== "voluntari") {
     return {};
@@ -66,21 +67,6 @@ function getViewAsHeaders(): Record<string, string> {
 
 /** Petició amb capçaleres ja normalitzades (les que construeix `request`). */
 type ApiInit = RequestInit & { headers?: Record<string, string> };
-
-/**
- * Afegeix les capçaleres de "veure com" a una petició de `/api/*`. Les rutes
- * d'identitat (`/api/auth/*`, `/api/config`) no les duen mai.
- */
-function withViewAsHeaders(url: string, init: ApiInit): ApiInit {
-  if (!url.includes("/api/") || PASSTHROUGH.some((p) => url.includes(p))) {
-    return init;
-  }
-  const extra = getViewAsHeaders();
-  if (Object.keys(extra).length === 0) {
-    return init;
-  }
-  return { ...init, headers: { ...init.headers, ...extra } };
-}
 
 /** Error d'una resposta HTTP de l'API. */
 export class ApiError extends Error {
@@ -177,48 +163,89 @@ async function toApiError(response: Response, sentRequestId: string | null): Pro
   return new ApiError(message, response.status, code, requestId);
 }
 
-/**
- * Petició tipada a l'API pròpia.
- *
- * - `query` s'afegeix a la URL; `body` es serialitza com a JSON.
- * - `credentials: "same-origin"` per defecte (la sessió viatja en cookie httpOnly).
- * - Respostes no-2xx → `ApiError`; `AbortError` es propaga tal qual perquè qui
- *   crida (o TanStack Query) la pugui ignorar.
- */
-export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = "GET", query, body, headers, ...rest } = options;
-  const requestId = newRequestId();
-  const baseHeaders: Record<string, string> = requestId
-    ? { [REQUEST_ID_HEADER]: requestId, ...headers }
-    : { ...headers };
-
-  const init: ApiInit = {
-    credentials: "same-origin",
-    ...rest,
-    method,
-    headers: baseHeaders,
-  };
-  if (body !== undefined) {
-    init.body = JSON.stringify(body);
-    init.headers = { "Content-Type": "application/json", ...baseHeaders };
-  }
-
-  const url = buildUrl(path, query);
-  const response = await fetch(url, withViewAsHeaders(url, init));
-  if (!response.ok) {
-    throw await toApiError(response, requestId);
-  }
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
-
-  const text = await response.text();
-  if (text.trim() === "") {
-    return undefined as unknown as T;
-  }
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    throw new ApiError("Resposta de l'API no vàlida", response.status, "INVALID_JSON", requestId);
-  }
+/** Opcions de `createClient()`. */
+export interface ClientOptions {
+  /**
+   * D'on surten les capçaleres de "veure com". Per defecte,
+   * `viewAsHeadersFromStorage` (llegeix `localStorage`); injectar-ne una altra
+   * fa el client provable sense tocar l'emmagatzematge del navegador.
+   */
+  getViewAsHeaders?: () => Record<string, string>;
 }
+
+/**
+ * Crea un client d'API amb la font de "veure com" indicada.
+ *
+ * La injecció viu aquí i només aquí: cap component fa `fetch` a `/api/*` pel
+ * seu compte, i el mòdul exporta una instància per defecte (`request`) que
+ * llegeix `localStorage`.
+ */
+export function createClient(options: ClientOptions = {}) {
+  const getViewAsHeaders = options.getViewAsHeaders ?? viewAsHeadersFromStorage;
+
+  /**
+   * Afegeix les capçaleres de "veure com" a una petició de `/api/*`. Les rutes
+   * d'identitat (`/api/auth/*`, `/api/config`) no les duen mai.
+   */
+  function withViewAsHeaders(url: string, init: ApiInit): ApiInit {
+    if (!url.includes("/api/") || PASSTHROUGH.some((p) => url.includes(p))) {
+      return init;
+    }
+    const extra = getViewAsHeaders();
+    if (Object.keys(extra).length === 0) {
+      return init;
+    }
+    return { ...init, headers: { ...init.headers, ...extra } };
+  }
+
+  /**
+   * Petició tipada a l'API pròpia.
+   *
+   * - `query` s'afegeix a la URL; `body` es serialitza com a JSON.
+   * - `credentials: "same-origin"` per defecte (la sessió viatja en cookie httpOnly).
+   * - Respostes no-2xx → `ApiError`; `AbortError` es propaga tal qual perquè qui
+   *   crida (o TanStack Query) la pugui ignorar.
+   */
+  async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+    const { method = "GET", query, body, headers, ...rest } = options;
+    const requestId = newRequestId();
+    const baseHeaders: Record<string, string> = requestId
+      ? { [REQUEST_ID_HEADER]: requestId, ...headers }
+      : { ...headers };
+
+    const init: ApiInit = {
+      credentials: "same-origin",
+      ...rest,
+      method,
+      headers: baseHeaders,
+    };
+    if (body !== undefined) {
+      init.body = JSON.stringify(body);
+      init.headers = { "Content-Type": "application/json", ...baseHeaders };
+    }
+
+    const url = buildUrl(path, query);
+    const response = await fetch(url, withViewAsHeaders(url, init));
+    if (!response.ok) {
+      throw await toApiError(response, requestId);
+    }
+    if (response.status === 204) {
+      return undefined as unknown as T;
+    }
+
+    const text = await response.text();
+    if (text.trim() === "") {
+      return undefined as unknown as T;
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new ApiError("Resposta de l'API no vàlida", response.status, "INVALID_JSON", requestId);
+    }
+  }
+
+  return { request };
+}
+
+/** Client compartit de l'aplicació (llegeix "veure com" de `localStorage`). */
+export const request = createClient().request;

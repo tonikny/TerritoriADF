@@ -198,6 +198,7 @@ Els tests viuen al costat del codi que proven i es descobreixen sols: `npm test 
 | `front/src/map/core/engineSelection.test.ts`             | MapLibre per defecte amb WebGL2, fallback sense WebGL2, overrides explícits i prioritat de `?engine=` sobre el fallback de sessió.     |
 | `front/src/map/core/builders.test.ts`                    | Marcadors d'hidrant/incidència/tracking, arrossegament retallat al radi, màscara o frontera segons capa tècnica i línies de ruta.      |
 | `front/src/shared/api/client.test.ts`                    | Client d'API: query serialitzada, cos JSON amb credencials, `ApiError` amb estat i codi, resposta 204 i propagació de l'`AbortSignal`. |
+| `front/src/shared/api/clientViewAs.test.ts`              | «Veure com» al client: lector injectable i de `localStorage`, i capçaleres només a les rutes de dades.                                 |
 | `front/src/features/incidencies/useIncidencies.test.tsx` | Cursa en canviar d'ADF: la resposta de l'ADF anterior no trepitja la de l'ADF activa.                                                  |
 | `front/src/features/hidrants/hidrantDisplay.test.ts`     | Imatges d'hidrant: UUID de Panoramax i llista d'hosts permesos, amb rebuig de path traversal i `javascript:`.                          |
 | `front/src/features/osm/OsmSyncPanel.test.tsx`           | Selecció múltiple de pendents entre seccions, accions per lots i confirmació de descartar.                                             |
