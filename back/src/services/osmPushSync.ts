@@ -3,7 +3,8 @@ import type { OsmPushResult } from "@territoriadf/contracts/sync";
 
 import { HidrantsRepository, type HidrantData } from "../db/repositories/hidrantsRepository.js";
 import * as osmApi from "./osmApi.js";
-import { sendTelegramMessage } from "../utils/telegram.js";
+import type { Notifier } from "../ports.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { tryAutoResolve, type ConflictDetail } from "./osmConflictResolver.js";
 import { validateHydrantTags } from "./osmDataValidator.js";
 import { computeDiffStrings } from "./osmDiff.js";
@@ -78,10 +79,13 @@ export function buildChangesetComment(pending: HidrantData[]): string {
  * 6. Tancar changeset
  * 7. Notificar a l'admin via Telegram si hi ha conflictes
  */
-export async function pushSyncToOSM(options?: {
-  ids?: string[];
-  adfId?: number;
-}): Promise<OsmPushResult> {
+export async function pushSyncToOSM(
+  options?: {
+    ids?: string[];
+    adfId?: number;
+  },
+  deps: ServiceDeps = defaultDeps,
+): Promise<OsmPushResult> {
   const startTime = Date.now();
   log.info({ ...options }, "Iniciant push sync");
 
@@ -175,7 +179,7 @@ export async function pushSyncToOSM(options?: {
       },
       "Notificant conflictes via Telegram",
     );
-    await notifyConflicts(conflictDetails);
+    await notifyConflicts(conflictDetails, deps.notifier);
   } else {
     log.info("No hi ha conflictes per notificar");
   }
@@ -478,7 +482,7 @@ async function processDelete(
 
 // --- Helpers ---
 
-async function notifyConflicts(conflicts: ConflictDetail[]) {
+async function notifyConflicts(conflicts: ConflictDetail[], notifier: Notifier) {
   let msg = `⚠️ <b>Conflictes OSM detectats</b> (${conflicts.length})\n\n`;
 
   for (const c of conflicts) {
@@ -491,5 +495,6 @@ async function notifyConflicts(conflicts: ConflictDetail[]) {
 
   msg += `Resol-los a l'administració o descarrega el fitxer .osc`;
 
-  await sendTelegramMessage(msg);
+  // Els conflictes són de l'administració global, no d'una ADF concreta.
+  await notifier.notifyAdmins(msg);
 }

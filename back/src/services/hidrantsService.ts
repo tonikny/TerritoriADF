@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { HidrantsRepository } from "../db/repositories/hidrantsRepository.js";
 import { syncAdfFromOSM } from "./osmSync.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { NotFoundError, BadRequestError } from "../errors.js";
 import {
   osm2Ui,
@@ -15,8 +16,8 @@ import { parseOsmTags, parseServiceTags, parseSyncError } from "../utils/jsonCol
 import { assertPointInAdf } from "./adfArea.js";
 
 export const HidrantsService = {
-  async forceSync(adfId: number, force = false) {
-    const result = await syncAdfFromOSM(adfId, force);
+  async forceSync(adfId: number, force = false, deps: ServiceDeps = defaultDeps) {
+    const result = await syncAdfFromOSM(adfId, force, deps);
     return result;
   },
 

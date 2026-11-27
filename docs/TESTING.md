@@ -183,14 +183,21 @@ codi 1.
 
 ### 3. Efectes de xarxa dins de serveis que es poden importar
 
-`osmPushSync` crida `fetch` a OSM, `incidenciesService` dispara Telegram amb
-`void sendTelegramMessage(...)`, i `mqtt.ts` crea un client en arrencar el
+`osmPushSync` crida `fetch` a OSM, i `mqtt.ts` crea un client en arrencar el
 servei. Els tests han de **mockejar mòduls sencers** (`vi.mock("../src/services/osmApi.js")`),
 la qual cosa acobla el test a la ruta interna d'import.
 
-**Millora:** ports/adapters injectats (`OsmGateway`, `Notifier`, `MqttGateway`,
-`fetch` injectable) i implementacions no-op o fake als tests. Així el test
-decideix el comportament sense conèixer la ruta del mòdul.
+**Fet:** les notificacions i el temps entren pels ports de `back/src/ports.ts`
+(`Notifier` i `Clock`), amb la implementació de producció a
+`back/src/services/deps.ts`. `incidenciesService` i el pull/push d'OSM reben
+`ServiceDeps` com a últim paràmetre, així que un test injecta un `Notifier` i un
+`Clock` falsos i comprova els missatges sense xarxa ni `vi.mock`
+(`tests/incidenciesNotifications.test.ts`). La notificació s'envia després del
+commit del repositori, mai dins de la transacció.
+
+**Millora pendent:** `OsmGateway`, `MqttGateway` i un `fetch` injectable; que
+`buildApp()` construeixi el contenidor de dependències en lloc del `defaultDeps`
+de mòdul.
 
 ### 4. La lògica de negoci viu barrejada amb HTTP, SQL i notificacions
 
@@ -211,8 +218,9 @@ estan incrustats. Per provar la caducitat d'una cookie o la finestra de 15 minut
 caldria esperar o tocar mòduls.
 
 **Mitigació feta:** els usuaris de test es creen amb un hash de cost 4 (el login
-compara contra el hash desat, així que el test és ràpid). **Millora:** rellotge i
-generador d'IDs injectats; el throttle com a classe amb `now` injectable.
+compara contra el hash desat, així que el test és ràpid), i els serveis de mutació
+llegeixen l'«ara» del port `Clock` (`back/src/ports.ts`). **Millora pendent:**
+generador d'IDs injectat i el throttle com a classe amb `now` injectable.
 
 ### 6. Estat global de mòdul
 

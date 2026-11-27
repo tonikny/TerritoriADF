@@ -108,6 +108,20 @@ La resta del sistema visual (paleta, escala de text, ràdios, elevació, capes i
 - **Salut.** `/healthz` (liveness) i `/readyz` (BD oberta, migracions aplicades i `foreign_keys`), a `back/src/routes/health.ts`.
 - **Encara no hi ha**: mètriques, alertes d'uptime, Sentry/GlitchTip ni replicació de SQLite (Litestream); el backup actual atura el contenidor per fer el checkpoint de WAL.
 
+### 2.5 Ports dels serveis: notificacions i rellotge
+
+Els serveis no importen l'adaptador de Telegram ni llegeixen el rellotge del sistema directament. Reben unes dependències (`ServiceDeps`, a `back/src/services/deps.ts`) amb la implementació de producció per defecte, i els ports són a `back/src/ports.ts`:
+
+- `Notifier`: `notifyAdmins(text)` (bot global d'administració) i `notifyAdf(adfId, text)` (grup de Telegram de l'ADF). La implementació no llança mai: quan s'envia, l'escriptura ja s'ha desat.
+- `Clock`: `nowIso()`, l'única font d'«ara» dels serveis de mutació.
+
+D'aquí surten dues regles:
+
+- **Una notificació s'envia després d'escriure a la BD, mai dins d'una transacció.** Els repositoris tanquen la seva transacció abans de tornar, i és llavors quan el servei crida `deps.notifier` (sense esperar-lo). Així no s'avisa d'un canvi que potser no s'ha desat.
+- **Els serveis no reben `req`/`res` ni retornen codis d'estat**: les rutes tradueixen la petició, decideixen l'estat HTTP i passen només dades de domini (p. ex. `clientBaseUrl`).
+
+Una ruta no injecta res: fa servir el `defaultDeps`. Els tests, en canvi, passen un `Notifier` i un `Clock` falsos (`back/tests/incidenciesNotifications.test.ts`). El contenidor de dependències de `buildApp()` és el pas següent (vegeu [`TESTING.md`](TESTING.md)).
+
 ## 3. Motors de mapa
 
 ### 3.1 Selecció del motor

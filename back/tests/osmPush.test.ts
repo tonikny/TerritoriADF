@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { HidrantsRepository } from "../src/db/repositories/hidrantsRepository.js";
+import { defaultDeps } from "../src/services/deps.js";
 import * as osmApi from "../src/services/osmApi.js";
 import { buildChangesetComment, pushSyncToOSM } from "../src/services/osmPushSync.js";
 import { createHydrant, FULL_OSM_TAGS, resetWorld } from "./helpers/db.js";
@@ -138,7 +139,12 @@ describe("pushSyncToOSM: actualització", () => {
       osmTags: { ...FULL_OSM_TAGS, "addr:street": "Carrer d'OSM" },
     });
 
-    const result = await pushSyncToOSM({ adfId: 278 });
+    // El notifier s'injecta: cap test no ha de dependre que Telegram estigui configurat.
+    const notifier = { notifyAdmins: vi.fn(async () => {}), notifyAdf: vi.fn(async () => {}) };
+    const result = await pushSyncToOSM({ adfId: 278 }, { ...defaultDeps, notifier });
+
+    expect(notifier.notifyAdmins).toHaveBeenCalledWith(expect.stringContaining("Conflictes OSM"));
+    expect(notifier.notifyAdf).not.toHaveBeenCalled();
 
     expect(result.conflicts).toBe(1);
     const row = HidrantsRepository.findByIds(["conflict-hydrant"])[0]!;

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { inTransaction } from "../db/index.js";
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { HidrantsRepository } from "../db/repositories/hidrantsRepository.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { logger } from "../utils/logger.js";
 
 const log = logger.child({ module: "osm", operation: "sync" });
@@ -18,7 +19,11 @@ const log = logger.child({ module: "osm", operation: "sync" });
  *                sinó marca CONFLICT (no sobreescriure)
  *              - CONFLICT/ERROR/REVIEW → no toca
  */
-export async function syncAdfFromOSM(adfId: number, force = false) {
+export async function syncAdfFromOSM(
+  adfId: number,
+  force = false,
+  deps: ServiceDeps = defaultDeps,
+) {
   const startTime = Date.now();
   log.info({ adfId, force }, "Iniciant pull sync per ADF");
 
@@ -79,7 +84,7 @@ export async function syncAdfFromOSM(adfId: number, force = false) {
 
   log.info({ adfId, count: uniqueElements.length, force }, "Rebuts hidrants d'OSM (únics)");
 
-  const syncTimestamp = new Date().toISOString();
+  const syncTimestamp = deps.clock.nowIso();
 
   let skippedCount = 0;
   let conflictCount = 0;

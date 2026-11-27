@@ -16,8 +16,7 @@ import type {
 import type { IncidenciaEventDades } from "@territoriadf/contracts/incidencies";
 import { parseEventDades } from "../utils/jsonColumns.js";
 import { ForbiddenError, NotFoundError } from "../errors.js";
-import { sendTelegramMessage } from "../utils/telegram.js";
-import { sendToAdf } from "./telegramService.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { assertPointInAdf } from "./adfArea.js";
 
 function escapeHtml(text: string | undefined): string {
@@ -133,27 +132,30 @@ export const IncidenciesService = {
     };
   },
 
-  createIncidencia(data: {
-    titol: string;
-    tipus: string;
-    prioritat?: IncidenciaPrioritat;
-    visibilitat?: IncidenciaVisibilitat;
-    lat: number;
-    lon: number;
-    precisio?: IncidenciaPrecisio;
-    adf_id: number;
-    usuari_id: string;
-    nom_usuari?: string;
-    rol_usuari: string;
-    comentari?: string;
-    clientBaseUrl?: string;
-  }) {
+  createIncidencia(
+    data: {
+      titol: string;
+      tipus: string;
+      prioritat?: IncidenciaPrioritat;
+      visibilitat?: IncidenciaVisibilitat;
+      lat: number;
+      lon: number;
+      precisio?: IncidenciaPrecisio;
+      adf_id: number;
+      usuari_id: string;
+      nom_usuari?: string;
+      rol_usuari: string;
+      comentari?: string;
+      clientBaseUrl?: string;
+    },
+    deps: ServiceDeps = defaultDeps,
+  ) {
     // Igual que els hidrants: només es poden crear incidències dins del límit de l'ADF.
     assertPointInAdf(data.adf_id, data.lat, data.lon);
 
     const incidenciaId = randomUUID();
     const eventId = randomUUID();
-    const timestamp = new Date().toISOString();
+    const timestamp = deps.clock.nowIso();
     const nomUsuari = data.nom_usuari || data.usuari_id;
 
     const incidencia: Incidencia = {
@@ -188,6 +190,8 @@ export const IncidenciesService = {
       creat_at: timestamp,
     };
 
+    // El repositori tanca la transacció abans de tornar: a partir d'aquí la
+    // incidència existeix i només llavors es pot notificar.
     IncidenciesRepository.createIncidencia(incidencia, event);
 
     // Notificació Telegram
@@ -205,9 +209,9 @@ ${appUrl ? `📍 <a href="${appUrl}">Veure a l'aplicació</a>` : ""}
 💬 Comentari: ${escapeHtml(data.comentari || "(cap)")}
 👤 Creat per: ${escapeHtml(nomUsuari)}
 `;
-    void sendTelegramMessage(msg);
+    void deps.notifier.notifyAdmins(msg);
     // Igual que als hidrants, notifiquem també el grup de Telegram de l'ADF
-    void sendToAdf(data.adf_id, msg);
+    void deps.notifier.notifyAdf(data.adf_id, msg);
 
     return incidencia;
   },
@@ -218,6 +222,7 @@ ${appUrl ? `📍 <a href="${appUrl}">Veure a l'aplicació</a>` : ""}
     tipusEvent: TipusEvent,
     dades: IncidenciaEventDades,
     clientBaseUrl?: string,
+    deps: ServiceDeps = defaultDeps,
   ) {
     const incidencia = IncidenciesRepository.findById(incidenciaId);
     if (!incidencia) {
@@ -227,7 +232,7 @@ ${appUrl ? `📍 <a href="${appUrl}">Veure a l'aplicació</a>` : ""}
     assertCanAddEvent(incidencia, requester, tipusEvent);
 
     const eventId = randomUUID();
-    const timestamp = new Date().toISOString();
+    const timestamp = deps.clock.nowIso();
     const displayUser = requester.username || requester.id;
 
     const event: IncidenciaEvent = {
@@ -294,13 +299,14 @@ ${appUrl ? `📍 <a href="${appUrl}">Veure a l'aplicació</a>` : ""}
 👤 Per: ${escapeHtml(displayUser)}${linkHtml}`;
     }
 
+    // `addEvent` fa la seva transacció: no es notifica res fins que ha tornat.
     IncidenciesRepository.addEvent(event, updates);
 
     if (msgTelegram) {
-      void sendTelegramMessage(msgTelegram);
+      void deps.notifier.notifyAdmins(msgTelegram);
       // Les edicions també han d'arribar al grup de Telegram de l'ADF
       if (incidencia.adf_id) {
-        void sendToAdf(incidencia.adf_id, msgTelegram);
+        void deps.notifier.notifyAdf(incidencia.adf_id, msgTelegram);
       }
     }
 
