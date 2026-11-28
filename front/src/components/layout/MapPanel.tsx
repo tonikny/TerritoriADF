@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { can } from "@territoriadf/contracts/permissions";
 import type { Position } from "@territoriadf/contracts/tracking";
 
@@ -8,6 +8,7 @@ import { TrackingPopup } from "@/features/tracking/TrackingPopup";
 import { buildNodeSheet } from "@/components/layout/buildNodeSheet";
 import { FlameSpinner } from "@/shared/ui/FlameSpinner";
 import { buildTabs } from "@/components/panel/PanelTabs";
+import { prefetchLazyTabs } from "@/components/panel/tabModules";
 import { useAdf } from "@/contexts/AdfContext";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -49,6 +50,12 @@ export function MapPanel() {
 function MapPanelView() {
   const { activeAdf, boundaryGeojson } = useAdf();
   const { user } = useAuth();
+
+  // Les pestanyes no seleccionades es baixen en segon pla, així que obrir-ne una
+  // no fa esperar la xarxa.
+  useEffect(() => {
+    prefetchLazyTabs();
+  }, []);
 
   const deepLinkNodeId = useMemo(() => getQueryParam("node"), []);
   const deepLinkIncidenciaId = useMemo(() => getQueryParam("incidencia"), []);

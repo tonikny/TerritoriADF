@@ -1,5 +1,12 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { FlameSpinner } from "@/shared/ui/FlameSpinner";
+import {
+  loadConfigTab,
+  loadInformesTab,
+  loadOsmSyncPanel,
+  loadSeguimentTab,
+  loadUsuarisTab,
+} from "./tabModules";
 
 /**
  * Pestanyes carregades sota demanda. Només `MapaTab` (la pestanya per defecte)
@@ -9,24 +16,18 @@ import { FlameSpinner } from "@/shared/ui/FlameSpinner";
  *
  * Els mòduls exporten noms, no `default`; per això el `.then()` en comptes de
  * canviar l'export de cada feature (trencaria la frontera d'importació).
- * Viuen en aquest fitxer, i no a `PanelTabs.tsx`, perquè `react-refresh` només
- * admet fitxers que exportin components.
+ * Els loaders i la precàrrega en segon pla viuen a `tabModules.ts`, perquè
+ * `react-refresh` només admet fitxers que exportin components.
  */
 export const OsmSyncPanel = lazy(() =>
-  import("@/features/osm/OsmSyncPanel").then((m) => ({ default: m.OsmSyncPanel })),
+  loadOsmSyncPanel().then((m) => ({ default: m.OsmSyncPanel })),
 );
 export const SeguimentTab = lazy(() =>
-  import("@/features/tracking/SeguimentTab").then((m) => ({ default: m.SeguimentTab })),
+  loadSeguimentTab().then((m) => ({ default: m.SeguimentTab })),
 );
-export const InformesTab = lazy(() =>
-  import("./tabs/InformesTab").then((m) => ({ default: m.InformesTab })),
-);
-export const UsuarisTab = lazy(() =>
-  import("@/features/users/UsuarisTab").then((m) => ({ default: m.UsuarisTab })),
-);
-export const ConfigTab = lazy(() =>
-  import("./tabs/ConfigTab").then((m) => ({ default: m.ConfigTab })),
-);
+export const InformesTab = lazy(() => loadInformesTab().then((m) => ({ default: m.InformesTab })));
+export const UsuarisTab = lazy(() => loadUsuarisTab().then((m) => ({ default: m.UsuarisTab })));
+export const ConfigTab = lazy(() => loadConfigTab().then((m) => ({ default: m.ConfigTab })));
 
 /**
  * Frontera per pestanya: una pestanya lenta no buida les altres. El fallback
