@@ -83,7 +83,8 @@ xarxa és el stream SSE, que necessita un socket real.
 | `adfs.test.ts`                | CRUD d'ADFs, 403 de coordinador, 409 amb dades associades, `/api/config`, `/healthz`, `/readyz`, OpenAPI, 404/405.                                                                                                                                                                                                                                                                                                            |
 | `osmPush.test.ts`             | `PENDING_CREATE → SYNCED`, esborrat a OSM, 409 → `CONFLICT`, actualització correcta, tags invàlids → `ERROR`, warnings → `REVIEW`, sense token, changeset buit. L'API d'OSM és un mock.                                                                                                                                                                                                                                       |
 | `osmValidator.test.ts`        | Validador de tags i `osmDiff` (funcions pures).                                                                                                                                                                                                                                                                                                                                                                               |
-| `osmRoutes.test.ts`           | `status`, `pending`, `discard-selected`, `missing/purge` i `push-selected`: 400/403, abast ADF, restauració de dades remotes i pujada selectiva.                                                                                                                                                                                                                                                                              |
+| `authorize.test.ts`           | Guard d'abast ADF sol: ADF pròpia, ADF aliena (403), valor no numèric (400), ADF absent amb i sense `required: true`, admin global i petició sense sessió.                                                                                                                                                                                                                                                                    |
+| `osmRoutes.test.ts`           | `status`, `pending`, `discard-selected`, `missing/purge` i `push-selected`: 400/403, abast ADF, restauració de dades remotes i pujada selectiva; matriu d'OSM: admin amb IDs de dues ADFs i coordinador 403 a les quatre rutes per ID.                                                                                                                                                                                        |
 | `osmSync.test.ts`             | Pull des d'Overpass amb **fixtures**: importació, actualització de SYNCED, PENDING_CREATE intacte, CONFLICT per timestamp, restauració de MISSING, detecció de desapareguts, deduplicació per relacions, fallades parcials/totals.                                                                                                                                                                                            |
 | `osmConflicts.test.ts`        | Conflictes, exportació `.osc`, resolució post-JOSM, reviews, diff i `pull-hydrant` (Overpass mockejat).                                                                                                                                                                                                                                                                                                                       |
 | `osmConflictResolver.test.ts` | `tryAutoResolve` (sense osm_id, posició canviada, merge net, merge publicat, rebuig), `getConflicts`, `generateOscFile` i `resolveAfterJOSM`.                                                                                                                                                                                                                                                                                 |
@@ -233,15 +234,23 @@ throttle usa un username propi) i impedeix paral·lelitzar.
 **Millora:** estat dins de l'aplicació (`app.decorate`) o classes amb `dispose()`
 i `reset()`; res a nivell de mòdul.
 
-### 7. `requireAdfScope` és permissiu si falta l'ADF
+### 7. L'abast ADF és opcional per defecte; ho declara la ruta
 
-El guard deixa passar quan la petició no porta ADF i delega la decisió al
-handler. Això vol dir que la regla de seguretat no és local al `preHandler`: per
-saber què passa sense `?adf=` cal llegir cada handler. A la suite es prova
-(400/404), però el contracte és més difícil d'auditar.
+El guard `requireAdfScope` no pot saber sol si una ruta necessita ADF: n'hi ha
+que la dedueixen de la sessió o de l'usuari objectiu (`POST /api/incidencies`
+cau a `user.adf_id`). Per això l'ADF és opcional per defecte, i les rutes que no
+funcionen sense ho declaren amb `{ required: true }`.
 
-**Millora:** que el guard declari si l'ADF és obligatòria i respongui 400 ell
-mateix; els handlers no haurien de repetir la comprovació.
+**Fet:** un `adf_id` no numèric ja no passa en silenci —abans `Number("abc")`
+dona `NaN` i el guard feia `return`; ara és 400 `ADF_NOT_IDENTIFIED`— i les
+quatre escriptures d'hidrants declaren `required: true`, així que el 400 el dona
+el `preHandler` i no el handler. El guard es prova sol a
+`back/tests/authorize.test.ts` i la matriu d'OSM a `back/tests/osmRoutes.test.ts`
+(admin amb IDs de dues ADFs → 200; coordinador → 403 a les quatre rutes per ID).
+
+**Decisió:** OSM continua sent només de l'admin, i per això les rutes d'OSM per
+ID no duen guard de dades; si algun dia la matriu canvia, es revisa tot de nou
+(ADR 0013).
 
 ### 8. Errors amb codi estable
 

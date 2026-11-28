@@ -384,6 +384,77 @@ describe("POST /api/osm/push-selected", () => {
   });
 });
 
+describe("matriu d'autorització d'OSM", () => {
+  it("l'admin opera amb IDs de qualsevol ADF", async () => {
+    createHydrant({
+      id: "matrix-278",
+      sync_status: "PENDING_CREATE",
+      lat: 41.61,
+      lon: 1.61,
+      osm_tags: FULL_OSM_TAGS,
+    });
+    createHydrant({
+      id: "matrix-279",
+      adf_id: ADF_279,
+      sync_status: "PENDING_CREATE",
+      lat: 41.62,
+      lon: 1.62,
+      osm_tags: FULL_OSM_TAGS,
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-selected",
+      headers: { cookie: adminCookie },
+      payload: { ids: ["matrix-278", "matrix-279"] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<{ synced: number }>().synced).toBe(2);
+  });
+
+  it("el coordinador no opera amb OSM ni amb els IDs de la seva ADF", async () => {
+    createHydrant({ id: "coord-create", sync_status: "PENDING_CREATE" });
+    createHydrant({ id: "coord-conflict", sync_status: "CONFLICT", osm_id: 3, osm_version: 1 });
+
+    const responses = await Promise.all([
+      app.inject({
+        method: "POST",
+        url: "/api/osm/push-selected",
+        headers: { cookie: coord278Cookie },
+        payload: { ids: ["coord-create"] },
+      }),
+      app.inject({
+        method: "POST",
+        url: "/api/osm/discard-selected",
+        headers: { cookie: coord278Cookie },
+        payload: { ids: ["coord-create"] },
+      }),
+      app.inject({
+        method: "POST",
+        url: "/api/osm/pull-hydrant",
+        headers: { cookie: coord278Cookie },
+        payload: { id: "coord-conflict" },
+      }),
+      app.inject({
+        method: "POST",
+        url: "/api/osm/conflicts/resolve",
+        headers: { cookie: coord278Cookie },
+        payload: { id: "coord-conflict" },
+      }),
+    ]);
+
+    for (const response of responses) {
+      expect(response.statusCode).toBe(403);
+      expect(response.json<{ code: string }>().code).toBe("FORBIDDEN");
+    }
+
+    // Ni s'ha obert cap changeset ni s'ha tocat la fila local.
+    expect(osmApi.createChangeset).not.toHaveBeenCalled();
+    expect(HidrantsRepository.findByIds(["coord-create"])[0]?.sync_status).toBe("PENDING_CREATE");
+  });
+});
+
 describe("POST /api/osm/push-sync", () => {
   it("amb adf_id només puja els pendents d'aquella ADF", async () => {
     createHydrant({

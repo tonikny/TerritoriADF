@@ -99,7 +99,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       preHandler: [
         requireAuth,
         requirePermission("sync_osm"),
-        requireAdfScope(ADF_FROM_QUERY_OR_BODY),
+        requireAdfScope(ADF_FROM_QUERY_OR_BODY, { required: true }),
       ],
       schema: {
         tags: ["hidrants"],
@@ -127,7 +127,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       preHandler: [
         requireAuth,
         requirePermission("create_hydrant"),
-        requireAdfScope(ADF_FROM_QUERY_OR_BODY),
+        requireAdfScope(ADF_FROM_QUERY_OR_BODY, { required: true }),
       ],
       schema: {
         tags: ["hidrants"],
@@ -151,7 +151,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       preHandler: [
         requireAuth,
         requirePermission("edit_hydrant"),
-        requireAdfScope(ADF_FROM_QUERY_OR_BODY),
+        requireAdfScope(ADF_FROM_QUERY_OR_BODY, { required: true }),
       ],
       schema: {
         tags: ["hidrants"],
@@ -180,7 +180,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       preHandler: [
         requireAuth,
         requirePermission("delete_hydrant"),
-        requireAdfScope(ADF_FROM_QUERY_OR_BODY),
+        requireAdfScope(ADF_FROM_QUERY_OR_BODY, { required: true }),
       ],
       schema: {
         tags: ["hidrants"],

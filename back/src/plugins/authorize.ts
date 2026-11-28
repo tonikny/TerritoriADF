@@ -1,7 +1,7 @@
 import type { FastifyRequest } from "fastify";
 
 import { UsersRepository } from "../db/repositories/usersRepository.js";
-import { ForbiddenError, UnauthorizedError } from "../errors.js";
+import { BadRequestError, ForbiddenError, UnauthorizedError } from "../errors.js";
 import { hasPermission, permissionsFor, type Permission } from "../permissions.js";
 import { adfIdFromUsername } from "../utils/identifiers.js";
 
@@ -23,6 +23,7 @@ export const ADF_FROM_QUERY_OR_BODY: readonly AdfSource[] = [...ADF_FROM_QUERY, 
 const SESSION_EXPIRED = "Sessió caducada o no vàlida";
 const PERMISSION_DENIED = "No tens permisos per realitzar aquesta acció";
 const ADF_FORBIDDEN = "No tens permisos per editar aquesta ADF";
+const ADF_NOT_IDENTIFIED = "No s'ha pogut identificar l'ADF";
 const USER_FORBIDDEN = "No tens permisos per gestionar aquest usuari";
 const ADMIN_USER_FORBIDDEN = "Només l'administrador pot gestionar administradors";
 const SELF_FORBIDDEN = "No et pots modificar a tu mateix";
@@ -173,16 +174,18 @@ function readSource(request: FastifyRequest, source: AdfSource): unknown {
  * preHandler: un usuari lligat a una ADF només pot mutar dades de la seva
  * (l'admin té abast global).
  *
- * Si la petició no porta cap ADF, no s'hi oposa: cada handler decideix si
- * l'ADF és obligatòria o si la dedueix de la sessió (com fan els permisos
- * d'`/api/users`, que resolen l'abast a partir de l'usuari objectiu).
+ * El guard no deixa passar el que no entén: un valor no numèric és sempre 400
+ * `ADF_NOT_IDENTIFIED`. L'ADF és opcional per defecte perquè hi ha rutes que la
+ * dedueixen de la sessió o de l'usuari objectiu; les que no poden funcionar
+ * sense declaren `{ required: true }` i reben el 400 del guard.
  */
 export function requireAdfScope(
   sources: readonly AdfSource[] = ADF_FROM_QUERY_OR_BODY,
+  options: { required?: boolean } = {},
 ): (request: FastifyRequest) => Promise<void> {
   return async (request) => {
     const user = request.authUser;
-    if (!user || user.role === "admin") {
+    if (!user) {
       return;
     }
 
@@ -191,11 +194,18 @@ export function requireAdfScope(
       .find((value) => value !== undefined && value !== null && value !== "");
 
     if (raw === undefined) {
+      if (options.required) {
+        throw new BadRequestError(ADF_NOT_IDENTIFIED, "ADF_NOT_IDENTIFIED");
+      }
       return;
     }
 
     const targetAdfId = Number(raw);
     if (!Number.isFinite(targetAdfId)) {
+      throw new BadRequestError(ADF_NOT_IDENTIFIED, "ADF_NOT_IDENTIFIED");
+    }
+
+    if (user.role === "admin") {
       return;
     }
 

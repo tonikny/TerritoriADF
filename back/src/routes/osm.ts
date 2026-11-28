@@ -44,9 +44,9 @@ const purgeBodySchema = z
 const VIEW_SYNC = [requireAuth, requirePermission("view_sync_status")];
 
 /**
- * `sync_osm` és només d'admin (ADR 0006), així que aquestes rutes no declaren
- * abast ADF. El dia que la matriu doni la capacitat a un altre rol, cal un guard
- * per dades (`requireHydrantsInScope`, V3-02) abans o al mateix canvi.
+ * `sync_osm` és només d'admin i s'hi queda (ADR 0006 i 0013): cap coordinador fa
+ * operacions amb OSM, i per això aquestes rutes per ID no declaren abast ADF.
+ * Si la matriu canviés, es revisaria tot de nou.
  */
 const MANAGE_SYNC = [requireAuth, requirePermission("sync_osm")];
 const MANAGE_SYNC_OWN_ADF = [

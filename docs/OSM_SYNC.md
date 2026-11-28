@@ -369,6 +369,8 @@ REVIEW → SYNCED (revertit) o modificat
 | `/api/osm/pull-hydrant`      | POST   | Baixar node individual d'OSM                  | `id` (ID hidrant)   |
 | `/api/osm/diff/:id`          | GET    | Diferències local vs OSM                      | `:id` (ID hidrant)  |
 
+Totes les rutes d'aquest bloc són només de l'admin: `sync_osm` per publicar i `view_sync_status` per llegir, amb un únic compte d'OSM (ADR 0006 i 0013). El coordinador no hi té accés ni en lectura.
+
 ### 9.2. Respostes esperades
 
 **Exemple resposta `/api/osm/pending`:**
