@@ -235,6 +235,14 @@ export default defineConfig(({ command, mode }) => {
           // MapLibre (i el mateix per a Leaflet).
           advancedChunks: {
             groups: [
+              // React primer: si no, el nucli se'l queda el grup de Leaflet i
+              // l'entry acaba important el chunk de Leaflet (i index.html el
+              // preloada) encara que el motor sigui MapLibre. L'ordre importa:
+              // el primer grup que encaixa guanya.
+              {
+                name: "react",
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              },
               { name: "maplibre-gl", test: /node_modules[\\/]maplibre-gl[\\/]/ },
               {
                 name: "leaflet",
