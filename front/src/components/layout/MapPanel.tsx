@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { can } from "@territoriadf/contracts/permissions";
 import type { Position } from "@territoriadf/contracts/tracking";
 
@@ -9,6 +10,8 @@ import { buildNodeSheet } from "@/components/layout/buildNodeSheet";
 import { FlameSpinner } from "@/shared/ui/FlameSpinner";
 import { buildTabs } from "@/components/panel/PanelTabs";
 import { prefetchLazyTabs } from "@/components/panel/tabModules";
+import { prefetchTabData } from "@/components/panel/prefetchTabData";
+import { viewerKey } from "@/shared/query/keys";
 import { useAdf } from "@/contexts/AdfContext";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,10 +55,21 @@ function MapPanelView() {
   const { user } = useAuth();
 
   // Les pestanyes no seleccionades es baixen en segon pla, així que obrir-ne una
-  // no fa esperar la xarxa.
+  // no fa esperar la xarxa. Després dels chunks, quan el navegador torna a ser
+  // ociós, es demanen les dades que cada pestanya necessitarà.
+  const queryClient = useQueryClient();
+  const viewer = user ? viewerKey(user) : null;
+  const role = user?.role ?? null;
+  const canSyncOsm = !!user && can(user.permissions, "sync_osm");
+  const prefetchAdfId = activeAdf?.id ?? null;
+
   useEffect(() => {
     prefetchLazyTabs();
   }, []);
+
+  useEffect(() => {
+    prefetchTabData({ queryClient, viewer, role, canSyncOsm, adfId: prefetchAdfId });
+  }, [queryClient, viewer, role, canSyncOsm, prefetchAdfId]);
 
   const deepLinkNodeId = useMemo(() => getQueryParam("node"), []);
   const deepLinkIncidenciaId = useMemo(() => getQueryParam("incidencia"), []);
