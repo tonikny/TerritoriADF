@@ -7,7 +7,7 @@ export type TechnicalLayer = {
   overlay: MapRasterSpec;
 };
 
-const todayIso = (): string => new Date().toISOString().split("T")[0];
+const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export function technicalLayers(): TechnicalLayer[] {
   const today = todayIso();

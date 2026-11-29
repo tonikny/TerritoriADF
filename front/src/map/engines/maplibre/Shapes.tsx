@@ -9,7 +9,7 @@ function parseDashArray(value: string): number[] {
     .filter((part) => Number.isFinite(part));
 }
 
-function linePaint(style: MapPolylineSpec["style"]): LineLayerSpecification["paint"] {
+function linePaint(style: MapPolylineSpec["style"]): NonNullable<LineLayerSpecification["paint"]> {
   return {
     "line-color": style.color ?? "#014a1e",
     "line-width": style.weight ?? 4,

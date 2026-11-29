@@ -7,8 +7,8 @@ describe("getHidrantImages", () => {
   it("accepta UUID de Panoramax i construeix URLs del host canònic", () => {
     const images = getHidrantImages({ panoramax: UUID });
     expect(images).toHaveLength(1);
-    expect(images[0].type).toBe("panoramax");
-    expect(images[0].url).toBe(`https://api.panoramax.xyz/api/pictures/${UUID}/hd.jpg`);
+    expect(images[0]?.type).toBe("panoramax");
+    expect(images[0]?.url).toBe(`https://api.panoramax.xyz/api/pictures/${UUID}/hd.jpg`);
   });
 
   it("rebutja valors de panoramax que no són UUID (path traversal)", () => {

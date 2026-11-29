@@ -23,7 +23,7 @@ export function IncidenciaList({
   onSelectIncidencia,
 }: {
   filters: IncidenciaFilters;
-  onSelectIncidencia?: (feature: IncidenciaFeature) => void;
+  onSelectIncidencia?: ((feature: IncidenciaFeature) => void) | undefined;
 }) {
   const { activeAdf } = useAdf();
   const filtered = filters.filtered;

@@ -12,13 +12,13 @@ import { request } from "@/shared/api/client";
 export interface CreateIncidenciaInput {
   titol: string;
   tipus: string;
-  prioritat?: string;
-  precisio?: string;
-  visibilitat?: string;
+  prioritat?: string | undefined;
+  precisio?: string | undefined;
+  visibilitat?: string | undefined;
   lat: number;
   lon: number;
   comentari: string;
-  adf_id?: number;
+  adf_id?: number | undefined;
 }
 
 /** Incidències visibles per al visor actual (la visibilitat depèn de la sessió). */

@@ -19,12 +19,12 @@ interface MapUIOverlaysProps {
   loadingHidrants: boolean;
   hidrantsError: string | null;
   /** L'ADF s'ha carregat i no té cap hidrant a la base de dades. */
-  hidrantsEmpty?: boolean;
+  hidrantsEmpty?: boolean | undefined;
   /** L'usuari pot baixar hidrants d'OSM (permís sync_osm). */
-  canSyncFromOsm?: boolean;
-  onDismissEmptyHidrants?: () => void;
+  canSyncFromOsm?: boolean | undefined;
+  onDismissEmptyHidrants?: (() => void) | undefined;
   /** Atribucions del mapa, una per línia. Només s'usa amb MapLibre. */
-  attributionLines?: string[];
+  attributionLines?: string[] | undefined;
 }
 
 export function MapUIOverlays({

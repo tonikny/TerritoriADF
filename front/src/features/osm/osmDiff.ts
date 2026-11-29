@@ -9,10 +9,10 @@ export type SyncError = HidrantFeature["properties"]["sync_error"];
 export interface DiffData {
   localTags: Record<string, string>;
   osmTags: Record<string, string>;
-  localLat?: number;
-  localLon?: number;
-  osmLat?: number;
-  osmLon?: number;
+  localLat?: number | undefined;
+  localLon?: number | undefined;
+  osmLat?: number | undefined;
+  osmLon?: number | undefined;
 }
 
 /** Diff desat durant el pull, si el conflicte en porta les dades. */

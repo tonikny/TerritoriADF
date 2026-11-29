@@ -51,8 +51,12 @@ describe("useUsers", () => {
   });
 
   it("en crear un usuari invalida la llista i la torna a demanar", async () => {
+    const sample = rows[0];
+    if (!sample) {
+      throw new Error("Cal almenys una fila de mostra");
+    }
     const created: CreatedUser = {
-      ...rows[0],
+      ...sample,
       id: "y",
       username: "278/002",
       access_url: "https://example.test/access/token",

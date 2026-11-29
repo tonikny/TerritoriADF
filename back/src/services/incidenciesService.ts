@@ -136,17 +136,17 @@ export const IncidenciesService = {
     data: {
       titol: string;
       tipus: string;
-      prioritat?: IncidenciaPrioritat;
-      visibilitat?: IncidenciaVisibilitat;
+      prioritat?: IncidenciaPrioritat | undefined;
+      visibilitat?: IncidenciaVisibilitat | undefined;
       lat: number;
       lon: number;
-      precisio?: IncidenciaPrecisio;
+      precisio?: IncidenciaPrecisio | undefined;
       adf_id: number;
       usuari_id: string;
-      nom_usuari?: string;
+      nom_usuari?: string | undefined;
       rol_usuari: string;
-      comentari?: string;
-      clientBaseUrl?: string;
+      comentari?: string | undefined;
+      clientBaseUrl?: string | undefined;
     },
     deps: ServiceDeps = defaultDeps,
   ) {

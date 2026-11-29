@@ -22,10 +22,10 @@ export const IncidenciaInfo = ({
   className = "",
 }: {
   incidencia: IncidenciaFeature;
-  showRoute?: boolean;
-  setShowRoute?: (v: boolean) => void;
-  hasLocation?: boolean;
-  showRouteButton?: boolean;
+  showRoute?: boolean | undefined;
+  setShowRoute?: ((v: boolean) => void) | undefined;
+  hasLocation?: boolean | undefined;
+  showRouteButton?: boolean | undefined;
   canEdit: boolean;
   editing: boolean;
   setEditing: (v: boolean) => void;

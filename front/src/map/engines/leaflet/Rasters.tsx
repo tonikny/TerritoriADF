@@ -4,7 +4,7 @@ import type { WMSTileLayerProps } from "react-leaflet";
 import type { MapRasterSpec } from "@/map/core/types";
 
 /** react-leaflet encara no tipa el paràmetre `time` de WMS. */
-const WmsTileLayer = WMSTileLayer as FC<WMSTileLayerProps & { time?: string }>;
+const WmsTileLayer = WMSTileLayer as FC<WMSTileLayerProps & { time?: string | undefined }>;
 
 export function LeafletRaster({ spec }: { spec: MapRasterSpec }) {
   if (spec.wms) {
@@ -15,10 +15,10 @@ export function LeafletRaster({ spec }: { spec: MapRasterSpec }) {
         format={spec.wms.format ?? "image/png"}
         version={spec.wms.version ?? "1.1.1"}
         transparent={spec.wms.transparent ?? true}
-        time={spec.wms.time}
+        {...(spec.wms.time !== undefined ? { time: spec.wms.time } : {})}
         opacity={spec.opacity ?? 1}
-        attribution={spec.attribution}
-        maxZoom={spec.maxZoom}
+        {...(spec.attribution !== undefined ? { attribution: spec.attribution } : {})}
+        {...(spec.maxZoom !== undefined ? { maxZoom: spec.maxZoom } : {})}
       />
     );
   }

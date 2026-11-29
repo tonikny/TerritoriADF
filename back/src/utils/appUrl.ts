@@ -37,7 +37,7 @@ const CONFIGURED_HOSTNAME = hostnameOf(CONFIGURED_BASE);
  * enllaços ni enllaços d'accés.
  */
 export function appBaseUrl(req: {
-  headers?: { host?: string; "x-forwarded-proto"?: string };
+  headers?: { host?: string | undefined; "x-forwarded-proto"?: string | undefined };
 }): string {
   const host = req.headers?.host;
   const hostname = hostnameOf(host);

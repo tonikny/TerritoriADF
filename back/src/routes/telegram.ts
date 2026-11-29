@@ -219,7 +219,7 @@ export function registerTelegramRoutes(app: FastifyInstance): void {
         status: newEstat,
         bot_username: botInfo.username,
         bot_name: botInfo.first_name,
-        group_name: newGroupName ?? undefined,
+        group_name: newGroupName,
       };
       return reply.send(body);
     },

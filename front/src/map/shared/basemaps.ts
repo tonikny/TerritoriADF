@@ -7,18 +7,20 @@ export type Basemap = {
   raster: MapRasterSpec;
 };
 
-export const BASEMAPS: Basemap[] = [
-  {
-    id: "OpenStreetMap",
-    label: "OpenStreetMap",
-    raster: {
-      id: "osm",
-      tiles: ["/tiles/osm/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      maxZoom: 18,
-      attribution: "© OpenStreetMap contributors",
-    },
+const DEFAULT_BASEMAP: Basemap = {
+  id: "OpenStreetMap",
+  label: "OpenStreetMap",
+  raster: {
+    id: "osm",
+    tiles: ["/tiles/osm/{z}/{x}/{y}.png"],
+    tileSize: 256,
+    maxZoom: 18,
+    attribution: "© OpenStreetMap contributors",
   },
+};
+
+export const BASEMAPS: Basemap[] = [
+  DEFAULT_BASEMAP,
   {
     id: "OpenTopoMap",
     label: "OpenTopoMap",
@@ -56,8 +58,8 @@ export const BASEMAPS: Basemap[] = [
   },
 ];
 
-export const DEFAULT_BASEMAP_ID = BASEMAPS[0].id;
+export const DEFAULT_BASEMAP_ID = DEFAULT_BASEMAP.id;
 
 export function getBasemap(id: string): Basemap {
-  return BASEMAPS.find((basemap) => basemap.id === id) ?? BASEMAPS[0];
+  return BASEMAPS.find((basemap) => basemap.id === id) ?? DEFAULT_BASEMAP;
 }

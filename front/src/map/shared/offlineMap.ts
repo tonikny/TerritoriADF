@@ -92,7 +92,7 @@ function tileSources(): TileSource[] {
     {
       template: TERRAIN_TILE_URL,
       tms: false,
-      avgBytes: AVG_TILE_BYTES.terrain,
+      avgBytes: AVG_TILE_BYTES.terrain ?? 30_000,
       minZoom: TERRAIN_MIN_ZOOM,
       maxZoom: TERRAIN_MAX_ZOOM,
     },
@@ -198,6 +198,9 @@ export async function downloadOfflineMap(
       }
       const url = urls[next];
       next += 1;
+      if (url === undefined) {
+        continue;
+      }
       try {
         const response = await fetch(url, { signal, credentials: "same-origin" });
         if (!response.ok) {

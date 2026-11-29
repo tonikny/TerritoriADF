@@ -33,10 +33,10 @@ export function IncidenciaInfoView({
   incidencia: Incidencia;
   events: IncidenciaEvent[];
   loadingEvents: boolean;
-  showRoute?: boolean;
-  setShowRoute?: (v: boolean) => void;
-  hasLocation?: boolean;
-  showRouteButton?: boolean;
+  showRoute?: boolean | undefined;
+  setShowRoute?: ((v: boolean) => void) | undefined;
+  hasLocation?: boolean | undefined;
+  showRouteButton?: boolean | undefined;
 }) {
   const rows: Array<[string, string]> = [
     ["Tipus", displayCategoria(TIPUS_INCIDENCIA, incidencia.tipus)],

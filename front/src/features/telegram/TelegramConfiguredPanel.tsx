@@ -19,8 +19,8 @@ export function TelegramConfiguredPanel({
   onLink,
   onRemove,
 }: {
-  groupName?: string;
-  botUsername?: string;
+  groupName?: string | undefined;
+  botUsername?: string | undefined;
   customMsg: string;
   sendPending: boolean;
   linkPending: boolean;

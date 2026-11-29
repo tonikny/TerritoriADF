@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 export interface PanelTab {
   id: string;
@@ -8,12 +8,12 @@ export interface PanelTab {
 }
 
 export interface PanelNode {
-  id?: string;
-  title?: string;
+  id?: string | undefined;
+  title?: string | undefined;
   content: ReactNode;
   onClose: () => void;
-  onEdit?: () => void;
-  editing?: boolean;
+  onEdit?: (() => void) | undefined;
+  editing?: boolean | undefined;
 }
 
 export interface BottomSheetHandle {

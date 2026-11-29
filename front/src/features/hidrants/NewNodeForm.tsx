@@ -42,7 +42,7 @@ export const NewNodeForm = ({ lat, lon, onClose, setNewNodePosition }: NewNodeFo
       setData((prev) => ({
         ...prev,
         estat: "Operatiu",
-        surveyDate: new Date().toISOString().split("T")[0],
+        surveyDate: new Date().toISOString().slice(0, 10),
       }));
     } else {
       setData((prev) => ({

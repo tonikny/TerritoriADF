@@ -64,6 +64,15 @@ function waitForRequest(adfId: number) {
   return waitFor(() => expect(pending.get(adfId)).toHaveLength(1));
 }
 
+/** Primera petició pendent d'una ADF; si no n'hi ha, la prova ha de fallar clarament. */
+function nextPending(adfId: number): Deferred {
+  const first = pending.get(adfId)?.[0];
+  if (!first) {
+    throw new Error(`No hi ha cap petició pendent per a l'ADF ${adfId}`);
+  }
+  return first;
+}
+
 beforeEach(() => {
   pending = new Map();
   adfState.activeAdf = { id: 278, nom: "ADF 278" };
@@ -98,13 +107,13 @@ describe("useIncidencies en canviar d'ADF", () => {
     await waitForRequest(279);
 
     // Arriba primer la resposta de l'ADF nova…
-    pending.get(279)![0].respond({ features: [feature("279-a")] });
+    nextPending(279).respond({ features: [feature("279-a")] });
     await waitFor(() => {
       expect(result.current.features.map((f) => f.id)).toEqual(["279-a"]);
     });
 
     // …i després la de l'ADF anterior, que s'havia quedat penjada.
-    pending.get(278)![0].respond({ features: [feature("278-a")] });
+    nextPending(278).respond({ features: [feature("278-a")] });
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });

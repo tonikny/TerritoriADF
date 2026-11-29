@@ -2,7 +2,7 @@ import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
 
 type Props = {
-  onError?: (error: unknown) => void;
+  onError?: ((error: unknown) => void) | undefined;
   children: ReactNode;
 };
 

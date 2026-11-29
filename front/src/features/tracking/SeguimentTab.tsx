@@ -19,7 +19,7 @@ export function SeguimentTab({
   onCenterCoordinates,
 }: {
   positions: Record<string, Position>;
-  onCenterCoordinates?: (coords: [number, number]) => void;
+  onCenterCoordinates?: ((coords: [number, number]) => void) | undefined;
 }) {
   const { user } = useAuth();
   const own = useOwnTracks();

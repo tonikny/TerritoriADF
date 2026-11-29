@@ -10,10 +10,10 @@ export function HidrantActions({
   showRouteButton,
 }: {
   feature: HidrantFeature;
-  showRouteButton?: boolean;
-  showRoute?: boolean;
-  setShowRoute?: (v: boolean) => void;
-  hasLocation?: boolean;
+  showRouteButton?: boolean | undefined;
+  showRoute?: boolean | undefined;
+  setShowRoute?: ((v: boolean) => void) | undefined;
+  hasLocation?: boolean | undefined;
 }) {
   const [lon, lat] = feature.geometry.coordinates;
 

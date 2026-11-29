@@ -66,7 +66,7 @@ export function viewAsHeadersFromStorage(): Record<string, string> {
 }
 
 /** Petició amb capçaleres ja normalitzades (les que construeix `request`). */
-type ApiInit = RequestInit & { headers?: Record<string, string> };
+type ApiInit = Omit<RequestInit, "headers"> & { headers?: Record<string, string> };
 
 /** Error d'una resposta HTTP de l'API. */
 export class ApiError extends Error {
@@ -106,12 +106,17 @@ export function apiErrorMessage(error: unknown, fallback = "Error de connexió")
 /** Paràmetres de query: `undefined` i `null` s'ometen. */
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>;
 
-export interface RequestOptions extends Omit<RequestInit, "body" | "headers" | "method"> {
-  method?: HttpMethod;
-  headers?: Record<string, string>;
+export interface RequestOptions extends Omit<
+  RequestInit,
+  "body" | "headers" | "method" | "signal"
+> {
+  method?: HttpMethod | undefined;
+  headers?: Record<string, string> | undefined;
   /** Cos serialitzat com a JSON. */
   body?: unknown;
-  query?: ApiQuery;
+  query?: ApiQuery | undefined;
+  /** `useQuery` el passa com `AbortSignal | undefined` quan no hi ha cancel·lació. */
+  signal?: AbortSignal | null | undefined;
 }
 
 /** Construeix la URL amb la query serialitzada (sense paràmetres buits). */
@@ -207,7 +212,7 @@ export function createClient(options: ClientOptions = {}) {
    *   crida (o TanStack Query) la pugui ignorar.
    */
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-    const { method = "GET", query, body, headers, ...rest } = options;
+    const { method = "GET", query, body, headers, signal, ...rest } = options;
     const requestId = newRequestId();
     const baseHeaders: Record<string, string> = requestId
       ? { [REQUEST_ID_HEADER]: requestId, ...headers }
@@ -222,6 +227,10 @@ export function createClient(options: ClientOptions = {}) {
     if (body !== undefined) {
       init.body = JSON.stringify(body);
       init.headers = { "Content-Type": "application/json", ...baseHeaders };
+    }
+    // `useQuery` pot passar `signal: undefined`: només s'afegeix quan n'hi ha.
+    if (signal) {
+      init.signal = signal;
     }
 
     const url = buildUrl(path, query);

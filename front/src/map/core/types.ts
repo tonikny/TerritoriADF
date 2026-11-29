@@ -13,8 +13,8 @@ export type GeoBounds = { south: number; west: number; north: number; east: numb
 export type ViewState = {
   center: LatLon;
   zoom: number;
-  pitch?: number;
-  bearing?: number;
+  pitch?: number | undefined;
+  bearing?: number | undefined;
 };
 
 export type EngineId = "leaflet" | "maplibre";
@@ -32,9 +32,9 @@ export type MarkerIcon =
       size: [number, number];
       anchor: [number, number];
       /** Punt on s'ancora el popup, relatiu a `anchor` (per defecte, a sobre). */
-      popupAnchor?: [number, number];
-      shadowUrl?: string;
-      shadowSize?: [number, number];
+      popupAnchor?: [number, number] | undefined;
+      shadowUrl?: string | undefined;
+      shadowSize?: [number, number] | undefined;
     }
   | {
       kind: "html";
@@ -42,15 +42,15 @@ export type MarkerIcon =
       size: [number, number];
       anchor: [number, number];
       /** Punt on s'ancora el popup, relatiu a `anchor` (per defecte, a sobre). */
-      popupAnchor?: [number, number];
-      className?: string;
+      popupAnchor?: [number, number] | undefined;
+      className?: string | undefined;
     };
 
 export type MarkerCircle = {
   radiusMeters: number;
   color: string;
-  fillOpacity?: number;
-  weight?: number;
+  fillOpacity?: number | undefined;
+  weight?: number | undefined;
 };
 
 export type MapMarkerSpec = {
@@ -58,26 +58,26 @@ export type MapMarkerSpec = {
   position: LatLon;
   icon: MarkerIcon;
   /** Anell de selecció dibuixat sota el marcador (classe CSS pròpia). */
-  selected?: boolean;
-  ringClassName?: string;
+  selected?: boolean | undefined;
+  ringClassName?: string | undefined;
   /** `false` per marcadors decoratius (anells, etc.). */
-  interactive?: boolean;
-  draggable?: boolean;
-  circle?: MarkerCircle;
+  interactive?: boolean | undefined;
+  draggable?: boolean | undefined;
+  circle?: MarkerCircle | undefined;
   popup?: ReactNode;
   /** Ordre entre marcadors. MapLibre l'aplica com a z-index absolut: no ha de superar els controls de la UI (z-990). */
-  zIndex?: number;
-  onClick?: () => void;
-  onDragEnd?: (position: LatLon) => void;
+  zIndex?: number | undefined;
+  onClick?: (() => void) | undefined;
+  onDragEnd?: ((position: LatLon) => void) | undefined;
 };
 
 export type ShapeStyle = {
-  fillColor?: string;
-  fillOpacity?: number;
-  color?: string;
-  weight?: number;
-  opacity?: number;
-  dashArray?: string;
+  fillColor?: string | undefined;
+  fillOpacity?: number | undefined;
+  color?: string | undefined;
+  weight?: number | undefined;
+  opacity?: number | undefined;
+  dashArray?: string | undefined;
 };
 
 export type MapPolygonSpec = {
@@ -90,29 +90,29 @@ export type MapPolylineSpec = {
   id: string;
   coordinates: [number, number][];
   style: ShapeStyle;
-  label?: { text: string };
+  label?: { text: string } | undefined;
 };
 
 export type WmsSpec = {
   url: string;
   layers: string;
-  format?: string;
-  version?: string;
-  transparent?: boolean;
-  time?: string;
+  format?: string | undefined;
+  version?: string | undefined;
+  transparent?: boolean | undefined;
+  time?: string | undefined;
 };
 
 export type MapRasterSpec = {
   id: string;
   /** Plantilla XYZ/TMS. No s'usa si hi ha `wms`. */
-  tiles?: string[];
-  scheme?: "xyz" | "tms";
-  wms?: WmsSpec;
-  tileSize?: 256 | 512;
-  minZoom?: number;
-  maxZoom?: number;
-  opacity?: number;
-  attribution?: string;
+  tiles?: string[] | undefined;
+  scheme?: "xyz" | "tms" | undefined;
+  wms?: WmsSpec | undefined;
+  tileSize?: 256 | 512 | undefined;
+  minZoom?: number | undefined;
+  maxZoom?: number | undefined;
+  opacity?: number | undefined;
+  attribution?: string | undefined;
 };
 
 /** Ordre de càmera sense token; `useMapFocus` hi afegeix un token únic. */
@@ -136,14 +136,14 @@ export type MapEngineProps = {
   polygons: MapPolygonSpec[];
   polylines: MapPolylineSpec[];
   markers: MapMarkerSpec[];
-  focus?: MapFocus | null;
-  terrain?: boolean;
+  focus?: MapFocus | null | undefined;
+  terrain?: boolean | undefined;
   /** Multiplicador de l'exageració base del terreny (1.3). 2 = x2. */
-  terrainExaggeration?: number;
-  onMapClick?: (position: LatLon) => void;
-  onMapContextMenu?: (position: LatLon) => void;
-  onMapLongPress?: (position: LatLon) => void;
-  onViewChange?: (view: ViewState) => void;
+  terrainExaggeration?: number | undefined;
+  onMapClick?: ((position: LatLon) => void) | undefined;
+  onMapContextMenu?: ((position: LatLon) => void) | undefined;
+  onMapLongPress?: ((position: LatLon) => void) | undefined;
+  onViewChange?: ((view: ViewState) => void) | undefined;
   /** Error irrecuperable del motor (WebGL, context perdut): cal canviar de motor. */
-  onFatalError?: (error: unknown) => void;
+  onFatalError?: ((error: unknown) => void) | undefined;
 };

@@ -17,10 +17,10 @@ export interface HidrantCreateInput {
 }
 
 export interface HidrantUpdateInput {
-  lat?: number;
-  lon?: number;
-  ui_fields?: HidrantUiFields;
-  service_tags?: HidrantServiceTags;
+  lat?: number | undefined;
+  lon?: number | undefined;
+  ui_fields?: HidrantUiFields | undefined;
+  service_tags?: HidrantServiceTags | undefined;
 }
 
 /**

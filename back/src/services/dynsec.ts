@@ -17,8 +17,8 @@ export function dynsecConnect(
   return new Promise((resolve, reject) => {
     const c = mqtt.connect(config.MQTT_BROKER_URL, {
       clientId: `${APP_ID}-${username || "anon"}-${randomUUID().slice(0, 8)}`,
-      username,
-      password,
+      ...(username !== undefined ? { username } : {}),
+      ...(password !== undefined ? { password } : {}),
       reconnectPeriod: 0,
       connectTimeout: Math.min(timeoutMs - 1000, 3000),
     });

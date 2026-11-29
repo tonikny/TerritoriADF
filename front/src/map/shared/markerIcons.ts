@@ -109,7 +109,7 @@ function escapeXml(value: string): string {
     '"': "&quot;",
     "'": "&apos;",
   };
-  return value.replace(/[&<>"']/g, (char) => entities[char]);
+  return value.replace(/[&<>"']/g, (char) => entities[char] ?? char);
 }
 
 /**

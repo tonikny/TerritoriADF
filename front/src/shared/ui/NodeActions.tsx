@@ -8,11 +8,11 @@ interface NodeActionsProps {
   shareUrl: string;
   lat: number;
   lon: number;
-  showRoute?: boolean;
-  setShowRoute?: (v: boolean) => void;
-  hasLocation?: boolean;
+  showRoute?: boolean | undefined;
+  setShowRoute?: ((v: boolean) => void) | undefined;
+  hasLocation?: boolean | undefined;
   /** L'usuari pot veure la ruta (normalment, sessió iniciada). */
-  showRouteButton?: boolean;
+  showRouteButton?: boolean | undefined;
 }
 
 export function NodeActions({

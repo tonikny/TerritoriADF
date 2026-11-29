@@ -168,7 +168,12 @@ function useLayerOrder(map: ReturnType<typeof useMap>["current"], props: MapEngi
       const current = native.getStyle()?.layers?.map((layer) => layer.id) ?? [];
       const present = ids.filter((id) => current.includes(id));
       const positions = present.map((id) => current.indexOf(id));
-      if (positions.every((position, index) => index === 0 || position > positions[index - 1])) {
+      if (
+        positions.every((position, index) => {
+          const previous = positions[index - 1];
+          return index === 0 || (previous !== undefined && position > previous);
+        })
+      ) {
         return;
       }
 

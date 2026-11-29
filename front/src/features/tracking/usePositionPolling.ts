@@ -17,8 +17,8 @@ export function usePositionPolling({
   enabled = true,
   intervalMs = POSITIONS_POLL_ACTIVE_MS,
 }: {
-  enabled?: boolean;
-  intervalMs?: number;
+  enabled?: boolean | undefined;
+  intervalMs?: number | undefined;
 } = {}): Record<string, Position> {
   const { user } = useAuth();
 

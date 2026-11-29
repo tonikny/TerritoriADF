@@ -39,6 +39,10 @@ export function attachLongPress(
       return;
     }
     const touch = event.touches[0];
+    if (!touch) {
+      clear();
+      return;
+    }
     start = { x: touch.clientX, y: touch.clientY };
     timer = window.setTimeout(() => {
       if (!start) {
@@ -56,6 +60,9 @@ export function attachLongPress(
       return;
     }
     const touch = event.touches[0];
+    if (!touch) {
+      return;
+    }
     if (Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > tolerancePx) {
       clear();
     }

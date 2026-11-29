@@ -14,10 +14,10 @@ export function NodeHeader({
   title,
   editing,
 }: {
-  onEdit?: () => void;
-  onClose?: () => void;
-  title?: string;
-  editing?: boolean;
+  onEdit?: (() => void) | undefined;
+  onClose?: (() => void) | undefined;
+  title?: string | undefined;
+  editing?: boolean | undefined;
 }) {
   const handleEditClick = () => {
     if (!onEdit) {

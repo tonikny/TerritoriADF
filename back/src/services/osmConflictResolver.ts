@@ -165,7 +165,7 @@ export function generateOscFile(): string | null {
     const errorData = parseConflictError(h.sync_error);
     return {
       action: "modify" as const,
-      osmId: h.osm_id || undefined,
+      ...(h.osm_id ? { osmId: h.osm_id } : {}),
       version: errorData.osmVersion,
       lat: h.lat,
       lon: h.lon,

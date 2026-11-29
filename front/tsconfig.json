@@ -6,6 +6,12 @@
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "strict": true,
+    // V4-07: `features[0]` i `split("/")[2]` poden ser `undefined`; el compilador
+    // obliga a comprovar-ho abans de fer-los servir.
+    "noUncheckedIndexedAccess": true,
+    // V4-07: `{ a: undefined }` no és el mateix que `{}` quan el tipus diu
+    // `a?: string`; evita passar `undefined` on el component espera un valor.
+    "exactOptionalPropertyTypes": true,
     "noEmit": true,
     // `vitest.config.ts` ha d'importar `vite.config.ts` amb extensió (Vite ho
     // demana); aquesta app no emet mai res amb `tsc`.

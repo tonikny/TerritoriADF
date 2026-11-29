@@ -81,7 +81,10 @@ function captureWith(options: LoggerOptions): Capture {
 
 /** Només `redact`, sense serializers: així es veuen els objectes tal com arriben. */
 function captureRedacted(): Capture {
-  return captureWith({ level: "info", redact: loggerOptions.redact });
+  return captureWith({
+    level: "info",
+    ...(loggerOptions.redact ? { redact: loggerOptions.redact } : {}),
+  });
 }
 
 describe("redacció del log", () => {
@@ -170,8 +173,8 @@ describe("camins amb secret", () => {
   it("el serializer de peticions no registra el secret del camí", () => {
     const capture = captureWith({
       level: "info",
-      redact: loggerOptions.redact,
-      serializers: loggerOptions.serializers,
+      ...(loggerOptions.redact ? { redact: loggerOptions.redact } : {}),
+      ...(loggerOptions.serializers ? { serializers: loggerOptions.serializers } : {}),
     });
 
     capture.write({ req: { method: "POST", url: "/api/telegram/webhook/secret-del-bot" } });

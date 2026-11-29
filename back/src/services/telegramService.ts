@@ -38,7 +38,7 @@ async function callBot(token: string, method: string, body?: Record<string, unkn
   const res = await fetch(`${API}/bot${token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
+    ...(body ? { body: JSON.stringify(body) } : {}),
     // Sense límit, un Telegram inabastable deixa l'operació penjada per sempre:
     // al re-registre bloquejaria els bots següents i al webhook, l'usuari.
     signal: AbortSignal.timeout(15_000),

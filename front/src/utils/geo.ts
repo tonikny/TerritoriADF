@@ -3,10 +3,16 @@ import type { BoundaryGeometry } from "@territoriadf/contracts/adfs";
 function pointInRing(lat: number, lon: number, ring: number[][]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0],
-      yi = ring[i][1];
-    const xj = ring[j][0],
-      yj = ring[j][1];
+    const current = ring[i];
+    const previous = ring[j];
+    if (!current || !previous) {
+      continue;
+    }
+    const [xi, yi] = current;
+    const [xj, yj] = previous;
+    if (xi === undefined || yi === undefined || xj === undefined || yj === undefined) {
+      continue;
+    }
     if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) {
       inside = !inside;
     }

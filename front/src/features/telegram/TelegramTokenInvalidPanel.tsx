@@ -12,9 +12,9 @@ export function TelegramTokenInvalidPanel({
   onTokenChange,
   onRegister,
 }: {
-  botName?: string;
-  botUsername?: string;
-  groupName?: string;
+  botName?: string | undefined;
+  botUsername?: string | undefined;
+  groupName?: string | undefined;
   tokenInput: string;
   registerPending: boolean;
   onTokenChange: (value: string) => void;

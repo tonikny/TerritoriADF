@@ -43,12 +43,12 @@ export function TelegramSteps({
 }: {
   stage: TelegramStage;
   groupAdf: string;
-  adf: { id: number; nom?: string };
-  botName?: string;
-  botUsername?: string;
+  adf: { id: number; nom?: string | undefined };
+  botName?: string | undefined;
+  botUsername?: string | undefined;
   tokenInput: string;
   registerPending: boolean;
-  linkUrl?: string;
+  linkUrl?: string | undefined;
   linkPending: boolean;
   onTokenChange: (value: string) => void;
   onRegister: () => void;

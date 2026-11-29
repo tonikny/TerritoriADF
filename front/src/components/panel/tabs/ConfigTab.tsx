@@ -14,9 +14,9 @@ export function ConfigTab({
   enginePreference,
   onEngineChange,
 }: {
-  engine?: EngineId;
-  enginePreference?: EnginePreference;
-  onEngineChange?: (preference: EnginePreference) => void;
+  engine?: EngineId | undefined;
+  enginePreference?: EnginePreference | undefined;
+  onEngineChange?: ((preference: EnginePreference) => void) | undefined;
 }) {
   const [fontScale, setFontScaleValue] = useState(getFontScale());
   const scaleIndex = Math.max(

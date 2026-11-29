@@ -7,9 +7,15 @@
     "outDir": "dist",
     "rootDir": "src",
     "strict": true,
-    // N-17: indexar un array pot retornar `undefined`; obliga a comprovar-ho
+    // N-17/V4-07: indexar un array pot retornar `undefined`; obliga a comprovar-ho
     // abans de fer servir el resultat (files de BD, regex, coordenades...).
     "noUncheckedIndexedAccess": true,
+    // V4-07: `{ a: undefined }` no és el mateix que `{}` quan el tipus diu
+    // `a?: string`; evita escriure `undefined` on la BD espera un valor.
+    "exactOptionalPropertyTypes": true,
+    // V4-07: els tipus només s'importen amb `import type`; així l'eliminació
+    // d'imports no depèn de l'emissor i un `import` de valor sobrant és un error.
+    "verbatimModuleSyntax": true,
     "esModuleInterop": true,
     "skipLibCheck": true
   },

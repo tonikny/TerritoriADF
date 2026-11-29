@@ -3,7 +3,7 @@
  * ~32 caràcters, així que es queda amb les dues primeres paraules de l'ADF i
  * retalla la segona si cal, sense deixar-ne un tros tallat a mitges.
  */
-export function botUsernameExample(adf: { id: number; nom?: string }): string {
+export function botUsernameExample(adf: { id: number; nom?: string | undefined }): string {
   const words = (adf.nom ?? "")
     .replace(/^ADF\s+/i, "")
     .toLowerCase()

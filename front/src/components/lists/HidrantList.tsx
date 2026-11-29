@@ -12,7 +12,7 @@ export function HidrantList({
   onSelectNode,
 }: {
   filters: HidrantFilters;
-  onSelectNode?: (feature: HidrantFeature) => void;
+  onSelectNode?: ((feature: HidrantFeature) => void) | undefined;
 }) {
   const { activeAdf } = useAdf();
   const filtered = filters.filtered;

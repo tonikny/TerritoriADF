@@ -18,10 +18,10 @@ export function HidrantInfoView({
   feature: HidrantFeature;
   canEdit: boolean;
   syncActions?: ReactNode;
-  showRoute?: boolean;
-  setShowRoute?: (v: boolean) => void;
-  hasLocation?: boolean;
-  showRouteButton?: boolean;
+  showRoute?: boolean | undefined;
+  setShowRoute?: ((v: boolean) => void) | undefined;
+  hasLocation?: boolean | undefined;
+  showRouteButton?: boolean | undefined;
   onQuickStatus: (isOperative: boolean) => void;
 }) {
   const props = feature.properties;

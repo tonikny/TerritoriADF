@@ -15,6 +15,16 @@ import {
 } from "./builders";
 import { distanceMeters } from "./geometry";
 
+/** `noUncheckedIndexedAccess` fa que un índex pugui ser `undefined`: si falta
+ *  l'element, la prova ha de fallar amb un missatge clar i no amb un TypeError. */
+function at<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) {
+    throw new Error(`Falta l'element ${index} (n'hi ha ${items.length})`);
+  }
+  return item;
+}
+
 function hidrant(id: string, coordinates: [number, number] = [2.3, 41.5]): HidrantFeature {
   return {
     type: "Feature",
@@ -62,12 +72,12 @@ describe("hidrantMarkers", () => {
     });
 
     expect(markers.map((marker) => marker.id)).toEqual(["hydrant-a", "hydrant-b"]);
-    expect(markers[1].selected).toBe(true);
-    expect(markers[1].ringClassName).toBe("hydrant-ring");
-    expect(markers[0].draggable).toBe(false);
-    expect(markers[0].circle).toBeUndefined();
+    expect(at(markers, 1).selected).toBe(true);
+    expect(at(markers, 1).ringClassName).toBe("hydrant-ring");
+    expect(at(markers, 0).draggable).toBe(false);
+    expect(at(markers, 0).circle).toBeUndefined();
 
-    markers[0].onClick?.();
+    at(markers, 0).onClick?.();
     expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }));
   });
 
@@ -82,20 +92,20 @@ describe("hidrantMarkers", () => {
       onDrag,
     });
 
-    expect(markers[0].draggable).toBe(true);
-    expect(markers[0].position).toBe(draft);
-    expect(markers[0].circle).toEqual({
+    expect(at(markers, 0).draggable).toBe(true);
+    expect(at(markers, 0).position).toBe(draft);
+    expect(at(markers, 0).circle).toEqual({
       radiusMeters: 25,
       color: "#eab308",
       fillOpacity: 0.08,
       weight: 1,
     });
-    expect(markers[0].onClick).toBeUndefined();
-    expect(markers[1].draggable).toBe(false);
+    expect(at(markers, 0).onClick).toBeUndefined();
+    expect(at(markers, 1).draggable).toBe(false);
 
-    markers[0].onDragEnd?.({ lat: 42.5, lon: 3.5 });
+    at(markers, 0).onDragEnd?.({ lat: 42.5, lon: 3.5 });
     expect(onDrag).toHaveBeenCalledTimes(1);
-    const [feature, clamped] = onDrag.mock.calls[0] as [
+    const [feature, clamped] = at(onDrag.mock.calls, 0) as [
       HidrantFeature,
       { lat: number; lon: number },
     ];
@@ -108,10 +118,13 @@ describe("hidrantMarkers", () => {
   });
 
   it("no aplica la posició esborrany si el node no s'està editant", () => {
-    const [marker] = hidrantMarkers([hidrant("a")], {
-      ...base,
-      draftPosition: { lat: 0, lon: 0 },
-    });
+    const marker = at(
+      hidrantMarkers([hidrant("a")], {
+        ...base,
+        draftPosition: { lat: 0, lon: 0 },
+      }),
+      0,
+    );
     expect(marker.position).toEqual({ lat: 41.5, lon: 2.3 });
   });
 });
@@ -119,7 +132,7 @@ describe("hidrantMarkers", () => {
 describe("incidenciaMarkers", () => {
   it("afegeix el prefix i l'anell propi de les incidències", () => {
     const onSelect = vi.fn();
-    const [marker] = incidenciaMarkers([incidencia("x")], { selectedId: "x", onSelect });
+    const marker = at(incidenciaMarkers([incidencia("x")], { selectedId: "x", onSelect }), 0);
 
     expect(marker.id).toBe("incidencia-x");
     expect(marker.selected).toBe(true);
@@ -135,10 +148,10 @@ describe("trackingMarkers", () => {
     const markers = trackingMarkers({ "278/GI/001": tracked() }, (username) => `popup-${username}`);
 
     expect(markers).toHaveLength(1);
-    expect(markers[0].id).toBe("tracking-278/GI/001");
-    expect(markers[0].position).toEqual({ lat: 41.5, lon: 2.3 });
-    expect(markers[0].zIndex).toBe(10);
-    expect(markers[0].popup).toBe("popup-278/GI/001");
+    expect(at(markers, 0).id).toBe("tracking-278/GI/001");
+    expect(at(markers, 0).position).toEqual({ lat: 41.5, lon: 2.3 });
+    expect(at(markers, 0).zIndex).toBe(10);
+    expect(at(markers, 0).popup).toBe("popup-278/GI/001");
   });
 });
 
@@ -151,8 +164,8 @@ describe("boundaryPolygons", () => {
       { adfId: 278, technicalLayerActive: false },
     );
     expect(polygons).toHaveLength(1);
-    expect(polygons[0].id).toBe("adf-mask-278");
-    expect(polygons[0].style.fillOpacity).toBe(0.6);
+    expect(at(polygons, 0).id).toBe("adf-mask-278");
+    expect(at(polygons, 0).style.fillOpacity).toBe(0.6);
   });
 
   it("dibuixa només la frontera discontínua amb una capa tècnica activa", () => {
@@ -161,8 +174,8 @@ describe("boundaryPolygons", () => {
       { adfId: 278, technicalLayerActive: true },
     );
     expect(polygons).toHaveLength(1);
-    expect(polygons[0].id).toBe("adf-boundary-278");
-    expect(polygons[0].style.dashArray).toBe("5, 10");
+    expect(at(polygons, 0).id).toBe("adf-boundary-278");
+    expect(at(polygons, 0).style.dashArray).toBe("5, 10");
   });
 
   it("no pinta res si encara no hi ha frontera", () => {
@@ -187,7 +200,7 @@ describe("routePolylines", () => {
     });
 
     expect(lines.map((line) => line.id)).toEqual(["route-shadow", "route-main"]);
-    expect(lines[1].label?.text).toBe("18 min – 12.3 km");
+    expect(at(lines, 1).label?.text).toBe("18 min – 12.3 km");
     expect(routePolylines(null)).toEqual([]);
   });
 });

@@ -4,9 +4,9 @@ import type { LatLon } from "@/map/core/types";
 import { attachLongPress, isRecentLongPress } from "@/map/shared/longPress";
 
 type Handlers = {
-  onClick?: (position: LatLon) => void;
-  onContextMenu?: (position: LatLon) => void;
-  onLongPress?: (position: LatLon) => void;
+  onClick?: ((position: LatLon) => void) | undefined;
+  onContextMenu?: ((position: LatLon) => void) | undefined;
+  onLongPress?: ((position: LatLon) => void) | undefined;
 };
 
 export function useLeafletEvents(map: LeafletMap, handlers: Handlers): void {

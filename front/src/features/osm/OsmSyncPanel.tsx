@@ -17,7 +17,11 @@ import { useOsmSelection } from "./useOsmSelection";
  * propis; aquí només es compon la capçalera, la barra d'accions i les seccions
  * per estat. `docs/OSM_SYNC.md#4` descriu el comportament esperat.
  */
-export function OsmSyncPanel({ onSelectHidrant }: { onSelectHidrant?: (id: string) => void }) {
+export function OsmSyncPanel({
+  onSelectHidrant,
+}: {
+  onSelectHidrant?: ((id: string) => void) | undefined;
+}) {
   const { activeAdf } = useAdf();
   const adfId = activeAdf?.id ?? null;
   const { pending, stats, isFetching, loadError } = useOsmPending(adfId);

@@ -18,13 +18,15 @@ export function bboxToBounds(bbox: AdfBbox): GeoBounds {
 }
 
 export function boundsFromCoordinates(coordinates: readonly [number, number][]): GeoBounds | null {
-  if (coordinates.length === 0) {
+  const first = coordinates[0];
+  if (!first) {
     return null;
   }
-  let south = coordinates[0][1];
-  let north = coordinates[0][1];
-  let west = coordinates[0][0];
-  let east = coordinates[0][0];
+  const [firstLon, firstLat] = first;
+  let south = firstLat;
+  let north = firstLat;
+  let west = firstLon;
+  let east = firstLon;
   for (const [lon, lat] of coordinates) {
     south = Math.min(south, lat);
     north = Math.max(north, lat);

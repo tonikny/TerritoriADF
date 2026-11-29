@@ -46,6 +46,9 @@ type PendingHidrantData = Omit<HidrantData, "sync_status"> & {
   num: string;
 };
 
+/** Camp absent i camp `undefined` volen dir el mateix: no tocar-lo. */
+type HidrantPatch = { [K in keyof HidrantData]?: HidrantData[K] | undefined };
+
 export const HidrantsRepository = {
   countByAdf(adfId: number): number {
     const res = db
@@ -126,7 +129,8 @@ export const HidrantsRepository = {
       .run();
   },
 
-  update(id: string, adfId: number, data: Partial<HidrantData>): void {
+  /** Camp absent i camp `undefined` volen dir el mateix: no tocar-lo. */
+  update(id: string, adfId: number, data: HidrantPatch): void {
     db.update(hidrants)
       .set({
         lat: data.lat,
@@ -304,7 +308,7 @@ export const HidrantsRepository = {
    * els ha trobat a OSM). Cal indicar ids concrets o una ADF: mai tota la base.
    * Retorna el nombre de files esborrades.
    */
-  purgeMissingInOsm(opts: { adfId?: number; ids?: string[] }): number {
+  purgeMissingInOsm(opts: { adfId?: number | undefined; ids?: string[] | undefined }): number {
     const conditions = [eq(hidrants.sync_status, "MISSING_IN_OSM")];
     if (opts.ids && opts.ids.length > 0) {
       conditions.push(inArray(hidrants.id, opts.ids));

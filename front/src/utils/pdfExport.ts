@@ -116,14 +116,15 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
       doc.setFontSize(8.5);
       doc.setTextColor(255);
       table.columns.forEach((column, index) => {
+        const offsetX = offsets[index] ?? MARGIN;
+        const width = widths[index] ?? 0;
         if (column.align === "center") {
-          doc.text(column.header, offsets[index] + widths[index] / 2, y + 4.7, {
+          doc.text(column.header, offsetX + width / 2, y + 4.7, {
             align: "center",
           });
           return;
         }
-        const x =
-          column.align === "right" ? offsets[index] + widths[index] - 2 : offsets[index] + 2;
+        const x = column.align === "right" ? offsetX + width - 2 : offsetX + 2;
         doc.text(
           column.header,
           x,
@@ -164,7 +165,10 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
         if (isLinkCell(cell)) {
           return [""];
         }
-        return doc.splitTextToSize(String(cell ?? "").trim() || "—", widths[index] - 4) as string[];
+        return doc.splitTextToSize(
+          String(cell ?? "").trim() || "—",
+          (widths[index] ?? 0) - 4,
+        ) as string[];
       });
       const linesHeight = Math.max(1, ...wrapped.map((lines) => lines.length)) * LINE_HEIGHT;
       const hasLink = row.some(isLinkCell);
@@ -182,8 +186,10 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
 
       wrapped.forEach((lines, index) => {
         const cell = row[index];
+        const offsetX = offsets[index] ?? MARGIN;
+        const width = widths[index] ?? 0;
         if (isLinkCell(cell)) {
-          const iconX = offsets[index] + (widths[index] - LINK_ICON_SIZE) / 2;
+          const iconX = offsetX + (width - LINK_ICON_SIZE) / 2;
           const iconY = y + (rowHeight - LINK_ICON_SIZE) / 2;
           drawExternalLinkIcon(doc, iconX, iconY, LINK_ICON_SIZE);
           // Zona clicable una mica més gran que la icona.
@@ -191,16 +197,14 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
           return;
         }
 
-        const x =
-          table.columns[index].align === "right"
-            ? offsets[index] + widths[index] - 2
-            : offsets[index] + 2;
+        const align = table.columns[index]?.align;
+        const x = align === "right" ? offsetX + width - 2 : offsetX + 2;
         lines.forEach((line, lineIndex) => {
           doc.text(
             line,
             x,
             y + ROW_PADDING + LINE_HEIGHT * (lineIndex + 0.8),
-            table.columns[index].align === "right" ? { align: "right" } : undefined,
+            align === "right" ? { align: "right" } : undefined,
           );
         });
       });

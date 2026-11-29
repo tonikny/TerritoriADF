@@ -13,8 +13,8 @@ export function InformesTab({
 }: {
   features: HidrantFeature[];
   incidenciaFeatures: IncidenciaFeature[];
-  onSelectNode?: (feature: HidrantFeature) => void;
-  onSelectIncidencia?: (feature: IncidenciaFeature) => void;
+  onSelectNode?: ((feature: HidrantFeature) => void) | undefined;
+  onSelectIncidencia?: ((feature: IncidenciaFeature) => void) | undefined;
 }) {
   const hidrantFilters = useHidrantFilters(features);
   const incidenciaFilters = useIncidenciaFilters(incidenciaFeatures);

@@ -6,7 +6,8 @@ export type Route = { name: "access"; token: string } | { name: "app" };
 
 export function currentRoute(pathname: string = window.location.pathname): Route {
   const match = ACCESS_PATH.exec(pathname);
-  return match ? { name: "access", token: match[1] } : { name: "app" };
+  const token = match?.[1];
+  return token === undefined ? { name: "app" } : { name: "access", token };
 }
 
 /** Token de l'enllaç d'accés, o null si som a l'aplicació. */

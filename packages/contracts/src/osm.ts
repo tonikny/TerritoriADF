@@ -66,6 +66,6 @@ export interface OsmDiff {
   localLat: number;
   localLon: number;
   /** Poden faltar si el conflicte desat no portava les coordenades remotes. */
-  remoteLat?: number;
-  remoteLon?: number;
+  remoteLat?: number | undefined;
+  remoteLon?: number | undefined;
 }

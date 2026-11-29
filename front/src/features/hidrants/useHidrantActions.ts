@@ -73,8 +73,8 @@ export function useHidrantActions(feature: HidrantFeature, adf: Adf | null) {
     observacions: string;
     originalUiFields: HidrantUiFields;
     originalObservacions: string;
-    newLat?: number;
-    newLon?: number;
+    newLat?: number | undefined;
+    newLon?: number | undefined;
   }): Promise<boolean> => {
     if (!adf) {
       return false;
@@ -135,7 +135,7 @@ export function useHidrantActions(feature: HidrantFeature, adf: Adf | null) {
 
     setBusy(true);
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = new Date().toISOString().slice(0, 10);
       const newData: HidrantUiFields = {
         ...data,
         surveyDate: today,
