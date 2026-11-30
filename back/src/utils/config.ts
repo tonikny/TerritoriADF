@@ -10,6 +10,21 @@ if (process.env.NODE_ENV !== "test") {
   dotenv.config();
 }
 
+/**
+ * Si la documentació OpenAPI (`/api/docs` i `/api/openapi.json`) s'exposa.
+ *
+ * Per defecte només fora de producció: l'ordinador de desenvolupament la veu
+ * sense configurar res, i el servidor desplegat no publica l'inventari de
+ * l'API. `OPENAPI_ENABLED` mana sobre l'entorn: `false` la tanca també en
+ * desenvolupament i `true` la força en producció (amb avís a l'arrencada).
+ */
+export function openApiDocsEnabled(flag: string | undefined, nodeEnv: string | undefined): boolean {
+  if (flag === undefined || flag === "") {
+    return nodeEnv !== "production";
+  }
+  return flag === "true" || flag === "1";
+}
+
 const configSchema = z.object({
   // Domini públic de l'aplicació, sense protocol. És l'única font per a
   // nginx/certs i el host per defecte del fitxer .otrc.
@@ -22,6 +37,12 @@ const configSchema = z.object({
     .string()
     .default("false")
     .transform((v) => v === "true" || v === "1"),
+  // Documentació OpenAPI (`/api/docs` i `/api/openapi.json`). Vegeu
+  // `openApiDocsEnabled()`.
+  OPENAPI_ENABLED: z
+    .string()
+    .optional()
+    .transform((value) => openApiDocsEnabled(value, process.env.NODE_ENV)),
   OVERPASS_URL: z.string().default("https://overpass-api.de/api/interpreter"),
   // Contacte (normalment un correu) que s'afegeix al User-Agent de les consultes
   // a Overpass. La política d'ús d'Overpass demana un contacte vàlid; és opcional

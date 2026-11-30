@@ -68,6 +68,7 @@ export function registerAccessRoutes(app: FastifyInstance): void {
         tags: ["auth"],
         summary: "Usuari de l'enllaç d'accés",
         params: tokenParamsSchema,
+        security: [],
       },
     },
     async (request, reply) => {
@@ -94,6 +95,7 @@ export function registerAccessRoutes(app: FastifyInstance): void {
         summary: "Tria la contrasenya amb l'enllaç d'accés",
         params: tokenParamsSchema,
         body: redeemBodySchema,
+        security: [],
       },
     },
     async (request, reply) => {

@@ -5,7 +5,7 @@
     "db:generate": "drizzle-kit generate",
     "db:check": "tsx src/scripts/dbIntegrityCheck.ts",
     "db:migrate": "tsx src/scripts/migrate.ts",
-    "dev": "npm run db:migrate && tsx watch src/server.ts",
+    "dev": "export NODE_ENV=development && npm run db:migrate && tsx watch src/server.ts",
     "start": "node dist/scripts/migrate.js && node dist/server.js",
     "build": "tsc",
     "lint": "eslint .",

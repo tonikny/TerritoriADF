@@ -121,7 +121,7 @@ export function registerHealthRoutes(app: FastifyInstance): void {
   // GET /healthz — el procés viu i respon; no consulta la BD.
   typed.get(
     "/healthz",
-    { schema: { tags: ["health"], summary: "Liveness: el procés respon" } },
+    { schema: { tags: ["health"], summary: "Liveness: el procés respon", security: [] } },
     async (_request, reply) =>
       reply
         .header("Cache-Control", "no-store")
@@ -135,6 +135,7 @@ export function registerHealthRoutes(app: FastifyInstance): void {
       schema: {
         tags: ["health"],
         summary: "Readiness: BD oberta, migracions aplicades i foreign_keys actiu",
+        security: [],
       },
     },
     async (_request, reply) => {

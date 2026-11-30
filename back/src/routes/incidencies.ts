@@ -65,6 +65,7 @@ export function registerIncidenciaRoutes(app: FastifyInstance): void {
         tags: ["incidencies"],
         summary: "Incidències d'una ADF en GeoJSON (visibilitat segons sessió)",
         querystring: adfQuerySchema,
+        security: [],
       },
     },
     async (request, reply) => {
@@ -94,6 +95,7 @@ export function registerIncidenciaRoutes(app: FastifyInstance): void {
         tags: ["incidencies"],
         summary: "Detall d'una incidència amb el seu historial",
         params: idParamsSchema,
+        security: [],
       },
     },
     async (request, reply) => {
@@ -113,6 +115,7 @@ export function registerIncidenciaRoutes(app: FastifyInstance): void {
         tags: ["incidencies"],
         summary: "Historial d'una incidència (equivalent al detall)",
         params: idParamsSchema,
+        security: [],
       },
     },
     async (request, reply) => {

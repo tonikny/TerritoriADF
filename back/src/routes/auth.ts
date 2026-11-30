@@ -75,6 +75,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         tags: ["auth"],
         summary: "Inicia sessió",
         body: credentialsBodySchema,
+        security: [],
       },
     },
     async (request, reply) => {
@@ -136,22 +137,24 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   /** POST /api/auth/logout */
   typed.post(
     "/api/auth/logout",
-    { schema: { tags: ["auth"], summary: "Tanca la sessió" } },
+    { schema: { tags: ["auth"], summary: "Tanca la sessió", security: [] } },
     async (request, reply) => {
       clearSessionCookie(request, reply);
       return reply.send({ success: true });
     },
   );
 
-  /** GET /api/auth/me */
+  /** GET /api/auth/me — `requireAuth` i no un 401 al handler: així tota ruta que
+   *  demana sessió ho declara de la mateixa manera, i els guards són l'única
+   *  font de veritat (també per al test que creua l'OpenAPI amb les rutes). */
   typed.get(
     "/api/auth/me",
-    { schema: { tags: ["auth"], summary: "Usuari de la sessió" } },
+    {
+      preHandler: [requireAuth],
+      schema: { tags: ["auth"], summary: "Usuari de la sessió" },
+    },
     async (request, reply) => {
-      if (!request.authUser) {
-        return reply.code(401).send({ error: "No autenticat", code: "SESSION_EXPIRED" });
-      }
-      const body: SessionResponse = { user: toPublicUser(request.authUser) };
+      const body: SessionResponse = { user: toPublicUser(request.authUser!) };
       return reply.send(body);
     },
   );

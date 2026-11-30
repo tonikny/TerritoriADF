@@ -82,7 +82,13 @@ export function registerAdfRoutes(app: FastifyInstance): void {
   // GET /api/adfs: llista d'ADFs.
   typed.get(
     "/api/adfs",
-    { schema: { tags: ["adfs"], summary: "Llista d'ADFs amb els camps JSON parsejats" } },
+    {
+      schema: {
+        tags: ["adfs"],
+        summary: "Llista d'ADFs amb els camps JSON parsejats",
+        security: [],
+      },
+    },
     async (_request, reply) => {
       const rows = AdfsRepository.findAll();
       return reply.send(rows.map((row) => serializeAdf(row)));
@@ -93,7 +99,12 @@ export function registerAdfRoutes(app: FastifyInstance): void {
   typed.get(
     "/api/adfs/:id",
     {
-      schema: { tags: ["adfs"], summary: "Detall d'una ADF", params: adfIdParamsSchema },
+      schema: {
+        tags: ["adfs"],
+        summary: "Detall d'una ADF",
+        params: adfIdParamsSchema,
+        security: [],
+      },
     },
     async (request, reply) => {
       const adf = AdfsRepository.findById(request.params.id);

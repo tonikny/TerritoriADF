@@ -21,6 +21,7 @@ export function registerAdfDetailRoutes(app: FastifyInstance): void {
         tags: ["adfs"],
         summary: "Detall d'una ADF (per query `adf`)",
         querystring: adfQuerySchema,
+        security: [],
       },
     },
     async (request, reply) => {

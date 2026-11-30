@@ -23,6 +23,7 @@ export function registerAppConfigRoutes(app: FastifyInstance): void {
       schema: {
         tags: ["config"],
         summary: "Configuració pública compartida amb el front (permisos, límits)",
+        security: [],
       },
     },
     async (_request, reply) => {

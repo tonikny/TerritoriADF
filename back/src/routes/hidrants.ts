@@ -77,6 +77,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         tags: ["hidrants"],
         summary: "Hidrants d'una ADF en GeoJSON",
         querystring: adfQuerySchema,
+        security: [],
       },
     },
     async (request, reply) => {

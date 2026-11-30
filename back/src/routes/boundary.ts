@@ -20,6 +20,7 @@ export function registerBoundaryRoutes(app: FastifyInstance): void {
         tags: ["adfs"],
         summary: "GeoJSON de la frontera d'una ADF",
         querystring: adfQuerySchema,
+        security: [],
       },
     },
     async (request, reply) => {

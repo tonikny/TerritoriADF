@@ -75,6 +75,7 @@ export function registerTelegramWebhookRoutes(app: FastifyInstance): void {
         summary: "Webhook de Telegram (vinculació de grup i sortides)",
         params: paramsSchema,
         body: updateSchema.optional(),
+        security: [],
       },
     },
     async (request, reply) => {
