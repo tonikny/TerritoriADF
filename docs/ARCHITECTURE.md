@@ -148,7 +148,7 @@ El motor triat també decideix què es baixa i quan. `front/src/main.tsx` resol 
 - callbacks de clic, context menu, long press i canvi de vista;
 - senyal d'error fatal per fer el fallback.
 
-`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). Els adaptadors no guarden estat de negoci: només pinten les especificacions i retornen esdeveniments. No es fan servir `CustomEvents` ni `querySelector` per comunicar-se amb el mapa.
+`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). En canviar d'ADF es tanca el que hi hagi obert al panell (hidrant, incidència o creació): pertany a l'ADF anterior. Els adaptadors no guarden estat de negoci: només pinten les especificacions i retornen esdeveniments. No es fan servir `CustomEvents` ni `querySelector` per comunicar-se amb el mapa.
 
 `engines/registry.ts` registra cada adaptador amb `lazy()`; `MapSurface` l'embolcalla amb `MapErrorBoundary` i mostra un estat de càrrega mentrestant.
 
@@ -193,20 +193,23 @@ Els dos adaptadors implementen les mateixes peces: `Rasters`, `Shapes`, `Markers
 
 Els tests viuen al costat del codi que proven i es descobreixen sols: `npm test -w front` en diu quants n'hi ha i quins passen. Aquí no se'n fixa el nombre, que canvia amb cada funcionalitat.
 
-| Fitxer                                                   | Què cobreix                                                                                                                            |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `front/src/map/core/zoom.test.ts`                        | Conversió del zoom neutral a MapLibre, reversibilitat i casos de diversos nivells.                                                     |
-| `front/src/map/core/geometry.test.ts`                    | `bboxToBounds`, distància entre coordenades, retallada a un radi màxim i vista per defecte d'una ADF.                                  |
-| `front/src/map/core/engineSelection.test.ts`             | MapLibre per defecte amb WebGL2, fallback sense WebGL2, overrides explícits i prioritat de `?engine=` sobre el fallback de sessió.     |
-| `front/src/map/core/builders.test.ts`                    | Marcadors d'hidrant/incidència/tracking, arrossegament retallat al radi, màscara o frontera segons capa tècnica i línies de ruta.      |
-| `front/src/shared/api/client.test.ts`                    | Client d'API: query serialitzada, cos JSON amb credencials, `ApiError` amb estat i codi, resposta 204 i propagació de l'`AbortSignal`. |
-| `front/src/shared/api/clientViewAs.test.ts`              | «Veure com» al client: lector injectable i de `localStorage`, i capçaleres només a les rutes de dades.                                 |
-| `front/src/features/incidencies/useIncidencies.test.tsx` | Cursa en canviar d'ADF: la resposta de l'ADF anterior no trepitja la de l'ADF activa.                                                  |
-| `front/src/features/hidrants/hidrantDisplay.test.ts`     | Imatges d'hidrant: UUID de Panoramax i llista d'hosts permesos, amb rebuig de path traversal i `javascript:`.                          |
-| `front/src/features/osm/OsmSyncPanel.test.tsx`           | Selecció múltiple de pendents entre seccions, accions per lots i confirmació de descartar.                                             |
-| `front/src/features/users/UsuarisTab.test.tsx`           | Portes de rol: admin, coordinador (només la seva ADF) i voluntari sense gestió d'usuaris.                                              |
+| Fitxer                                                       | Què cobreix                                                                                                                                  |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `front/src/map/core/zoom.test.ts`                            | Conversió del zoom neutral a MapLibre, reversibilitat i casos de diversos nivells.                                                           |
+| `front/src/map/core/geometry.test.ts`                        | `bboxToBounds`, distància entre coordenades, retallada a un radi màxim i vista per defecte d'una ADF.                                        |
+| `front/src/map/core/engineSelection.test.ts`                 | MapLibre per defecte amb WebGL2, fallback sense WebGL2, overrides explícits i prioritat de `?engine=` sobre el fallback de sessió.           |
+| `front/src/map/core/builders.test.ts`                        | Marcadors d'hidrant/incidència/tracking, arrossegament retallat al radi, màscara o frontera segons capa tècnica i línies de ruta.            |
+| `front/src/shared/api/client.test.ts`                        | Client d'API: query serialitzada, cos JSON amb credencials, `ApiError` amb estat i codi, resposta 204 i propagació de l'`AbortSignal`.       |
+| `front/src/shared/api/clientViewAs.test.ts`                  | «Veure com» al client: lector injectable i de `localStorage`, i capçaleres només a les rutes de dades.                                       |
+| `front/src/features/incidencies/useIncidencies.test.tsx`     | Cursa en canviar d'ADF: la resposta de l'ADF anterior no trepitja la de l'ADF activa.                                                        |
+| `front/src/features/hidrants/hidrantDisplay.test.ts`         | Imatges d'hidrant: UUID de Panoramax i llista d'hosts permesos, amb rebuig de path traversal i `javascript:`.                                |
+| `front/src/features/osm/OsmSyncPanel.test.tsx`               | Selecció múltiple de pendents entre seccions, accions per lots i confirmació de descartar.                                                   |
+| `front/src/features/users/UsuarisTab.test.tsx`               | Portes de rol: admin, coordinador (només la seva ADF) i voluntari sense gestió d'usuaris.                                                    |
+| `front/src/features/hidrants/HidrantEditForm.test.tsx`       | Edició d'hidrant i esborrat: camps → `updateHidrant` amb l'ADF del context, i confirmació prèvia a `deleteHidrant`.                          |
+| `front/src/features/incidencies/NovaIncidenciaForm.test.tsx` | Alta d'incidència: cos enviat (títol, tipus, prioritat, posició i ADF), visibilitat forçada del voluntari i error que no tanca el formulari. |
+| `front/src/components/layout/MapPanel.test.tsx`              | Composició en canviar d'ADF: es tanca el node obert i el `MapCanvas` rep les especificacions de la nova ADF.                                 |
 
-La cobertura del front (`npm run test:coverage -w front`) es mesura sobre `src/**` gràcies a `coverage.include` a `front/vitest.config.ts`: sense això, el percentatge només comptava els mòduls que algun test havia carregat. El llindar és un ratchet baix (el punt de partida honest, no l'objectiu) i pot pujar-se, però no baixar sense justificar-ho.
+La cobertura del front (`npm run test:coverage -w front`) es mesura sobre `src/**` gràcies a `coverage.include` a `front/vitest.config.ts`: sense això, el percentatge només comptava els mòduls que algun test havia carregat. Hi ha un llindar global i, a més, llindars per carpeta: el global diu **quant** es cobreix i els de carpeta diuen **on** és el forat. `src/features/**` (pantalles i formularis que escriuen dades) té un objectiu propi del 30 %, i `src/map/core/**` i `src/shared/**` van alts perquè són el nucli estable. Tots són un ratchet: cada canvi que aporti tests els ha de pujar, i no poden baixar sense justificar-ho. El percentatge exacte és el que dona la comanda, no aquesta pàgina.
 
 El backend té la seva pròpia suite (`npm test -w back`, detalls a [`TESTING.md`](TESTING.md)). Les comprovacions de Telegram que no necessiten xarxa es fan amb `npm run telegram:selftest -w back`.
 

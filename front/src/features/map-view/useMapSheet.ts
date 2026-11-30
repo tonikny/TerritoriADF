@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import type { Adf } from "@territoriadf/contracts/adfs";
@@ -54,6 +54,20 @@ export function useMapSheet({
     setCreatePosition(null);
     setCreateForm(null);
   }, []);
+
+  // En canviar d'ADF, el que hi ha obert pertany a l'anterior: es tanca en lloc
+  // de quedar-se al panell un hidrant d'una altra ADF. No s'aplica al primer
+  // render, perquè aleshores la selecció encara pot arribar pel deep link
+  // `?node=`.
+  const previousAdfId = useRef(activeAdf?.id ?? null);
+  useEffect(() => {
+    const adfId = activeAdf?.id ?? null;
+    if (previousAdfId.current === adfId) {
+      return;
+    }
+    previousAdfId.current = adfId;
+    close();
+  }, [activeAdf?.id, close]);
 
   const selectNode = useCallback(
     (feature: HidrantFeature) => {

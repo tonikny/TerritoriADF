@@ -14,7 +14,13 @@ import viteConfigFactory from "./vite.config.ts";
  * només comptaria els mòduls que algun test ha carregat i un fitxer gran sense
  * tests no baixaria el número. Només queden fora el punt d'entrada, els tipus
  * d'entorn i els propis tests. El llindar és un ratchet: pot pujar-se, però no
- * ha de baixar sense justificar-ho.
+ * ha de baixar sense justificar-ho; cada PR que afegeixi tests el puja.
+ *
+ * Els llindars globals diuen quant es cobreix; els de carpeta diuen **on** és
+ * el forat. `src/features/**` (pantalles i formularis que escriuen dades) té un
+ * objectiu propi lluny del global perquè, si no, el conjunt podria pujar a base
+ * de codi pur de `map/core` mentre els formularis continuen sense executar-se
+ * mai. `src/map/core/**` i `src/shared/**` són el nucli estable i hi van alts.
  *
  * `reporter: ["text"]` com al back: el CI llegeix el resum del log i no es
  * generen artefactes (`coverage/`) al disc.
@@ -46,10 +52,31 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 18,
-          branches: 13,
-          functions: 17,
-          lines: 18,
+          statements: 26,
+          branches: 20,
+          functions: 25,
+          lines: 26,
+          // Formularis i pantalles: no es poden quedar enrere respecte del total.
+          "src/features/**": {
+            statements: 30,
+            branches: 24,
+            functions: 28,
+            lines: 30,
+          },
+          // Nucli neutral i transversal: ha de ser el més cobert de l'app.
+          "src/map/core/**": {
+            statements: 60,
+            branches: 78,
+            functions: 73,
+            lines: 59,
+          },
+          // Client d'API, caché i UI compartida.
+          "src/shared/**": {
+            statements: 62,
+            branches: 53,
+            functions: 52,
+            lines: 62,
+          },
         },
       },
     },
