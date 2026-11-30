@@ -265,6 +265,41 @@ recuperar connexió i resolució de conflictes amb l'estat de sync d'OSM. Abans 
 resoldre la idempotència al backend (`client_uuid`) i decidir com es gestionen la sessió
 i els permisos sense xarxa, perquè avui l'app hi queda en lectura anònima.
 
+## Possibilitat futura: ajornar el registre del service worker
+
+No està planificat ni hi ha feina començada. El precache són 59 entrades (3,2 MB
+cru, 1,24 MB comprimit) que el service worker baixa en instal·lar-se; en una primera
+visita, aquesta instal·lació competeix per xarxa i CPU amb el camí crític del mapa.
+La idea és registrar el worker **després del primer `idle`** (`requestIdleCallback`,
+amb `load` com a xarxa de seguretat) en lloc de fer-ho en muntar-se `PwaBanner` amb
+`useRegisterSW`.
+
+- **A favor:** treu la instal·lació del precache del camí crític sense retallar res
+  del que es preemmagatzema. El cas «instal·la l'app i marxa al camp» —el motiu de
+  tenir-hi els dos motors— queda intacte, i no cal reescriure cap promesa d'offline.
+- **En contra:** la primera navegació no tindrà offline fins que el worker
+  s'instal·li (avui tampoc, però la finestra s'allarga i depèn del que trigui la
+  pàgina a quedar quieta); si algú tanca la pestanya abans del registre, no
+  s'instal·la res.
+- **Risc a vigilar:** `registerType: 'autoUpdate'` i `injectRegister: null` donen per
+  fet que el registre el fa `useRegisterSW`. Ajornar-lo no pot trencar la recàrrega
+  per `controllerchange` ni el toast d'actualització; cal provar-ho amb una
+  instal·lació real (obrir, navegar, tancar, reobrir sense xarxa).
+- **Com es decideix:** mesurant-ho, no endevinant-ho. El banc de mesura del primer
+  `idle` té un mode de primera visita amb el service worker permès, i amb un coll
+  d'ampolla compartit que també limita el trànsit del worker. Mesura de referència
+  (2026-11-30, 3 càrregues, 205 KB/s, Chrome headless): la primera visita amb el SW
+  permès fa el mateix primer `idle` que amb el SW bloquejat (7,95 s contra 7,78 s)
+  i baixa 1,26 MB més. El que canvia és la instal·lació: 17,6 s des de la primera
+  entrada (22,6 s des de la navegació), i només 5,9 s són els 1,24 MB del precache
+  a 205 KB/s. La resta és el cost fix de 59 entrades serials (Workbox les instal·la
+  d'una en una) més la latència del muntatge, no amplada de banda. Aquest número
+  és un sostre del banc, no el que pagaria un mòbil, però la conclusió no canvia:
+  **ajornar el registre aniria en contra de l'offline**, que arribaria encara més
+  tard. Només tindria sentit si en un mòbil es veiés que la
+  instal·lació competeix per CPU amb la primera pintada, i això demana una mesura
+  en dispositiu real.
+
 ## Diagnòstic
 
 | Símptoma                                | Causa habitual                                                        | Solució                                                                                 |

@@ -136,6 +136,8 @@ Una ruta no injecta res: fa servir el `defaultDeps`. Els tests, en canvi, passen
 
 `?engine=maplibre` també guanya un fallback de sessió anterior, però **no** pot saltar-se la manca de WebGL2: en aquest cas el motor continua sent Leaflet. La selecció feta a Configuració neteja el fallback i es desa per a les properes visites.
 
+El motor triat també decideix què es baixa i quan. `front/src/main.tsx` resol el motor abans de crear l'arrel de React i comença l'`import()` del chunk corresponent: la descàrrega de `maplibre-gl` no espera que `MapPanel` es munti. A `front/vite.config.ts`, `advancedChunks` separa `react`, `maplibre-gl` i `leaflet` en aquest ordre (el primer grup que encaixa guanya), de manera que l'entry no importa res de Leaflet i `dist/index.html` no en fa `modulepreload`. Leaflet continua generant-se com a chunk lazy: és el fallback sense WebGL2 i el motor alternatiu.
+
 ### 3.2 Contracte neutral
 
 `front/src/map/core/types.ts` defineix `MapEngineProps` i les especificacions que rep qualsevol motor:
