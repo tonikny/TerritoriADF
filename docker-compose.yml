@@ -45,8 +45,8 @@ services:
       context: .
       dockerfile: back/Dockerfile
     container_name: territoriadf-backend
-    # UID/GID de deployuser: els fitxers de back/data surten sempre seus.
-    # Vegeu scripts/security/fix-data-perms.sh (TerritoriADF).
+    # UID/GID de l'usuari que desplega: els fitxers de back/data surten sempre seus.
+    # Vegeu local-doc/ops/scripts/security/fix-data-perms.sh (TerritoriADF).
     user: "1000:1000"
     restart: unless-stopped
     security_opt:

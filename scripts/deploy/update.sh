@@ -24,10 +24,13 @@
 #   7. docker compose build  (si falla, els contenidors no es toquen)
 #   8. docker compose up -d + restart de mosquitto si la seva conf ha canviat
 #   9. Espera de healthcheck de backend i frontend
-#  10. npm run update:boundaries (no bloquejant: si falla, només avisa)
-#  11. docker image prune + docker builder prune --filter until=168h
+#  10. Render del lloc nginx del host i avís si divergeix de la plantilla
+#      (no l'aplica: cal root; només lectura i mai bloqueja)
+#  11. npm run update:boundaries (no bloquejant: si falla, només avisa)
+#  12. docker image prune + docker builder prune --filter until=168h
 #
-# Si una passa falla, l'script s'atura -- excepte la 10, que és best-effort.
+# Si una passa falla, l'script s'atura -- excepte la 11 i l'avís de la 10,
+# que són best-effort.
 # Les migracions de la BD s'apliquen automàticament en arrencar el contenidor
 # (node dist/scripts/migrate.js).
 
@@ -444,6 +447,56 @@ update_boundaries() {
   log_ok "Fronteres actualitzades"
 }
 
+# ---------------------------------------------------------------- nginx del host
+
+print_nginx_apply_hint() {
+  log_info "Per aplicar-lo com a root: sudo bash scripts/apply-nginx-site.sh"
+}
+
+check_nginx_site() {
+  # El lloc nginx del host viu a /etc/nginx i s'aplica amb root; aquest script
+  # corre com a usuari de desplegament, sense sudo. Només renderitza, compara
+  # i avisa: no atura el desplegament (config/*.nginx està ignorat per git).
+  local template="config/site-docker.nginx.example"
+  local rendered="config/site-docker.nginx"
+  local installed="/etc/nginx/sites-available/territoriadf"
+
+  if [[ ! -f "$template" ]]; then
+    log_info "Sense $template; no es comprova el lloc nginx del host."
+    return 0
+  fi
+
+  if (( DRY_RUN )); then
+    echo "  [dry-run] bash scripts/render-nginx.sh i comparació amb $installed"
+    return 0
+  fi
+
+  if ! bash scripts/render-nginx.sh >/dev/null; then
+    log_warn "No s'ha pogut renderitzar $rendered (revisa BASE_DOMAIN_URL a back/.env)."
+    log_warn "El lloc nginx del host no s'ha comprovat."
+    return 0
+  fi
+
+  if [[ ! -f "$installed" ]]; then
+    log_warn "No existeix $installed: el lloc nginx del host no s'ha aplicat mai."
+    print_nginx_apply_hint
+    return 0
+  fi
+
+  if [[ ! -r "$installed" ]]; then
+    log_warn "No es pot llegir $installed; no s'ha pogut comparar amb la plantilla."
+    return 0
+  fi
+
+  if cmp -s "$rendered" "$installed"; then
+    log_ok "Lloc nginx del host al dia"
+    return 0
+  fi
+
+  log_warn "El lloc nginx del host ($installed) no coincideix amb $template."
+  print_nginx_apply_hint
+}
+
 # ---------------------------------------------------------------- principal
 
 main() {
@@ -470,6 +523,7 @@ main() {
   verify_services
 
   # Després dels healthchecks: si això falla, el desplegament ja ha acabat bé.
+  check_nginx_site
   update_boundaries
 
   log_info "Netejant imatges sense etiqueta"
