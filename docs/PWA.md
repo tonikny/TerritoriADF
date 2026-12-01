@@ -65,9 +65,15 @@ prioritari, i el risc (un altre voluntari al mateix dispositiu en podria veure u
   `images/icons/` que no s'usa enlloc.
 - Tessel·les: el service worker les intercepta amb `CacheFirst` perquè sense
   connexió el mapa no quedés mai gris a les zones ja visitades. Se segueixen servint
-  pel Nginx del host quan no hi ha caché. Contrapartida coneguda: MapLibre cancel·la
-  moltes tessel·les en canviar de zoom i el service worker les pot registrar com a
-  error de xarxa a la consola (soroll, no falla res).
+  pel Nginx del host quan no hi ha caché. MapLibre cancel·la moltes tessel·les en
+  canviar de zoom (`img.src = ""`) i la petició que el service worker té en curs
+  s'avorta; Workbox ho llançava com a `no-response` i Firefox ho pintava a la consola
+  com «Un ServiceWorker ha interceptat la sol·licitud i ha detectat un error
+  inesperat» (era soroll, no fallava res). Des de `front/vite.config.ts` cada ruta de
+  tessel·les porta un plugin `handlerDidError` que, quan no hi ha ni caché ni xarxa,
+  respon un `204` buit (que MapLibre entén com a tessel·la sense contingut) en lloc
+  de deixar que la promesa de `respondWith` es rebutgi. El `204` no s'emmagatzema:
+  `cacheableResponse` només accepta `200`.
 
 ### Tessel·les del mapa
 

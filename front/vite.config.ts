@@ -5,6 +5,21 @@ import mkcert from "vite-plugin-mkcert";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+/**
+ * MapLibre cancel·la les tessel·les que ja no necessita (canvi de zoom o de
+ * vista) posant `img.src = ""`: la petició que el service worker té en curs
+ * s'avorta i Workbox l'acaba llançant com a `no-response`. Firefox ho mostra a
+ * la consola com «Un ServiceWorker ha interceptat la sol·licitud i ha detectat
+ * un error inesperat», encara que la resposta ja no interessi a ningú. Amb
+ * `handlerDidError` es respon una tessel·la buida (`204`, que MapLibre sap
+ * llegir) quan no hi ha ni caché ni xarxa, i la promesa de `respondWith` sempre
+ * es resol. Serveix també per al cas real de tall de xarxa: la tessel·la surt
+ * en blanc en lloc de fer soroll.
+ */
+const emptyTileOnError = {
+  handlerDidError: async () => new Response(null, { status: 204 }),
+};
+
 export default defineConfig(({ command, mode }) => {
   /**
    * mkcert només fa falta al servidor de dev (HTTPS local per provar la PWA al
@@ -152,6 +167,7 @@ export default defineConfig(({ command, mode }) => {
               handler: "CacheFirst",
               options: {
                 cacheName: "tiles-osm",
+                plugins: [emptyTileOnError],
                 expiration: {
                   maxEntries: 600,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -165,6 +181,7 @@ export default defineConfig(({ command, mode }) => {
               handler: "CacheFirst",
               options: {
                 cacheName: "tiles-opentopo",
+                plugins: [emptyTileOnError],
                 expiration: {
                   maxEntries: 400,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -178,6 +195,7 @@ export default defineConfig(({ command, mode }) => {
               handler: "CacheFirst",
               options: {
                 cacheName: "tiles-ign-raster",
+                plugins: [emptyTileOnError],
                 expiration: {
                   maxEntries: 400,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -191,6 +209,7 @@ export default defineConfig(({ command, mode }) => {
               handler: "CacheFirst",
               options: {
                 cacheName: "tiles-ign-orto",
+                plugins: [emptyTileOnError],
                 expiration: {
                   maxEntries: 400,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -206,6 +225,7 @@ export default defineConfig(({ command, mode }) => {
               handler: "CacheFirst",
               options: {
                 cacheName: "tiles-terrain",
+                plugins: [emptyTileOnError],
                 expiration: {
                   maxEntries: 150,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
