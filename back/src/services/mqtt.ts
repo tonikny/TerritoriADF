@@ -2,6 +2,7 @@
 // emmagatzematge en memòria de les últimes posicions, i gestió d'usuaris via DynSec.
 import type { Position } from "@territoriadf/contracts/tracking";
 import mqtt from "mqtt";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { config } from "../utils/config.js";
 import { APP_ID } from "../utils/appInfo.js";
@@ -13,6 +14,19 @@ const log = logger.child({ module: "mqtt", operation: "service" });
 const RECONNECT_BASE = 5000;
 const RECONNECT_MAX = 60000;
 const RECONNECT_FACTOR = 2;
+
+/** Sufix d'instància, generat un cop per procés. És el que garanteix la unicitat
+ *  entre dos contenidors, on el pid sempre és 1; el pid del clientId només hi és
+ *  per identificar la instància als logs del broker. */
+const INSTANCE_SUFFIX = randomUUID().slice(0, 8);
+
+/** ClientId MQTT del backend. Ha de ser únic per instància: Mosquitto tanca la
+ *  connexió anterior quan rep un `clientId` ja connectat, de manera que dos
+ *  backends amb el mateix ID (un `tsx watch` vell i el `npm run dev` d'ara, un
+ *  contenidor que encara no ha mort…) es desconnectarien en bucle l'un a l'altre. */
+export function backendClientId(): string {
+  return `${APP_ID}-backend-${process.pid}-${INSTANCE_SUFFIX}`;
+}
 
 /** Posició OwnTracks rebuda (contracte compartit amb el front). */
 export type LocationData = Position;
@@ -59,6 +73,8 @@ class MqttService {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectAttempts = 0;
   private shouldReconnect = false;
+  /** Moment de l'últim `connect` acceptat; null si encara no n'hi ha hagut cap. */
+  private connectedAt: number | null = null;
 
   /** Inicia: bootstrap DynSec, connexió com backend, timer de neteja. */
   async start(): Promise<void> {
@@ -82,6 +98,7 @@ class MqttService {
       this.client = null;
     }
     this.available = false;
+    this.connectedAt = null;
     this.positions.clear();
     this.positionsRevision += 1;
   }
@@ -188,7 +205,9 @@ class MqttService {
     }
     const delay = this.getReconnectDelay();
     this.reconnectAttempts++;
-    log.debug(`MQTT reconnecting in ${delay}ms (attempt ${this.reconnectAttempts})`);
+    // Warn: qualsevol bucle de reconnexió (broker caigut, ACL, xarxa) ha de
+    // ser visible sense pujar el nivell de log a debug.
+    log.warn({ delayMs: delay, attempt: this.reconnectAttempts }, "MQTT reconnect scheduled");
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       void this.connectBackend();
@@ -214,7 +233,7 @@ class MqttService {
         }
       }
       this.client = mqtt.connect(config.MQTT_BROKER_URL, {
-        clientId: `${APP_ID}-backend`,
+        clientId: backendClientId(),
         username: config.MQTT_BACKEND_USERNAME,
         password: config.MQTT_BACKEND_PASSWORD,
         reconnectPeriod: 0,
@@ -235,6 +254,7 @@ class MqttService {
         this.clearReconnectTimer();
         this.reconnectAttempts = 0;
         this.available = true;
+        this.connectedAt = Date.now();
         log.info("MQTT broker connected");
         this.client!.subscribe(`${config.MQTT_TOPIC_PREFIX}/#`, { qos: 1 }, (err) => {
           if (err) {
@@ -292,6 +312,11 @@ class MqttService {
         this.scheduleReconnect();
       });
       this.client.on("close", () => {
+        // Durada de la connexió: un `connectedMs` baix i repetit a cada cicle és
+        // flapping (algú ens expulsa del broker), no una caiguda puntual.
+        const connectedMs = this.connectedAt === null ? undefined : Date.now() - this.connectedAt;
+        this.connectedAt = null;
+        log.warn({ connectedMs }, "MQTT connection closed");
         this.available = false;
         clearTimeout(startupTimer);
         resolveOnce();

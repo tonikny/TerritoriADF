@@ -217,7 +217,11 @@ d'importació (les altres no són `BROWSABLE`), així que obrir-la és sempre ma
 
 ### 7.3 Reconnexió amb backoff exponencial
 
-El backend desactiva l'auto-reconnect fix (`reconnectPeriod: 0` a `back/src/services/mqtt.ts`) i gestiona reconnexió manual: `5s → 10s → 20s → 40s → 60s → 60s…` (`RECONNECT_BASE=5000`, `RECONNECT_MAX=60000`, `RECONNECT_FACTOR=2`). En `connect` reseteja comptador; `close`/`error` programen `scheduleReconnect()`; `stop()` neteja timer. Evita spam quan Mosquitto no disponible.
+El backend desactiva l'auto-reconnect fix (`reconnectPeriod: 0` a `back/src/services/mqtt.ts`) i gestiona reconnexió manual: `5s → 10s → 20s → 40s → 60s → 60s…` (`RECONNECT_BASE=5000`, `RECONNECT_MAX=60000`, `RECONNECT_FACTOR=2`). En `connect` reseteja comptador; `close`/`error` programen `scheduleReconnect()`; `stop()` neteja timer. Cada intent es registra a **`warn`** (`MQTT reconnect scheduled`, amb `delayMs` i `attempt`), de manera que un bucle de reconnexions es veu al log i no cal pujar el nivell a `debug`.
+
+**ClientId únic per procés.** El client del backend es connecta com a `territoriadf-backend-<pid>-<sufix>` (`backendClientId()` a `back/src/services/mqtt.ts`). Ha de ser únic: Mosquitto tanca la connexió anterior quan rep un `clientId` ja connectat, i amb un ID fix dues instàncies (un `tsx watch` vell i el `npm run dev` d'ara, o el contenidor vell i el nou durant un desplegament) es desconnecten en bucle l'una a l'altra: el log mostra `MQTT broker connected` cada pocs segons en lloc d'una sola vegada.
+
+**Flapping visible.** Cada `close` registra un `warn` `MQTT connection closed` amb `connectedMs` (durada de la connexió que s'acaba). És la manera de distingir un bucle d'una caiguda puntual: `connectedMs` baix i repetit a cada cicle vol dir que algú ens expulsa del broker (típicament un `clientId` duplicat en una versió antiga del backend) o que el broker reinicia; un `connectedMs` alt és una caiguda normal de xarxa. Amb MQTT 3.1.1 la instància expulsada no rep cap motiu, només el `close`.
 
 ### 7.4 Prova manual
 
@@ -227,7 +231,7 @@ Amb credencials DynSec vàlides:
 docker compose exec mosquitto mosquitto_pub -h localhost -u <usuari> -P <password> -t 'owntracks/territoriadf/<identitat>/phone' -m '{"_type":"location","lat":41.5,"lon":1.8,"tst":1721667688,"acc":10,"batt":80}'
 ```
 
-Logs útils: `[MQTT] ✅ Connected`, `🔄 Reconnecting`, `❌ Subscribe error`.
+Logs útils (pino, `module: "mqtt"`): `MQTT broker connected` (info, un cop per connexió), `MQTT reconnect scheduled` (warn, amb `delayMs`/`attempt`), `MQTT client error` (warn), `MQTT subscribe error` (error).
 
 ### 7.5 Rols i ACLs de DynSec
 

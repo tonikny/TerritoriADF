@@ -3,12 +3,26 @@
 // descart de payloads, cicle de vida i gestió d'usuaris DynSec.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mqttNameFor, mqttService } from "../src/services/mqtt.js";
+import { backendClientId, mqttNameFor, mqttService } from "../src/services/mqtt.js";
 import { config } from "../src/utils/config.js";
+import { APP_ID } from "../src/utils/appInfo.js";
 import { asMqttClient, createFakeMqttClient, type FakeMqttClient } from "./helpers/mqtt.js";
 
 const mqttMock = vi.hoisted(() => ({ connect: vi.fn() }));
 vi.mock("mqtt", () => ({ default: mqttMock }));
+
+type LogFn = (fields: Record<string, unknown>, msg: string) => void;
+
+const loggerMock = vi.hoisted(() => {
+  const child = {
+    info: vi.fn<LogFn>(),
+    warn: vi.fn<LogFn>(),
+    error: vi.fn<LogFn>(),
+    debug: vi.fn<LogFn>(),
+  };
+  return { logger: { child: vi.fn(() => child) }, child };
+});
+vi.mock("../src/utils/logger.js", () => ({ logger: loggerMock.logger }));
 
 const dynsec = vi.hoisted(() => ({
   dynsecConnect: vi.fn(),
@@ -46,6 +60,10 @@ const NOW_SECONDS = () => Math.floor(Date.now() / 1000);
 
 beforeEach(() => {
   mqttMock.connect.mockReset();
+  loggerMock.child.info.mockReset();
+  loggerMock.child.warn.mockReset();
+  loggerMock.child.error.mockReset();
+  loggerMock.child.debug.mockReset();
   dynsec.dynsecConnect.mockReset();
   dynsec.dynsecCommand.mockReset();
   dynsec.ensureRole.mockReset();
@@ -68,6 +86,17 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("backendClientId", () => {
+  it("inclou el pid i un sufix d'instància, i és estable dins del procés", () => {
+    const id = backendClientId();
+
+    expect(id).toBe(backendClientId());
+    expect(id).toMatch(new RegExp(`^${APP_ID}-backend-${process.pid}-[0-9a-f]{8}$`));
+    // Ja no és el clientId fix que compartien dues instàncies.
+    expect(id).not.toBe(`${APP_ID}-backend`);
+  });
+});
+
 describe("mqttNameFor", () => {
   it("aplanla les barres de la identitat MQTT", () => {
     expect(mqttNameFor("278/001")).toBe("278_001");
@@ -80,6 +109,11 @@ describe("MqttService", () => {
     const client = await startService();
 
     expect(mqttService.isAvailable()).toBe(true);
+    // ClientId únic per procés: dues instàncies no es desconnecten entre elles.
+    expect(mqttMock.connect).toHaveBeenCalledWith(
+      config.MQTT_BROKER_URL,
+      expect.objectContaining({ clientId: backendClientId(), reconnectPeriod: 0 }),
+    );
     expect(client.subscribe).toHaveBeenCalledWith(
       `${config.MQTT_TOPIC_PREFIX}/#`,
       { qos: 1 },
@@ -176,6 +210,33 @@ describe("MqttService", () => {
 
     client.emit("offline");
     expect(mqttService.isAvailable()).toBe(false);
+  });
+
+  it("registra la reconnexió com a warn, amb l'intent i el retard", async () => {
+    const client = await startService();
+
+    client.emit("close");
+
+    expect(loggerMock.child.warn).toHaveBeenCalledWith(
+      { delayMs: 5000, attempt: 1 },
+      "MQTT reconnect scheduled",
+    );
+  });
+
+  it("diu quants ms ha durat la connexió quan es tanca", async () => {
+    const client = await startService();
+
+    client.emit("close");
+
+    const closed = loggerMock.child.warn.mock.calls.find(
+      ([, msg]) => msg === "MQTT connection closed",
+    );
+    expect(closed).toBeDefined();
+    // Flapping = valor baix i repetit; una caiguda puntual = valor alt.
+    const payload = closed?.[0] ?? {};
+    expect(Object.keys(payload)).toEqual(["connectedMs"]);
+    expect(typeof payload.connectedMs).toBe("number");
+    expect(payload.connectedMs as number).toBeGreaterThanOrEqual(0);
   });
 
   it("crea l'usuari MQTT i, si ja existeix, n'actualitza la contrasenya", async () => {
