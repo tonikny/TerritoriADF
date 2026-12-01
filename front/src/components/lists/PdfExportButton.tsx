@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
+import { can } from "@territoriadf/contracts/permissions";
+import { useAuth } from "@/contexts/AuthContext";
 import { secondaryButtonClass } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { logError } from "@/utils/log";
 
-/** Botó compacte que exporta a PDF el contingut filtrat d'una llista. */
+/** Botó compacte que exporta a PDF el contingut filtrat d'una llista (només coordinació). */
 export function PdfExportButton({
   onExport,
   errorLabel,
@@ -12,6 +14,7 @@ export function PdfExportButton({
   onExport: () => Promise<void>;
   errorLabel: string;
 }) {
+  const { user } = useAuth();
   const [exporting, setExporting] = useState(false);
 
   async function handleClick() {
@@ -24,6 +27,10 @@ export function PdfExportButton({
     } finally {
       setExporting(false);
     }
+  }
+
+  if (!can(user?.permissions, "export_list_pdf")) {
+    return null;
   }
 
   return (

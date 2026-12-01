@@ -59,6 +59,12 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("manage_users");
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("delete_hydrant");
   });
+
+  it("reserva l'exportació de llistes a PDF a coordinació", () => {
+    expect(ROLE_PERMISSIONS.coordinador).toContain("export_list_pdf");
+    expect(ROLE_PERMISSIONS.admin).toContain("export_list_pdf");
+    expect(ROLE_PERMISSIONS.voluntari).not.toContain("export_list_pdf");
+  });
 });
 
 describe("permissionsFor", () => {

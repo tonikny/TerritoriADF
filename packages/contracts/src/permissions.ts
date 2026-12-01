@@ -26,6 +26,7 @@ const PERMISSIONS = [
   "manage_all_users",
   "manage_adfs",
   "create_incidencia",
+  "export_list_pdf",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -44,6 +45,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "manage_telegram",
     "manage_users",
     "create_incidencia",
+    "export_list_pdf",
   ],
   voluntari: ["create_hydrant", "edit_hydrant", "view_own_adf_positions", "create_incidencia"],
 };
