@@ -316,7 +316,11 @@ class MqttService {
         // flapping (algú ens expulsa del broker), no una caiguda puntual.
         const connectedMs = this.connectedAt === null ? undefined : Date.now() - this.connectedAt;
         this.connectedAt = null;
-        log.warn({ connectedMs }, "MQTT connection closed");
+        // Amb `stop()` el client es tanca expressament: no és una desconnexió
+        // inesperada i no ha de sortir com a warn.
+        if (this.shouldReconnect) {
+          log.warn({ connectedMs }, "MQTT connection closed");
+        }
         this.available = false;
         clearTimeout(startupTimer);
         resolveOnce();

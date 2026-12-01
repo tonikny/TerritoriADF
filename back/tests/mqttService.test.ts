@@ -223,6 +223,18 @@ describe("MqttService", () => {
     );
   });
 
+  it("no avisa del tancament quan l'aturada és intencionada", async () => {
+    const client = await startService();
+    loggerMock.child.warn.mockReset();
+
+    mqttService.stop();
+    client.emit("close");
+
+    // Ni "MQTT connection closed" ni una reconnexió programada: el cicle de
+    // vida normal no ha d'assemblar-se a un flapping.
+    expect(loggerMock.child.warn.mock.calls).toEqual([]);
+  });
+
   it("diu quants ms ha durat la connexió quan es tanca", async () => {
     const client = await startService();
 
