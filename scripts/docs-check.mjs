@@ -58,6 +58,8 @@ const GENERATED_PATHS = new Set([
   "mosquitto/data/dynamic-security.json",
   "front/dist/sw.js",
   "dist/sw.js",
+  "front/dist/index.html",
+  "dist/index.html",
 ]);
 const SKIP_PATH_CHARS = ["*", "<", ">", "…", "{", "}", "(", ")", "|", " ", "#", "$"];
 const NPM_BUILTINS = new Set([
