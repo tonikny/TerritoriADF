@@ -57,7 +57,8 @@ export function LayersPanel({
 
   // El menú viu en un portal perquè quedi per sobre del bottom sheet: el
   // contenidor de controls (`z-990`) és un context d'apilament i qualsevol
-  // z-index de dins seu queda atrapat per sota del full (`z-1000`).
+  // z-index de dins seu queda atrapat per sota del full (`z-1000`). `body`
+  // queda dins de l'element a pantalla completa perquè se'n posa l'arrel.
   const place = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (rect) {

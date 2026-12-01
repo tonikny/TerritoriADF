@@ -129,6 +129,29 @@ Conseqüències pràctiques:
 - A Chrome, `beforeinstallprompt` requereix HTTPS, manifest vàlid i un mínim d'implicació
   (una visita d'uns 30 s). Si l'usuari instal·la des del menú, funciona igualment.
 
+### Pantalla completa
+
+El botó de `front/src/features/map-view/FullscreenButton.tsx` demana la pantalla completa
+sobre `document.documentElement` (la pàgina sencera), no sobre un contenidor intern. És
+important: el navegador només pinta el subarbre de `document.fullscreenElement`, i amb
+`#app-shell` a pantalla completa el menú de capes (portal a `document.body`) quedava fora
+i no s'obria. Amb l'arrel, `body` sempre hi és dins. Complementàriament, l'app-shell ocupa
+el 100 % del contenidor (`h-full max-h-svh`), no una `100vh` fixa, perquè la mida la mani
+el viewport real de la pantalla completa.
+
+Què fa cada navegador en entrar-hi (comprovat el 2026-12-01):
+
+| Navegador                          | Resultat                                                                                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome / Edge escriptori           | Ocupa tota la finestra, amb el menú de capes i els controls a lloc. Verificat amb Chrome i viewport mòbil emulat.                                                                                             |
+| Chrome / Edge Android (PWA WebAPK) | La pantalla completa funciona, però en una prova d'usuari hi quedava una franja buida a dalt; amb la pàgina sencera a pantalla completa no s'ha pogut reproduir en emulació i cal confirmar-ho al dispositiu. |
+| Firefox Android (drecera)          | Ocupa tota la pantalla. La icona obre el lloc dins del navegador, així que la pantalla completa depèn de la pestanya, no d'una finestra pròpia.                                                               |
+| Safari iOS                         | No suporta `Element.requestFullscreen()` fora del vídeo: el botó no fa res i cal sortir a la pantalla d'inici per tenir l'app a pantalla completa.                                                            |
+
+Sortir de la pantalla completa es fa amb el mateix botó o amb `Escape` (on el navegador
+ho admet); l'estat del botó (icona d'ampliar o de reduir) es refresca amb
+`fullscreenchange`, no amb estat propi.
+
 ## Desenvolupament i proves
 
 El service worker **no** s'ha d'activar en `npm run dev`: és fàcil acabar servint codi vell.

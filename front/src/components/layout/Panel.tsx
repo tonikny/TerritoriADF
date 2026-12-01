@@ -26,7 +26,9 @@ export function Panel({ map, tabs, node, sheetRef }: PanelProps) {
 
   return (
     <div id="app-shell" className="h-full w-full">
-      <div className="flex h-screen max-h-svh w-full overflow-hidden">
+      {/* `h-full`: la mida la mana el contenidor (en pantalla completa, el
+          viewport real), no una `100vh` fixa. */}
+      <div className="flex h-full max-h-svh w-full overflow-hidden">
         <div id="map-container" className="flex-1 relative h-full min-w-0">
           {map}
         </div>

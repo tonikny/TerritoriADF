@@ -150,7 +150,9 @@ separadors de files. Els comptadors són `rounded-full bg-accent text-ink text-x
 Botons blancs de 34 px amb `shadow-control` dins de `controlContainerClass`
 (`z-990`), i el zoom i l'atribució a `bottom: var(--sheet-bar-h)` quan el full és
 tancat. El menú de capes viu en un portal a `document.body` amb `z-1100` perquè
-quedi per sobre del full.
+quedi per sobre del full. La pantalla completa es demana sobre
+`document.documentElement`, així que `body` (i el portal) sempre queda dins de
+l'element a pantalla completa.
 
 ### Càrrega
 
@@ -183,7 +185,10 @@ càrrega inicial de l'app).
 | 6000        | modals                                      |
 
 Un `z-index` nou ha d'entrar en aquesta escala i no pot quedar dins d'un context
-d'apilament que l'atrapi (per això el menú de capes és un portal).
+d'apilament que l'atrapi (per això el menú de capes és un portal). Els portals a
+`document.body` només es pinten si `body` queda dins de l'element a pantalla
+completa: per això es posa a pantalla completa l'arrel de la pàgina i no un
+contenidor intern.
 
 ## 8. Accessibilitat i mòbil
 

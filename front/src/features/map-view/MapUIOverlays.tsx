@@ -56,7 +56,7 @@ export function MapUIOverlays({
         </div>
 
         <div className={controlItemClass}>
-          <FullscreenButton targetId="app-shell" className={floatingButtonClass} />
+          <FullscreenButton />
         </div>
       </div>
 
