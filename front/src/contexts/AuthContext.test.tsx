@@ -6,10 +6,11 @@
 // (el provider i l'AuthContext).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { AppConfig } from "@territoriadf/contracts/config";
 import type { SessionUser } from "@territoriadf/contracts/users";
 
+import { request } from "@/shared/api/client";
 import { queryKeys } from "@/shared/query/keys";
 import { queryClient } from "@/shared/query/queryClient";
 
@@ -33,6 +34,7 @@ const USER: SessionUser = {
 
 let fetchMock: ReturnType<typeof vi.fn>;
 let cacheDelete: ReturnType<typeof vi.fn>;
+let sessionUser: SessionUser | null;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -57,6 +59,21 @@ function Probe() {
   );
 }
 
+/**
+ * Consulta la mateixa clau que canviaria amb el rol (`viewerKey`) per comprovar
+ * amb quina capçalera surt la primera petició del rol nou.
+ */
+function RoleSwitchProbe() {
+  const { user, setViewRole } = useAuth();
+  useQuery({ queryKey: ["probe", user?.role], queryFn: () => request("/api/probe") });
+  return (
+    <>
+      <span data-testid="role">{user?.role ?? "cap"}</span>
+      <button onClick={() => setViewRole("coordinador")}>coordinador</button>
+    </>
+  );
+}
+
 function renderAuth() {
   return render(
     <QueryClientProvider client={queryClient}>
@@ -77,13 +94,17 @@ beforeEach(() => {
     keys: () => Promise.resolve(["api-data", "api-incidencies", "tiles-osm"]),
     delete: cacheDelete,
   });
+  sessionUser = null;
   fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("/api/config")) {
       return json(CONFIG);
     }
     if (url.includes("/api/auth/me")) {
-      return json({ error: "No autenticat" }, 401);
+      return sessionUser ? json({ user: sessionUser }) : json({ error: "No autenticat" }, 401);
+    }
+    if (url.includes("/api/probe")) {
+      return json({ ok: true });
     }
     if (url.includes("/api/auth/logout")) {
       return new Response(null, { status: 204 });
@@ -162,5 +183,32 @@ describe("AuthProvider", () => {
     await waitFor(() => expect(cacheDelete).toHaveBeenCalledWith("api-data"));
     expect(fetchCalls("/api/auth/logout")).toBe(1);
     expect(fetchCalls("/api/config")).toBe(1);
+  });
+
+  it("la primera petició del rol nou ja porta la capçalera de «veure com»", async () => {
+    sessionUser = USER;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppConfigProvider>
+          <AuthProvider>
+            <RoleSwitchProbe />
+          </AuthProvider>
+        </AppConfigProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("admin"));
+    fetchMock.mockClear();
+
+    fireEvent.click(screen.getByText("coordinador"));
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("coordinador"));
+
+    const probeHeaders = fetchMock.mock.calls
+      .filter(([input]) => String(input).includes("/api/probe"))
+      .map(([, init]) => (init as RequestInit | undefined)?.headers);
+    expect(probeHeaders.length).toBeGreaterThan(0);
+    expect(probeHeaders[probeHeaders.length - 1]).toMatchObject({
+      "x-view-role": "coordinador",
+    });
   });
 });

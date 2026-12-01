@@ -2,7 +2,7 @@
 // Permet a un admin "veure com" un altre rol (coordinador/voluntari) sense canviar la sessió.
 import type { SessionResponse, SessionUser } from "@territoriadf/contracts/users";
 import { useQuery } from "@tanstack/react-query";
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { ApiError, request } from "@/shared/api/client";
@@ -17,6 +17,15 @@ export type User = SessionUser;
 type ViewRole = "admin" | "coordinador" | "voluntari";
 
 const VIEW_ROLE_KEY = storageKey("view_role");
+
+/** Escriu la vista «veure com» a `localStorage`, d'on la llegeix `request`. */
+function persistViewRole(role: ViewRole | null): void {
+  if (role) {
+    localStorage.setItem(VIEW_ROLE_KEY, role);
+  } else {
+    localStorage.removeItem(VIEW_ROLE_KEY);
+  }
+}
 
 /**
  * Sessió real (cookie httpOnly). Un 401 no és un error: vol dir "sense sessió"
@@ -77,10 +86,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const rawUser = sessionQuery.data?.user ?? null;
 
-  const [viewRole, setViewRole] = useState<ViewRole | null>(() => {
+  const [viewRole, setViewRoleState] = useState<ViewRole | null>(() => {
     const saved = localStorage.getItem(VIEW_ROLE_KEY);
     return saved === "admin" || saved === "coordinador" || saved === "voluntari" ? saved : null;
   });
+
+  /**
+   * Canvia la vista «veure com» desant-la **abans** de tocar l'estat. `request`
+   * llegeix `view_role` de `localStorage` en el moment de la petició, i les
+   * consultes de la signatura nova (`viewerKey`) es disparen en els effects
+   * dels fills, que s'executen abans que els del provider: si el desat anés
+   * només a l'effect de sota, la primera petició del rol nou sortiria amb la
+   * capçalera del rol anterior i enverinaria la caché (un coordinador tornat a
+   * admin veuria només els usuaris de la seva ADF fins a recarregar).
+   */
+  const setViewRole = useCallback((role: ViewRole | null) => {
+    persistViewRole(role);
+    setViewRoleState(role);
+  }, []);
   const [activeAdfId, setActiveAdfId] = useState<number | null>(() => {
     const saved = localStorage.getItem("active_adf_id");
     return saved ? Number(saved) : null;
@@ -91,7 +114,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   if (rawUser !== prevRawUser) {
     setPrevRawUser(rawUser);
     if (!rawUser || rawUser.role !== "admin") {
-      setViewRole(null);
+      // No passa pel setter: l'effect de sota buida l'emmagatzematge.
+      setViewRoleState(null);
     }
   }
 
@@ -106,13 +130,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     clearQueryCache();
   }, [sessionQuery.data]);
 
-  // Persisteix cada canvi de vista "com".
+  // Manté l'emmagatzematge d'acord amb l'estat per als ajustos que no passen
+  // pel setter (l'ajust en render de dalt); el setter ja hi escriu abans.
   useEffect(() => {
-    if (viewRole) {
-      localStorage.setItem(VIEW_ROLE_KEY, viewRole);
-    } else {
-      localStorage.removeItem(VIEW_ROLE_KEY);
-    }
+    persistViewRole(viewRole);
   }, [viewRole]);
 
   // La mateixa entrada que llegeix la consulta: entrar no ha de tornar a demanar `/auth/me`.

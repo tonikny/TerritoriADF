@@ -17,6 +17,16 @@ const adfState = vi.hoisted(() => ({
   features: [] as HidrantFeature[],
 }));
 
+const authState = vi.hoisted(() => ({
+  user: null as {
+    id: string;
+    username: string;
+    adf_id: number | null;
+    role: string;
+    permissions: string[];
+  } | null,
+}));
+
 vi.mock("@/contexts/AdfContext", () => ({
   useAdf: () => ({
     activeAdf: adfState.activeAdf,
@@ -25,7 +35,7 @@ vi.mock("@/contexts/AdfContext", () => ({
   }),
 }));
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: authState.user }) }));
 vi.mock("@/contexts/AppConfigContext", () => ({
   useAppConfig: () => ({ maxHidrantMoveMeters: 50 }),
 }));
@@ -150,7 +160,7 @@ function feature(id: string): HidrantFeature {
   } as unknown as HidrantFeature;
 }
 
-/** Canvi d'ADF controlat pel test: muta el context i força un render nou. */
+/** Canvi d'ADF o de visor controlat pel test: muta els contexts i força un render nou. */
 function Harness() {
   const [, setTick] = useState(0);
   return (
@@ -165,6 +175,21 @@ function Harness() {
       >
         canvia-adf
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          authState.user = {
+            id: "u1",
+            username: "u1",
+            adf_id: null,
+            role: "voluntari",
+            permissions: [],
+          };
+          setTick((tick) => tick + 1);
+        }}
+      >
+        canvia-rol
+      </button>
       <MapPanel />
     </>
   );
@@ -174,6 +199,7 @@ afterEach(() => {
   cleanup();
   adfState.activeAdf = { id: 278, nom: "ADF 278" };
   adfState.features = [];
+  authState.user = null;
 });
 
 describe("MapPanel en canviar d'ADF", () => {
@@ -197,5 +223,26 @@ describe("MapPanel en canviar d'ADF", () => {
     // El marcador que rep el mapa ja és el de la nova ADF.
     fireEvent.click(screen.getByText("obrir-node"));
     expect(screen.getByTestId("node").textContent).toBe("h2");
+  });
+});
+
+describe("MapPanel en canviar de visor", () => {
+  it("tanca el node obert en canviar de rol («veure com»)", () => {
+    authState.user = { id: "u1", username: "u1", adf_id: null, role: "admin", permissions: [] };
+    adfState.features = [feature("h1")];
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={client}>
+        <Harness />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByText("obrir-node"));
+    expect(screen.getByTestId("node").textContent).toBe("h1");
+
+    fireEvent.click(screen.getByText("canvia-rol"));
+
+    expect(screen.getByTestId("node").textContent).toBe("cap");
   });
 });

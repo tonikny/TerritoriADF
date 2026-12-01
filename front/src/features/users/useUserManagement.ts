@@ -9,6 +9,7 @@ import { useAdf } from "@/contexts/AdfContext";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { changePassword } from "@/shared/api/auth";
+import { viewerKey } from "@/shared/query/keys";
 import { adfLabel } from "@/utils/adfLabel";
 import { createAccessLink } from "./api";
 import { buildUsername, parseUsername } from "./userIdentity";
@@ -58,6 +59,21 @@ export function useUserManagement() {
   // Canvi de la contrasenya del propi usuari (només contrasenya: ni username ni rol).
   const [pwDraft, setPwDraft] = useState<PasswordDraft | null>(null);
   const [pwSubmitting, setPwSubmitting] = useState(false);
+
+  // En canviar de visor («veure com»), els esborranys oberts són d'una altra
+  // vista: un formulari d'alta oberta a l'ADF que veia l'admin no pot quedar-se
+  // a la pantalla d'un coordinador. S'ajusta en render (com `AuthContext`) i no
+  // en un effect, que arribaria després del primer pintat.
+  const viewer = viewerKey(user);
+  const [lastViewer, setLastViewer] = useState(viewer);
+  if (viewer !== lastViewer) {
+    setLastViewer(viewer);
+    setExpanded([]);
+    setCreateAdf(null);
+    setAccessLink(null);
+    setEditDraft(null);
+    setPwDraft(null);
+  }
 
   const groups = useMemo(() => {
     const map = new Map<number, ManagedUser[]>();

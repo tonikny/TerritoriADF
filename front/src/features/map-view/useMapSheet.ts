@@ -9,6 +9,7 @@ import type { SessionUser } from "@territoriadf/contracts/users";
 import { fromLngLat } from "@/map/core/geometry";
 import type { FocusCommand, LatLon } from "@/map/core/types";
 import { getBottomSheetInset } from "@/map/shared/uiInset";
+import { viewerKey } from "@/shared/query/keys";
 import { isPointInBoundary } from "@/utils/geo";
 import { setIncidenciaUrlParam, setNodeUrlParam } from "@/utils/urlParams";
 import type { CreateType } from "./createType";
@@ -55,19 +56,19 @@ export function useMapSheet({
     setCreateForm(null);
   }, []);
 
-  // En canviar d'ADF, el que hi ha obert pertany a l'anterior: es tanca en lloc
-  // de quedar-se al panell un hidrant d'una altra ADF. No s'aplica al primer
-  // render, perquè aleshores la selecció encara pot arribar pel deep link
-  // `?node=`.
-  const previousAdfId = useRef(activeAdf?.id ?? null);
+  // En canviar d'ADF o de visor (rol «veure com»), el que hi ha obert pertany a
+  // l'anterior: es tanca en lloc de quedar-se al panell un hidrant d'una altra
+  // ADF o una edició oberta per un altre rol. No s'aplica al primer render,
+  // perquè aleshores la selecció encara pot arribar pel deep link `?node=`.
+  const view = `${activeAdf?.id ?? null}:${viewerKey(user)}`;
+  const previousView = useRef(view);
   useEffect(() => {
-    const adfId = activeAdf?.id ?? null;
-    if (previousAdfId.current === adfId) {
+    if (previousView.current === view) {
       return;
     }
-    previousAdfId.current = adfId;
+    previousView.current = view;
     close();
-  }, [activeAdf?.id, close]);
+  }, [view, close]);
 
   const selectNode = useCallback(
     (feature: HidrantFeature) => {
