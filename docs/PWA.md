@@ -141,16 +141,33 @@ el viewport real de la pantalla completa.
 
 Què fa cada navegador en entrar-hi (comprovat el 2026-12-01):
 
-| Navegador                          | Resultat                                                                                                                                                                                                      |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chrome / Edge escriptori           | Ocupa tota la finestra, amb el menú de capes i els controls a lloc. Verificat amb Chrome i viewport mòbil emulat.                                                                                             |
-| Chrome / Edge Android (PWA WebAPK) | La pantalla completa funciona, però en una prova d'usuari hi quedava una franja buida a dalt; amb la pàgina sencera a pantalla completa no s'ha pogut reproduir en emulació i cal confirmar-ho al dispositiu. |
-| Firefox Android (drecera)          | Ocupa tota la pantalla. La icona obre el lloc dins del navegador, així que la pantalla completa depèn de la pestanya, no d'una finestra pròpia.                                                               |
-| Safari iOS                         | No suporta `Element.requestFullscreen()` fora del vídeo: el botó no fa res i cal sortir a la pantalla d'inici per tenir l'app a pantalla completa.                                                            |
+| Navegador                          | Resultat                                                                                                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome / Edge escriptori           | Ocupa tota la finestra, amb el menú de capes i els controls a lloc. Verificat amb Chrome i viewport mòbil emulat.                                                                                                                |
+| Chrome / Edge Android (PWA WebAPK) | Ocupa tota la pantalla. La franja negra que hi sortia a dalt era la barra d'estat que el navegador reservava en no haver-hi `viewport-fit=cover`; ara la pàgina hi arriba (vegeu a sota). Pendent de confirmar-ho al dispositiu. |
+| Firefox Android (drecera)          | Ocupa tota la pantalla. La icona obre el lloc dins del navegador, així que la pantalla completa depèn de la pestanya, no d'una finestra pròpia.                                                                                  |
+| Safari iOS                         | No suporta `Element.requestFullscreen()` fora del vídeo: el botó no fa res i cal sortir a la pantalla d'inici per tenir l'app a pantalla completa.                                                                               |
 
 Sortir de la pantalla completa es fa amb el mateix botó o amb `Escape` (on el navegador
 ho admet); l'estat del botó (icona d'ampliar o de reduir) es refresca amb
 `fullscreenchange`, no amb estat propi.
+
+#### Zona segura i barra d'estat
+
+`front/index.html` declara `viewport-fit=cover` al `meta viewport`. Sense això, en entrar a
+pantalla completa el navegador Android no deixa pintar la zona de la barra d'estat ni el
+retall de la càmera i la deixa **negra**; amb `cover` la pàgina hi arriba i el mapa la
+tapa. A canvi, la pàgina ha de gestionar la zona segura:
+
+- `front/src/styles/index.css` desa `env(safe-area-inset-top)` i
+  `env(safe-area-inset-bottom)` a `--safe-top` i `--safe-bottom`.
+- Fora de pantalla completa, el `body` porta `padding-top: var(--safe-top)`: la interfície
+  queda sota la barra d'estat (iOS) en lloc de quedar-hi a sota. En pantalla completa
+  (`html:fullscreen`) el padding és zero, perquè el mapa ocupi tota la pantalla.
+- El contingut del bottom sheet porta `padding-bottom: var(--safe-bottom)`: és `fixed` i el
+  padding del `body` no el mou, i així no queda contingut sota l'indicador d'inici.
+- El fons de l'arrel és el verd de la marca (`--color-primary`), perquè si el navegador
+  encara deixa veure una franja del viewport no surti negra.
 
 ## Desenvolupament i proves
 

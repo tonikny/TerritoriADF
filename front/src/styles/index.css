@@ -56,6 +56,12 @@
    chrome i sobre l'ortofoto. */
 @layer base {
   :root {
+    /* Amb `viewport-fit=cover` (index.html) la pàgina pot pintar sota la barra
+       d'estat i el retall de la càmera. Fora de pantalla completa hi reservem
+       la franja amb el padding del `body`; a pantalla completa no, perquè el
+       mapa ha d'ocupar-ho tot. */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
     --focus-halo: 0 0 0 2px #fff;
     --focus-ring: 0 0 0 4px var(--color-primary);
     /* Barra tancada del bottom sheet: handle fix (16 px) + `min-h-11` de la
@@ -110,6 +116,12 @@
   }
 }
 
+/* El fons de l'arrel és el verd de la marca (`--color-primary`): si el
+   navegador encara deixa veure una franja del viewport, no surt negra. */
+html {
+  background: var(--color-primary);
+}
+
 html,
 body,
 #root,
@@ -117,6 +129,24 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
+}
+
+/* A pantalla completa l'arrel ocupa tota la pantalla: sense padding, el mapa
+   arriba sota la barra d'estat i el retall. Fora de pantalla completa, el
+   padding deixa la interfície dins de la zona segura (iOS amb `viewport-fit`). */
+body {
+  padding-top: var(--safe-top);
+}
+
+html:fullscreen body {
+  padding-top: 0;
+}
+
+/* El bottom sheet és `fixed`: el padding del `body` no el mou. El marge va al
+   contingut, no al contenidor, perquè l'alçada tancada i la dels ancoratges és
+   fixa; si no, la barra groga quedaria en part fora de la pantalla. */
+[data-bottom-sheet] > :last-child {
+  padding-bottom: var(--safe-bottom);
 }
 
 /* Contenidor comú dels dos motors. */

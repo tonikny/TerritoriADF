@@ -2,7 +2,11 @@
 <html lang="ca">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- `viewport-fit=cover`: sense això, en pantalla completa el navegador
+         (sobretot el WebAPK de Chrome a Android) reserva la franja de la barra
+         d'estat i la pinta de negre. Amb `cover` la pàgina hi arriba i la franja
+         desapareix; el CSS compensa amb `env(safe-area-inset-*)` quan cal. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- vite-plugin-pwa injecta el link al manifest durant el build. -->
     <meta name="theme-color" content="#00552B" />
     <!-- Meta estàndard (Chrome) i d'Apple (iOS < 17): a partir d'iOS 17 Safari
