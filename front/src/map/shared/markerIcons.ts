@@ -1,7 +1,7 @@
 import type { MarkerIcon } from "@/map/core/types";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
-import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/icons";
+import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 import { emojiTipusIncidencia } from "@/utils/incidenciaConstants";
 
 export const USER_ICON: MarkerIcon = {

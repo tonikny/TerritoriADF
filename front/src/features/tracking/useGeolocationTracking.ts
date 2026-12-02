@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { useLocalStorage } from "@/utils/useLocalStorage";
+import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { storageKey } from "@/utils/storageKeys";
 import type { LatLon } from "@/map/core/types";
 

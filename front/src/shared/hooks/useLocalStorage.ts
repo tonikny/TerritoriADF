@@ -1,6 +1,6 @@
 // Hook tipat per persistir estat a localStorage: inicialitza des de l'storage
 // i escriu a cada canvi. Únic punt de lectura/escriptura de dades serialitzades.
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 
 export function useLocalStorage<T>(key: string, initial: T): [T, (v: T | ((p: T) => T)) => void] {
   const [value, setValue] = useState<T>(() => {

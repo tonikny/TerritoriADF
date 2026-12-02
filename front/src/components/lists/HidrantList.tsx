@@ -3,7 +3,7 @@ import type { HidrantEstatFilter, HidrantFilters } from "@/hooks/useListFilters"
 import { HIDRANT_ESTAT_OPTIONS } from "@/hooks/useListFilters";
 import { useAdf } from "@/contexts/AdfContext";
 import { exportHidrantListPdf } from "@/utils/listPdf";
-import { getHidrantStatus, getHidrantIconUrl } from "@/utils/icons";
+import { getHidrantStatus, getHidrantIconUrl } from "@/utils/hidrantIcons";
 import { compactSelectClass, inputClass } from "@/styles/uiStyles";
 import { PdfExportButton } from "./PdfExportButton";
 

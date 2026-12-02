@@ -3,7 +3,7 @@ import { TabBar } from "./TabBar";
 import { NodeHeader } from "./NodeHeader";
 import { BottomSheet } from "./BottomSheet";
 import { AdfHint } from "@/components/shared/AdfHint";
-import { useLocalStorage } from "@/utils/useLocalStorage";
+import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { storageKey } from "@/utils/storageKeys";
 import type { PanelTab, PanelNode, BottomSheetHandle } from "./types";
 

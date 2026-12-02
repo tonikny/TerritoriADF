@@ -41,9 +41,9 @@ territoriadf/
 │   │   │                           # map-view, osm, telegram, tracking i users, amb
 │   │   │                           # api.ts, consultes, mutations i components
 │   │   ├── hooks/                  # geolocalització, polling i comportament del mapa
-│   │   ├── shared/                 # api/ (client i crides transversals), query/, ui/
+│   │   ├── shared/                 # api/ (client i crides transversals), query/, hooks/, ui/
 │   │   ├── styles/                 # Tailwind i estils compartits
-│   │   └── utils/                  # funcions pures (geo, temps, PDF, offline...)
+│   │   └── utils/                  # funcions pures amb nom propi (fronteres, temps, PDF, offline...)
 │   ├── index.html
 │   └── vite.config.ts
 ├── packages/

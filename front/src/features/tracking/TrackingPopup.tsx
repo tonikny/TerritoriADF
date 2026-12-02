@@ -1,6 +1,6 @@
 import type { Position } from "@territoriadf/contracts/tracking";
 
-import { timeAgo } from "@/utils/time";
+import { timeAgo } from "@/utils/timeAgo";
 
 /** Popup d'una unitat OwnTracks al mapa. */
 export function TrackingPopup({ username, position }: { username: string; position: Position }) {

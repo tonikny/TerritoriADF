@@ -10,7 +10,7 @@ import { fromLngLat } from "@/map/core/geometry";
 import type { FocusCommand, LatLon } from "@/map/core/types";
 import { getBottomSheetInset } from "@/map/shared/uiInset";
 import { viewerKey } from "@/shared/query/keys";
-import { isPointInBoundary } from "@/utils/geo";
+import { isPointInBoundary } from "@/utils/boundary";
 import { setIncidenciaUrlParam, setNodeUrlParam } from "@/utils/urlParams";
 import type { CreateType } from "./createType";
 

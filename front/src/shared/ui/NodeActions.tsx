@@ -1,5 +1,5 @@
 import { toast } from "react-toastify";
-import { openInNativeMaps } from "@/utils/geoMaps";
+import { openInNativeMaps } from "@/utils/nativeMaps";
 import { ActionGlyph } from "./Glyphs";
 import { iconButtonClass } from "@/styles/uiStyles";
 

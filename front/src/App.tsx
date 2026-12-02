@@ -9,7 +9,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { MapPanel } from "./components/layout/MapPanel";
 import { AccessSetup } from "./components/shared/AccessSetup";
 import { PwaBanner } from "./components/shared/PwaBanner";
-import { accessToken } from "./utils/route";
+import { accessToken } from "@/utils/urlRoute";
 
 export default function App() {
   // Es llegeix una sola vegada: si l'URL és un enllaç d'accés, té pantalla pròpia.

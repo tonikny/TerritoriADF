@@ -8,7 +8,7 @@ import {
   getOfflineMapInfo,
   saveOfflineMapInfo,
 } from "@/map/shared/offlineMap";
-import { timeAgo } from "@/utils/time";
+import { timeAgo } from "@/utils/timeAgo";
 import { primaryButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 

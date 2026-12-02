@@ -1,4 +1,4 @@
-import { timeAgo } from "@/utils/time";
+import { timeAgo } from "@/utils/timeAgo";
 
 /** Usuaris amb posició recent; clicar-ne un centra el mapa. */
 export function ConnectedUsersList({
