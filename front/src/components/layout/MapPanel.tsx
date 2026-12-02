@@ -68,7 +68,18 @@ function MapPanelView() {
   }, []);
 
   useEffect(() => {
-    prefetchTabData({ queryClient, viewer, role, canSyncOsm, adfId: prefetchAdfId });
+    // El senyal lliga la precàrrega al cicle de vida del panell: en desmuntar-lo o
+    // canviar de visor o d'ADF s'avorta i no queden peticions amb les claus antigues.
+    const controller = new AbortController();
+    prefetchTabData({
+      queryClient,
+      viewer,
+      role,
+      canSyncOsm,
+      adfId: prefetchAdfId,
+      signal: controller.signal,
+    });
+    return () => controller.abort();
   }, [queryClient, viewer, role, canSyncOsm, prefetchAdfId]);
 
   const deepLinkNodeId = useMemo(() => getQueryParam("node"), []);

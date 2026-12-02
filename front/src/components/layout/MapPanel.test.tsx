@@ -113,8 +113,10 @@ vi.mock("@/features/map-view/useMapMarkers", () => ({
     })),
 }));
 
+const prefetchTabDataMock = vi.hoisted(() => vi.fn());
+
 vi.mock("@/components/panel/tabModules", () => ({ prefetchLazyTabs: () => undefined }));
-vi.mock("@/components/panel/prefetchTabData", () => ({ prefetchTabData: () => undefined }));
+vi.mock("@/components/panel/prefetchTabData", () => ({ prefetchTabData: prefetchTabDataMock }));
 vi.mock("@/components/panel/PanelTabs", () => ({ buildTabs: () => [] }));
 
 vi.mock("@/components/layout/buildNodeSheet", () => ({
@@ -197,9 +199,29 @@ function Harness() {
 
 afterEach(() => {
   cleanup();
+  prefetchTabDataMock.mockClear();
   adfState.activeAdf = { id: 278, nom: "ADF 278" };
   adfState.features = [];
   authState.user = null;
+});
+
+describe("MapPanel i la precàrrega de dades", () => {
+  it("avorta la precàrrega en desmuntar el panell", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <MapPanel />
+      </QueryClientProvider>,
+    );
+
+    const args = prefetchTabDataMock.mock.calls.at(-1)?.[0] as { signal: AbortSignal } | undefined;
+    expect(args?.signal.aborted).toBe(false);
+
+    unmount();
+
+    expect(args?.signal.aborted).toBe(true);
+  });
 });
 
 describe("MapPanel en canviar d'ADF", () => {
