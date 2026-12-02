@@ -1,7 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { openApiDocsEnabled } from "../src/utils/config.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { ErrorBody } from "./helpers/types.js";
 import { ADF_278, resetWorld } from "./helpers/db.js";
@@ -149,55 +148,6 @@ describe("endpoints de plataforma", () => {
     expect(body.status).toBe("ok");
     expect(body.checks.database.status).toBe("ok");
     expect(body.checks.migrations.status).toBe("ok");
-  });
-
-  it("GET /api/openapi.json inclou les rutes principals", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/openapi.json" });
-
-    expect(response.statusCode).toBe(200);
-    const paths = response.json<{ paths: Record<string, unknown> }>().paths;
-    expect(paths["/api/hidrants"]).toBeDefined();
-    expect(paths["/api/users"]).toBeDefined();
-  });
-
-  it("l'OpenAPI declara cookieAuth i marca les rutes públiques", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/openapi.json" });
-    expect(response.statusCode).toBe(200);
-
-    const doc = response.json<{
-      components: { securitySchemes: Record<string, unknown> };
-      security?: unknown[];
-      paths: Record<string, Record<string, { security?: unknown[] }>>;
-    }>();
-
-    expect(doc.components.securitySchemes.cookieAuth).toMatchObject({
-      type: "apiKey",
-      in: "cookie",
-      name: "auth_token",
-    });
-    // Requisit global: una ruta privada no ha de declarar res.
-    expect(doc.security).toEqual([{ cookieAuth: [] }]);
-    expect(doc.paths["/api/users"]?.get?.security).toBeUndefined();
-
-    // Les públiques el desactiven explícitament.
-    expect(doc.paths["/api/hidrants"]?.get?.security).toEqual([]);
-    expect(doc.paths["/api/config"]?.get?.security).toEqual([]);
-    expect(doc.paths["/api/incidencies"]?.get?.security).toEqual([]);
-    expect(doc.paths["/api/adfs"]?.get?.security).toEqual([]);
-    expect(doc.paths["/api/auth/login"]?.post?.security).toEqual([]);
-    expect(doc.paths["/healthz"]?.get?.security).toEqual([]);
-  });
-
-  it("la documentació OpenAPI s'exposa fora de producció i no a producció", () => {
-    // Sense variable explícita mana NODE_ENV: dev i tests sí, servidor no.
-    expect(openApiDocsEnabled(undefined, "development")).toBe(true);
-    expect(openApiDocsEnabled(undefined, "test")).toBe(true);
-    expect(openApiDocsEnabled(undefined, undefined)).toBe(true);
-    expect(openApiDocsEnabled(undefined, "production")).toBe(false);
-    // La variable explícita mana sobre l'entorn, en les dues direccions.
-    expect(openApiDocsEnabled("false", "development")).toBe(false);
-    expect(openApiDocsEnabled("true", "production")).toBe(true);
-    expect(openApiDocsEnabled("1", "production")).toBe(true);
   });
 
   it("retorna 405 si el path existeix amb un altre mètode", async () => {

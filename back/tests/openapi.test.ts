@@ -2,16 +2,28 @@ import type { FastifyInstance, RouteOptions } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { requireAuth } from "../src/plugins/authorize.js";
+import { openApiDocsEnabled } from "../src/utils/config.js";
 import { createTestApp } from "./helpers/app.js";
 import { registeredRoutes } from "./helpers/routes.js";
 
 /** Operació d'OpenAPI; `security: []` vol dir «no demana sessió». */
 type Operation = { security?: unknown[] };
 
+/** El document que serveix `GET /api/openapi.json`. */
+type OpenApiDoc = {
+  components: { securitySchemes: Record<string, unknown> };
+  security?: unknown[];
+  paths: Record<string, Record<string, Operation>>;
+};
+
 let app: FastifyInstance;
+let doc: OpenApiDoc;
 
 beforeAll(async () => {
   app = await createTestApp();
+  const response = await app.inject({ method: "GET", url: "/api/openapi.json" });
+  expect(response.statusCode).toBe(200);
+  doc = response.json<OpenApiDoc>();
 });
 
 afterAll(async () => {
@@ -33,11 +45,31 @@ function docPath(url: string): string {
 }
 
 describe("OpenAPI i guards de sessió", () => {
-  it("cada ruta sense guard de sessió declara `security: []`", async () => {
-    const response = await app.inject({ method: "GET", url: "/api/openapi.json" });
-    expect(response.statusCode).toBe(200);
-    const doc = response.json<{ paths: Record<string, Record<string, Operation>> }>();
+  it("inclou les rutes principals", () => {
+    expect(doc.paths["/api/hidrants"]).toBeDefined();
+    expect(doc.paths["/api/users"]).toBeDefined();
+  });
 
+  it("declara cookieAuth i marca les rutes públiques", () => {
+    expect(doc.components.securitySchemes.cookieAuth).toMatchObject({
+      type: "apiKey",
+      in: "cookie",
+      name: "auth_token",
+    });
+    // Requisit global: una ruta privada no ha de declarar res.
+    expect(doc.security).toEqual([{ cookieAuth: [] }]);
+    expect(doc.paths["/api/users"]?.get?.security).toBeUndefined();
+
+    // Les públiques el desactiven explícitament.
+    expect(doc.paths["/api/hidrants"]?.get?.security).toEqual([]);
+    expect(doc.paths["/api/config"]?.get?.security).toEqual([]);
+    expect(doc.paths["/api/incidencies"]?.get?.security).toEqual([]);
+    expect(doc.paths["/api/adfs"]?.get?.security).toEqual([]);
+    expect(doc.paths["/api/auth/login"]?.post?.security).toEqual([]);
+    expect(doc.paths["/healthz"]?.get?.security).toEqual([]);
+  });
+
+  it("cada ruta sense guard de sessió declara `security: []`", () => {
     const mismatches: string[] = [];
 
     for (const route of registeredRoutes()) {
@@ -67,5 +99,17 @@ describe("OpenAPI i guards de sessió", () => {
     }
 
     expect(mismatches).toEqual([]);
+  });
+
+  it("la documentació s'exposa fora de producció i no a producció", () => {
+    // Sense variable explícita mana NODE_ENV: dev i tests sí, servidor no.
+    expect(openApiDocsEnabled(undefined, "development")).toBe(true);
+    expect(openApiDocsEnabled(undefined, "test")).toBe(true);
+    expect(openApiDocsEnabled(undefined, undefined)).toBe(true);
+    expect(openApiDocsEnabled(undefined, "production")).toBe(false);
+    // La variable explícita mana sobre l'entorn, en les dues direccions.
+    expect(openApiDocsEnabled("false", "development")).toBe(false);
+    expect(openApiDocsEnabled("true", "production")).toBe(true);
+    expect(openApiDocsEnabled("1", "production")).toBe(true);
   });
 });
