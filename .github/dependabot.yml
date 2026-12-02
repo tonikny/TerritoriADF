@@ -10,6 +10,17 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore
+    groups:
+      # Tots els pedaços en un sol PR: els pedaços no canvien API i el CI valida
+      # el conjunt. Les menors i les majors segueixen venint de una en una.
+      patch-updates:
+        patterns: ["*"]
+        update-types: ["patch"]
+    ignore:
+      # El salt a TypeScript 7 és una decisió nostra (el rang `^6.0.3` ja el
+      # bloqueja): no volem un PR vermell cada setmana recordant-ho.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
