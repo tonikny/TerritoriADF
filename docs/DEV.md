@@ -78,6 +78,8 @@ Tant `front/` com `back/` requereixen `.env`. La referència canònica és `back
 | `GRAPHHOPPER_API_KEY`   | no               | —                                                                | Per `/api/route`                                                                                                                                                                                     |
 | `FASTIFY_LOGLEVEL`      | no               | `info`                                                           | `fatal`/`error`/`warn`/`info`/`debug`/`trace`. Els secrets es redacten sempre, a qualsevol nivell (vegeu §10.11)                                                                                     |
 
+**`NODE_ENV` no es configura a `back/.env`.** Sense la variable, el codi ja es comporta com en desenvolupament: `openApiDocsEnabled()` deixa `/api/docs` obert (§10) i la cookie no es marca `secure`. Cada entorn hi posa el seu valor fora del fitxer: la imatge Docker fixa `NODE_ENV=production` (`back/Dockerfile`) i la suite fixa `test` (`back/tests/env.ts`). No hi va ni en local perquè `docker-compose.yml` carrega `back/.env` amb `env_file` i l'entorn del contenidor mana sobre l'`ENV` de la imatge: un `NODE_ENV=development` aquí obriria la documentació en producció. L'interruptor explícit de la documentació és `OPENAPI_ENABLED`, que sí que va en aquest fitxer.
+
 ### 3.2 Frontend (`front/.env`)
 
 | Variable       | Descripció                                           |
