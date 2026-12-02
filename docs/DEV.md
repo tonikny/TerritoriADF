@@ -528,6 +528,9 @@ Identitat aplanada `123/GI/007` → `123_GI_007` (`mqttNameFor()` a `back/src/se
 | `/api/tracking/positions` | GET    | sí   | `{ positions: { "123/GI/007": LocationData } }` — filtra `view_all_positions` / `view_shared_positions` + `tracking_shared` |
 | `/api/tracking/enable`    | POST   | sí   | Crea/rota DynSec `owntracks-device`, guarda `mqtt_password_enc`, retorna `.otrc`                                            |
 | `/api/tracking/config`    | GET    | sí   | Retorna `.otrc` existent (recrea client si cal, auto-cura username)                                                         |
+| `/api/tracking/stream`    | GET    | sí   | SSE de posicions en temps real (detall a sota)                                                                              |
+
+**Stream SSE.** `/api/tracking/stream` respon `text/event-stream` i és el que fa el mapa en temps real (`front/src/features/tracking/usePositions.ts`). Envia `retry: 3000`, un event `positions` quan canvia el conjunt visible (mateix filtre que `/positions`) i un `ping` cada 25 s; el servidor tanca la connexió als 5 min perquè el client torni a connectar i es tornin a comprovar rol i ADF. Si el navegador no suporta `EventSource` o la connexió no dona senyals de vida en 30 s, el front cau al polling de `/api/tracking/positions`.
 
 ### 10.7 Telegram per ADF
 

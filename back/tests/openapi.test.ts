@@ -1,9 +1,9 @@
-import Fastify, { type FastifyInstance, type RouteOptions } from "fastify";
+import type { FastifyInstance, RouteOptions } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { requireAuth } from "../src/plugins/authorize.js";
-import { registerRoutes } from "../src/routes/index.js";
 import { createTestApp } from "./helpers/app.js";
+import { registeredRoutes } from "./helpers/routes.js";
 
 /** Operació d'OpenAPI; `security: []` vol dir «no demana sessió». */
 type Operation = { security?: unknown[] };
@@ -17,21 +17,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.close();
 });
-
-/**
- * Rutes tal com les registra Fastify, amb el seu `preHandler`, sense muntar
- * l'aplicació. `/api/docs` i `/api/openapi.json` no hi surten: no passen per
- * `registerRoutes()`.
- */
-function registeredRoutes(): RouteOptions[] {
-  const probe = Fastify({ logger: false });
-  const routes: RouteOptions[] = [];
-  probe.addHook("onRoute", (route) => {
-    routes.push(route);
-  });
-  registerRoutes(probe);
-  return routes;
-}
 
 /** `preHandler` pot ser una funció o un array. */
 function guards(route: RouteOptions): readonly unknown[] {
