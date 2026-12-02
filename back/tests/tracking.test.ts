@@ -233,6 +233,12 @@ describe("POST /api/tracking/enable", () => {
       port: config.OTRC_PORT,
       pubTopicBase: `${config.MQTT_TOPIC_PREFIX}/278_002`,
       mqttProtocolLevel: 4,
+      // Mode «moviment continu»: amb «canvis significatius» el dispositiu no publica
+      // res mentre no es mou i el marcador desapareix del mapa.
+      monitoring: 2,
+      locatorDisplacement: 50,
+      locatorInterval: 180,
+      moveModeLocatorInterval: 180,
     });
 
     const password = String(otrc.password);

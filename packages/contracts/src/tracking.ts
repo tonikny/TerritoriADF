@@ -34,7 +34,10 @@ export type OtrcConfig = {
   mqttProtocolLevel: number;
   clientId: string;
   pubTopicBase: string;
+  /** 1 = canvis significatius, 2 = moviment continu (publica cada `locatorInterval`). */
   monitoring: number;
   locatorDisplacement: number;
   locatorInterval: number;
+  /** Android: interval de move mode, que té prioritat sobre `locatorInterval`. */
+  moveModeLocatorInterval: number;
 };

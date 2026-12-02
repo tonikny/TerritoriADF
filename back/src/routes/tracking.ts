@@ -75,8 +75,19 @@ const SSE_TICK_MS = 5_000;
 const SSE_HEARTBEAT_MS = 25_000;
 const SSE_MAX_AGE_MS = 5 * 60_000;
 
-/** Mode de monitoratge OwnTracks: 1 = canvis significatius (estalvi de bateria), 2 = moviment continu. */
-const OWTRACKS_MONITORING = 1;
+/** Mode de monitoratge OwnTracks: 0 = manual, 1 = canvis significatius, 2 = moviment continu.
+ *  Amb `1`, el dispositiu no publica res mentre no es mou (iOS: >500 m en 5 minuts), de manera
+ *  que un usuari aturat deixa d'actualitzar la posició i, passats 15 minuts, el marcador
+ *  desapareix de la UI. Amb `2` es publica encara que estigui quiet, com a màxim cada
+ *  `OWTRACKS_LOCATOR_INTERVAL` segons. */
+const OWTRACKS_MONITORING = 2;
+
+/** Interval màxim entre publicacions de posició (segons), encara que no hi hagi moviment.
+ *  3 minuts: dins del marge de 2-5 minuts que necessita el mapa. */
+const OWTRACKS_LOCATOR_INTERVAL = 180;
+
+/** Desplaçament mínim (metres) que força una publicació abans de l'interval. */
+const OWTRACKS_LOCATOR_DISPLACEMENT = 50;
 
 /** Genera l'objecte de configuració OwnTracks (.otrc). */
 function buildOtrc(username: string, password: string): OtrcConfig {
@@ -92,8 +103,12 @@ function buildOtrc(username: string, password: string): OtrcConfig {
     clientId: username,
     pubTopicBase: `${config.MQTT_TOPIC_PREFIX}/${username}`,
     monitoring: OWTRACKS_MONITORING,
-    locatorDisplacement: 50,
-    locatorInterval: 60,
+    locatorDisplacement: OWTRACKS_LOCATOR_DISPLACEMENT,
+    locatorInterval: OWTRACKS_LOCATOR_INTERVAL,
+    // Android: en mode move `moveModeLocatorInterval` té prioritat sobre `locatorInterval`
+    // (per defecte 60 s). Es fixa al mateix valor perquè el límit sigui igual a les dues
+    // plataformes.
+    moveModeLocatorInterval: OWTRACKS_LOCATOR_INTERVAL,
   };
 }
 

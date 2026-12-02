@@ -207,12 +207,15 @@ OTRC_TLS=false
 
 El `.otrc` que baixa la UI (`/api/tracking/config` / `enable`) apunta a aquests valors i conté la
 identitat plana (`username`, `clientId` i `pubTopicBase`), `auth: true`, `mqttProtocolLevel: 4`,
-`monitoring: 1` (canvis significatius), `locatorDisplacement: 50` i `locatorInterval: 60`. No inclou
+`monitoring: 2` (moviment continu), `locatorDisplacement: 50`, `locatorInterval: 180` i
+`moveModeLocatorInterval: 180` (Android). No inclou
 `cmd` ni `remoteConfiguration`: el flux és **només de posicions** (el dispositiu publica i el backend
 escolta), sense canal de comandaments.
 
 La UI només descarrega el `.otrc` o el carrega a l'app (`owntracks:///config?inline=…` amb el base64
-percent-encodat). **No** intenta obrir l'app: a Android el navegador tan sols pot invocar l'activitat
+percent-encodat). Amb `monitoring: 2` OwnTracks publica com a màxim cada 3 minuts encara que
+l'usuari estigui aturat (amb `monitoring: 1`, «canvis significatius», no publica res sense
+moviment i, passats 15 minuts, el marcador desapareix de la resta d'usuaris). **No** intenta obrir l'app: a Android el navegador tan sols pot invocar l'activitat
 d'importació (les altres no són `BROWSABLE`), així que obrir-la és sempre manual.
 
 ### 7.3 Reconnexió amb backoff exponencial
