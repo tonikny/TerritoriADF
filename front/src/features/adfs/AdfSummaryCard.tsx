@@ -5,7 +5,7 @@ import { KM2_FORMAT, osmRelationUrl } from "./adfDraft";
 
 /**
  * Resum de l'ADF activa: relacions OSM (només qui les pot veure), superfície i
- * tracking compartit, amb les accions d'administrador.
+ * seguiment compartit, amb les accions d'administrador.
  */
 export function AdfSummaryCard({
   adf,

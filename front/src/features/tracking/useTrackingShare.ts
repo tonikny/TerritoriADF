@@ -35,10 +35,12 @@ export function useTrackingShare() {
     try {
       // La mutació invalida la llista d'ADFs: el context en recalcula l'activa.
       await mutations.setSharing.mutateAsync({ adfId: activeAdf.id, shared: checked });
-      toast.success(checked ? "Tracking compartit amb totes les ADFs" : "Tracking privat de l'ADF");
+      toast.success(
+        checked ? "Seguiment compartit amb totes les ADFs" : "Seguiment privat de l'ADF",
+      );
     } catch (err) {
       setShared(!checked);
-      toast.error(apiErrorMessage(err, "Error actualitzant el tracking"));
+      toast.error(apiErrorMessage(err, "Error actualitzant el seguiment"));
     } finally {
       setSaving(false);
     }

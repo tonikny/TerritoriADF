@@ -28,7 +28,7 @@ const AdfContext = createContext<AdfContextType | undefined>(undefined);
 export const AdfProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { user, setActiveAdfId: setAuthActiveAdfId } = useAuth();
   const queryClient = useQueryClient();
-  const [activeAdf, setActiveAdfState] = useState<Adf | null>(null);
+  const [activeAdfState, setActiveAdfState] = useState<Adf | null>(null);
 
   const setActiveAdf = useCallback(
     (adf: Adf | null) => {
@@ -56,6 +56,17 @@ export const AdfProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     queryFn: () => getAdfs(),
   });
   const adfs = useMemo(() => adfsQuery.data ?? [], [adfsQuery.data]);
+
+  // `setActiveAdf` desa una còpia de l'ADF perquè també escriu URL, títol i
+  // `localStorage`. La còpia es llegeix sempre de la llista vigent: així, quan
+  // una mutació refresca la llista (per exemple el seguiment compartit), la
+  // fitxa de l'ADF no es queda amb les dades velles.
+  const activeAdf = useMemo(() => {
+    if (!activeAdfState) {
+      return null;
+    }
+    return adfs.find((adf) => adf.id === activeAdfState.id) ?? activeAdfState;
+  }, [activeAdfState, adfs]);
 
   /** Torna a carregar la llista d'ADFs (després de crear, editar o eliminar-ne una). */
   const refreshAdfs = useCallback(async (): Promise<Adf[]> => {

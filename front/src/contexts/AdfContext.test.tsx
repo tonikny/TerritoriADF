@@ -40,6 +40,7 @@ function Probe() {
   return (
     <div>
       <span data-testid="active">{activeAdf?.id ?? "cap"}</span>
+      <span data-testid="shared">{activeAdf?.tracking_shared ? "sí" : "no"}</span>
       <span data-testid="count">{adfs.length}</span>
       <button
         onClick={() => {
@@ -106,6 +107,21 @@ describe("AdfProvider", () => {
     fireEvent.click(screen.getByText("refresh"));
 
     await waitFor(() => expect(api.getAdfs).toHaveBeenCalledTimes(2));
+  });
+
+  it("actualitza l'ADF activa quan la llista canvia", async () => {
+    history.replaceState({}, "", "/?adf=278");
+    api.getAdfs.mockResolvedValue([adf(278)]);
+    api.getAdfBoundary.mockResolvedValue(null);
+
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId("shared").textContent).toBe("no"));
+
+    // La mutació del seguiment invalida la llista i deixa el nou valor al servidor.
+    api.getAdfs.mockResolvedValue([{ ...adf(278), tracking_shared: true }]);
+    fireEvent.click(screen.getByText("refresh"));
+
+    await waitFor(() => expect(screen.getByTestId("shared").textContent).toBe("sí"));
   });
 });
 

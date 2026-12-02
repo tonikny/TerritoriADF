@@ -32,8 +32,8 @@ export async function getTrackingPositions(
 }
 
 /**
- * Comparteix o revoca el tracking de l'ADF (opt-in per a la resta d'ADFs).
- * La ruta penja de `/api/adfs`, però és una acció de tracking i només la fa
+ * Comparteix o revoca el seguiment de l'ADF (opt-in per a la resta d'ADFs).
+ * La ruta penja de `/api/adfs`, però és una acció de seguiment i només la fa
  * servir aquesta feature.
  */
 export function setAdfTrackingSharing(

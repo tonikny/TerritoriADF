@@ -18,7 +18,7 @@ import { useAdfMutations } from "./mutations";
 
 /**
  * Alta, edició, recàlcul de límits i esborrat de l'ADF activa. Les portes de
- * rol (admin, relacions OSM, tracking compartit) també es resolen aquí perquè
+ * rol (admin, relacions OSM, seguiment compartit) també es resolen aquí perquè
  * la vista només decideixi què pinta.
  */
 export function useAdfDraft() {
@@ -28,7 +28,7 @@ export function useAdfDraft() {
 
   const isAdmin = user?.role === "admin";
   const permissions = user?.permissions ?? [];
-  // Les relacions OSM només les veu l'admin; el tracking compartit, coordinadors i admins.
+  // Les relacions OSM només les veu l'admin; el seguiment compartit, coordinadors i admins.
   const canSeeOsmRelations = can(permissions, "view_osm_link");
   const canSeeTrackingSharing = can(permissions, "view_shared_positions");
   const canSyncOsm = can(permissions, "sync_osm");

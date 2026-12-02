@@ -1,7 +1,7 @@
 import type { Adf } from "@/contexts/AdfContext";
 import { adfLabel } from "@/utils/adfLabel";
 
-/** Compartir (o no) les posicions OwnTracks de l'ADF amb la resta d'ADFs. */
+/** Compartir (o no) el seguiment OwnTracks de l'ADF amb la resta d'ADFs. */
 export function TrackingShareToggle({
   adf,
   shared,
@@ -16,7 +16,7 @@ export function TrackingShareToggle({
   return (
     <div className="mt-4 border border-border rounded-lg p-3">
       <h4 className="m-0 mb-1 text-sm font-semibold">
-        Compartir tracking ({adfLabel(adf.id, adf.nom)})
+        Compartir seguiment ({adfLabel(adf.id, adf.nom)})
       </h4>
       <label className="flex items-center gap-2 text-sm cursor-pointer">
         <input
