@@ -16,20 +16,21 @@
 #
 # Ordre de les passes:
 #   1. Comprovacions prèvies (git, docker, .env)
-#   2. Còpia de seguretat de back/data a backups/pre-deploy/
-#   3. git pull --ff-only
-#   4. Render de mosquitto.conf de producció (fail-closed, equivalent a npm run mosquitto:render)
-#   5. Neteja de node_modules antics (layout --prefix)
-#   6. npm ci (lockfile de l'arrel)
-#   7. docker compose build  (si falla, els contenidors no es toquen)
-#   8. docker compose up -d + restart de mosquitto si la seva conf ha canviat
-#   9. Espera de healthcheck de backend i frontend
-#  10. Render del lloc nginx del host i avís si divergeix de la plantilla
+#   2. git pull --ff-only de local-doc (best-effort: si falla, només avisa)
+#   3. Còpia de seguretat de back/data a backups/pre-deploy/
+#   4. git pull --ff-only
+#   5. Render de mosquitto.conf de producció (fail-closed, equivalent a npm run mosquitto:render)
+#   6. Neteja de node_modules antics (layout --prefix)
+#   7. npm ci (lockfile de l'arrel)
+#   8. docker compose build  (si falla, els contenidors no es toquen)
+#   9. docker compose up -d + restart de mosquitto si la seva conf ha canviat
+#  10. Espera de healthcheck de backend i frontend
+#  11. Render del lloc nginx del host i avís si divergeix de la plantilla
 #      (no l'aplica: cal root; només lectura i mai bloqueja)
-#  11. npm run update:boundaries (no bloquejant: si falla, només avisa)
-#  12. docker image prune + docker builder prune --filter until=168h
+#  12. npm run update:boundaries (no bloquejant: si falla, només avisa)
+#  13. docker image prune + docker builder prune --filter until=168h
 #
-# Si una passa falla, l'script s'atura -- excepte la 11 i l'avís de la 10,
+# Si una passa falla, l'script s'atura -- excepte la 2, la 11 i la 12,
 # que són best-effort.
 # Les migracions de la BD s'apliquen automàticament en arrencar el contenidor
 # (node dist/scripts/migrate.js).
@@ -264,6 +265,46 @@ create_predeploy_backup() {
 }
 
 # ---------------------------------------------------------------- actualització
+
+pull_instance_docs() {
+  # Local-doc (el repo de documentació, ignorat pel codi) és on viuen els
+  # scripts del host que executa el cron. Best-effort: un problema amb la
+  # documentació no ha d'aturar el desplegament de l'aplicació, però s'ha de
+  # veure, perquè la versió que correrà demà és la que quedi al disc.
+  local repo="$PROJECT_DIR/local-doc" before after rc=0 dirty
+  if [[ ! -d "$repo/.git" ]]; then
+    log_info "Sense clone de local-doc; els scripts del host no s'actualitzen."
+    return 0
+  fi
+  if (( DRY_RUN )); then
+    echo "  [dry-run] git -C local-doc pull --ff-only"
+    return 0
+  fi
+  if ! dirty=$(git -C "$repo" status --porcelain 2>/dev/null); then
+    log_warn "No s'ha pogut llegir l'estat de local-doc (permisos o safe.directory); no s'actualitza."
+    return 0
+  fi
+  if [[ -n "$dirty" ]]; then
+    echo "$dirty" | sed 's/^/    /'
+    log_warn "local-doc té canvis locals; no s'actualitza. Fes-ne commit o descarta'ls."
+    return 0
+  fi
+  if ! before=$(git -C "$repo" rev-parse --short HEAD 2>/dev/null); then
+    log_warn "No s'ha pogut llegir el commit de local-doc; no s'actualitza."
+    return 0
+  fi
+  git -C "$repo" pull --ff-only --quiet || rc=$?
+  if (( rc != 0 )); then
+    log_warn "No s'ha pogut actualitzar local-doc (codi $rc); els scripts del host queden com estaven."
+    return 0
+  fi
+  after=$(git -C "$repo" rev-parse --short HEAD)
+  if [[ "$before" == "$after" ]]; then
+    log_ok "local-doc al dia ($after)"
+  else
+    log_ok "local-doc actualitzat $before → $after"
+  fi
+}
 
 pull_changes() {
   log_info "Actualitzant el codi (git pull --ff-only)"
@@ -507,6 +548,7 @@ main() {
 
   check_prerequisites
   check_git
+  pull_instance_docs
 
   if (( ! ASSUME_YES )); then
     confirm "Actualitzar el desplegament ($NEW_COMMITS commit(s) nous)?"
