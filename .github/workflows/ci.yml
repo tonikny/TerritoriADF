@@ -5,10 +5,23 @@ on:
     branches: [main, develop]
   pull_request:
 
-jobs:
-  ci:
-    runs-on: ubuntu-latest
+# Un push nou al mateix PR cancel·la l'execució anterior (es paga menys CI i el
+# resultat que es mira és sempre el de l'últim commit). A `main` no es cancel·la res.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Cap job escriu al repositori. Els PR de Dependabot, a més, reben el token en
+# lectura i cap secret: el workflow no n'ha de fer servir cap.
+permissions:
+  contents: read
+
+jobs:
+  # El primer senyal: si el format o els tipus no passen, no cal esperar la resta.
+  quality:
+    name: Format, lint i tipus
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
 
@@ -20,14 +33,59 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run typecheck
-
-      - run: npm test -w packages/contracts
+      # `prettier --check`: el mateix format que aplica lint-staged al commit.
+      - run: npm run format:check
 
       - run: npm run lint
 
+      - run: npm run typecheck
+
+  docs:
+    name: Documentació
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
       # La documentació versionada ha de resoldre enllaços, comandes i camins.
       - run: npm run docs:check
+
+  contracts:
+    name: Contractes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test -w packages/contracts
+
+  backend:
+    name: Backend (BD i cobertura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
 
       - run: npm run db:migrate -w back
 
@@ -35,6 +93,67 @@ jobs:
 
       - run: npm run test:coverage -w back
 
+  frontend:
+    name: Front (cobertura)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
       - run: npm run test:coverage -w front
 
+  build:
+    name: Build del codi
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
       - run: npm run build
+
+  # Els Dockerfile es construeixen exactament com al servidor. Abans només es
+  # trencaven al desplegament; ara una imatge trencada atura el PR.
+  docker:
+    name: Imatges Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      # Compose exigeix el fitxer `env_file` encara que només es faci `build`.
+      # Els valors no s'usen en el build; el `.env` real mai no és al repositori.
+      - run: cp back/.env.example back/.env
+
+      - run: docker compose build
+
+  # Informatiu: una CVE en una transitiva es veu al log del run, però no atura
+  # el PR mentre no hi hagi una política de versions mínimes (queda per decidir).
+  audit:
+    name: Audit de dependències (informatiu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Només llegeix el lockfile: no cal instal·lar res.
+      - run: npm audit --omit=dev --audit-level=high

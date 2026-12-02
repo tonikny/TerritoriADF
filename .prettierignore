@@ -12,5 +12,10 @@ backups/
 back/data/
 back/drizzle/
 
+# Dades geogràfiques minificades dels municipis: són informació, no codi, i
+# Prettier les inflaria un 60 % posant cada coordenada en una línia. `format` no
+# les ha de reescriure ni `format:check` ha de fallar per elles.
+front/public/municipis/
+
 # Documentació privada (repo niat: no el formategis des de l'arrel)
 local-doc/

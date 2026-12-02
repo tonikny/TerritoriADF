@@ -34,11 +34,7 @@ export function AccessLinkPanel({
         >
           Copiar enllaç
         </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className={`${secondaryButtonClass} flex-1`}
-        >
+        <button type="button" onClick={onClose} className={`${secondaryButtonClass} flex-1`}>
           Tanca
         </button>
       </div>

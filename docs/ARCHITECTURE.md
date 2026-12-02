@@ -231,18 +231,20 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 ### 4.3 CI
 
-`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26:
+`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26. Són vuit jobs independents, cadascun amb el seu `npm ci` sobre el lockfile de l'arrel, perquè una fallada no amagui les altres: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
 
-1. `npm ci`
-2. `npm run typecheck`
-3. `npm test -w packages/contracts`
-4. `npm run lint`
-5. `npm run docs:check`
-6. `npm run db:migrate -w back`
-7. `npm run db:check -w back`
-8. `npm run test:coverage -w back`
-9. `npm run test:coverage -w front`
-10. `npm run build`
+| Job         | Què fa                                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `quality`   | `format:check`, `lint` i `typecheck`: el primer senyal                                                                          |
+| `docs`      | `docs:check`                                                                                                                    |
+| `contracts` | tests de `packages/contracts`                                                                                                   |
+| `backend`   | `db:migrate`, `db:check` i cobertura del back                                                                                   |
+| `frontend`  | cobertura del front                                                                                                             |
+| `build`     | `npm run build`                                                                                                                 |
+| `docker`    | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei |
+| `audit`     | `npm audit --omit=dev --audit-level=high`, informatiu (`continue-on-error`) mentre no hi hagi política de versions mínimes      |
+
+`format:check` és el mateix Prettier que aplica lint-staged al commit; les dades geogràfiques de `front/public/municipis/` queden fora per `.prettierignore` perquè són informació minificada. Les dependències les vigila `.github/dependabot.yml` (setmanal, pedaços agrupats, majors de TypeScript ignorades).
 
 `docs:check` (`scripts/docs-check.mjs`) comprova que els enllaços relatius, les imatges i els camins de fitxer citats a `README.md` i `docs/**` existeixen, i que cada `npm run` citat és un script real. Els camins de `local-doc/` queden fora: és un altre repositori, privat, que no viatja amb el codi. També queden fora els camins generats, llistats a `GENERATED_PATHS` al mateix script: la documentació cita a propòsit artefactes que es creen en local (`front/dist/sw.js`, `mosquitto/config/mosquitto.conf`) i que no existeixen en un clon net com el del CI. La llista és tancada: un camí nou que no existeixi segueix sent un error.
 

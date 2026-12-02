@@ -31,7 +31,8 @@ const LAYER_BOUNDARIES = [
   {
     files: "src/utils/**/*.{ts,tsx}",
     forbid: ["@/components/**", "@/contexts/**", "@/features/**", "@/hooks/**", "@/map/**"],
-    message: "utils/ no pot dependre de la UI, dels contexts, de les features, dels hooks ni del mapa.",
+    message:
+      "utils/ no pot dependre de la UI, dels contexts, de les features, dels hooks ni del mapa.",
   },
   {
     files: "src/shared/**/*.{ts,tsx}",
