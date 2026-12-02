@@ -17,9 +17,11 @@ permissions:
   contents: read
 
 jobs:
-  # El primer senyal: si el format o els tipus no passen, no cal esperar la resta.
-  quality:
-    name: Format, lint i tipus
+  # Les comprovacions barates i sense estat comparteixen un sol `npm ci`: el
+  # format, el lint, els tipus, la documentació i els contractes no necessiten
+  # res més. És el primer senyal: si falla, no cal esperar la resta.
+  checks:
+    name: Format, lint, tipus, doc i contractes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -40,39 +42,14 @@ jobs:
 
       - run: npm run typecheck
 
-  docs:
-    name: Documentació
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
       # La documentació versionada ha de resoldre enllaços, comandes i camins.
       - run: npm run docs:check
 
-  contracts:
-    name: Contractes
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
       - run: npm test -w packages/contracts
 
+  # Les dues suites de tests van en jobs separats a propòsit: una fallada al back
+  # no ha d'amagar si el front també falla, i així corren en paral·lel encara que
+  # cadascuna pagui el seu `npm ci`.
   backend:
     name: Backend (BD i cobertura)
     runs-on: ubuntu-latest
@@ -109,26 +86,12 @@ jobs:
 
       - run: npm run test:coverage -w front
 
-  build:
-    name: Build del codi
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - run: npm ci
-
-      - run: npm run build
-
-  # Els Dockerfile es construeixen exactament com al servidor. Abans només es
+  # Els Dockerfile es construeixen exactament com al servidor i ells mateixos
+  # compilen contractes, back i front: no hi ha cap job `build` a part que
+  # repeteixi el mateix `tsc` i `vite build`. Abans les imatges només es
   # trencaven al desplegament; ara una imatge trencada atura el PR.
   docker:
-    name: Imatges Docker
+    name: Imatges Docker (build)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

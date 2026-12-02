@@ -231,18 +231,17 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 ### 4.3 CI
 
-`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26. Són vuit jobs independents, cadascun amb el seu `npm ci` sobre el lockfile de l'arrel, perquè una fallada no amagui les altres: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
+`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26. Són cinc jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
 
-| Job         | Què fa                                                                                                                          |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `quality`   | `format:check`, `lint` i `typecheck`: el primer senyal                                                                          |
-| `docs`      | `docs:check`                                                                                                                    |
-| `contracts` | tests de `packages/contracts`                                                                                                   |
-| `backend`   | `db:migrate`, `db:check` i cobertura del back                                                                                   |
-| `frontend`  | cobertura del front                                                                                                             |
-| `build`     | `npm run build`                                                                                                                 |
-| `docker`    | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei |
-| `audit`     | `npm audit --omit=dev --audit-level=high`, informatiu (`continue-on-error`) mentre no hi hagi política de versions mínimes      |
+| Job        | Què fa                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `checks`   | `format:check`, `lint`, `typecheck`, `docs:check` i tests de `packages/contracts`: el primer senyal                             |
+| `backend`  | `db:migrate`, `db:check` i cobertura del back                                                                                   |
+| `frontend` | cobertura del front                                                                                                             |
+| `docker`   | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei |
+| `audit`    | `npm audit --omit=dev --audit-level=high`, informatiu (`continue-on-error`) mentre no hi hagi política de versions mínimes      |
+
+`npm ci` es fa tres vegades (`checks`, `backend` i `frontend`), no una per comprovació: les tres suites miren estats diferents i els tests del back i del front van separats perquè una fallada no amagui l'altra. `docker` i `audit` no instal·len res: el primer deixa que els Dockerfile facin el seu `npm ci --ignore-scripts`, i el segon només llegeix el lockfile. També **no hi ha cap job `build`**: els Dockerfile compilen contractes, back i front (`tsc` i `vite build`), així que el job `docker` ja és el build del codi, fet exactament com al servidor.
 
 `format:check` és el mateix Prettier que aplica lint-staged al commit; les dades geogràfiques de `front/public/municipis/` queden fora per `.prettierignore` perquè són informació minificada. Les dependències les vigila `.github/dependabot.yml` (setmanal, pedaços agrupats, majors de TypeScript ignorades).
 
