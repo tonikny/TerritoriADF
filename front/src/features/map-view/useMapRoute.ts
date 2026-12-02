@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
-import { useRoute, type RouteData } from "@/map/shared/useRoute";
 import type { FocusCommand, LatLon } from "@/map/core/types";
+import { useRoute, type RouteData } from "./useRoute";
 
 /**
  * Ruta a peu/cotxe fins al punt seleccionat i encuadre automàtic.

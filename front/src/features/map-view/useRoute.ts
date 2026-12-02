@@ -1,8 +1,17 @@
+// Ruta per carretera entre la posició pròpia i el destí seleccionat. Viu a
+// `features/map-view` i no a `map/`: demana dades a l'API i la capa de mapa no
+// pot dependre de `shared/` (fronteres de `eslint.config.mjs`). Passa pel client
+// compartit, així que comparteix `ApiError` (amb `status` i `requestId`) i el
+// mateix tractament de l'`AbortSignal`.
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
-import { logError } from "@/utils/log";
-import type { GeoBounds, LatLon } from "@/map/core/types";
+
 import { boundsFromCoordinates, distanceMeters } from "@/map/core/geometry";
+import type { GeoBounds, LatLon } from "@/map/core/types";
+import { apiErrorMessage } from "@/shared/api/client";
+import { logError } from "@/utils/log";
+
+import { getRoute } from "./api";
 
 export type RouteData = {
   coordinates: [number, number][];
@@ -10,15 +19,6 @@ export type RouteData = {
   destKey: string;
   distanceKm: number;
   durationMin: number;
-};
-
-type GraphHopperResponse = {
-  paths?: Array<{
-    points: { coordinates: [number, number][] };
-    distance: number;
-    time: number;
-  }>;
-  error?: string;
 };
 
 const REFETCH_METERS = 20;
@@ -53,14 +53,17 @@ export function useRoute({
     const destination = `${toLat},${toLon}`;
     const nextFrom = { lat: fromLat, lon: fromLon };
 
-    if (lastDestination.current !== destination) {
+    // S'ha de desar abans de decidir si es demana: comparar-ho després faria que
+    // canviar de destí sense moure's no tornés a demanar mai la ruta.
+    const destinationChanged = lastDestination.current !== destination;
+    if (destinationChanged) {
       lastDestination.current = destination;
       setRoute(null);
     }
 
     const shouldFetch =
       !lastFetchPosition.current ||
-      lastDestination.current !== destination ||
+      destinationChanged ||
       distanceMeters(lastFetchPosition.current, nextFrom) > REFETCH_METERS;
 
     if (!shouldFetch) {
@@ -68,15 +71,9 @@ export function useRoute({
     }
 
     let cancelled = false;
-    const url = `/api/route?from=${fromLat},${fromLon}&to=${toLat},${toLon}`;
+    const controller = new AbortController();
 
-    fetch(url)
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Error al servidor de rutes");
-        }
-        return response.json() as Promise<GraphHopperResponse>;
-      })
+    getRoute({ from: nextFrom, to: { lat: toLat, lon: toLon }, signal: controller.signal })
       .then((data) => {
         if (cancelled) {
           return;
@@ -108,11 +105,12 @@ export function useRoute({
           return;
         }
         logError("Error carregant ruta", error);
-        toast.error("No s’ha pogut calcular la ruta.");
+        toast.error(apiErrorMessage(error, "No s’ha pogut calcular la ruta."));
       });
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [enabled, fromLat, fromLon, toLat, toLon]);
 
