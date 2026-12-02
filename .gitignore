@@ -39,6 +39,7 @@ opencode.json
 !/scripts/backup/
 !/scripts/deploy/
 !/scripts/docs-check.mjs
+!/scripts/wait-for-back.mjs
 
 # Skills d'agents: instal·lació local (npx skills), no es versionen
 .agents/skills/

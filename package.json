@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run build -w packages/contracts && concurrently \"npm run dev -w back\" \"sleep 3 && npm run dev -w front\"",
+    "dev": "npm run build -w packages/contracts && concurrently --kill-others-on-fail \"npm run dev -w back\" \"node scripts/wait-for-back.mjs && npm run dev -w front\"",
     "build": "npm run build -w packages/contracts && npm run build -w front && npm run build -w back",
     "build:contracts": "npm run build -w packages/contracts",
     "start": "npm run start -w back",

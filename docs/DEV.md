@@ -97,6 +97,8 @@ npm run mqtt:up   # docker compose up -d mosquitto (només broker)
 npm run dev       # concurrently: back (tsx watch) + front (Vite)
 ```
 
+**Espera d'arrencada.** El front no arrenca fins que el backend contesta `GET /readyz` (BD oberta i migracions aplicades): `scripts/wait-for-back.mjs` el consulta cada 250 ms i, si no respon en 60 s, atura el `npm run dev` amb un missatge clar en lloc d'endevinar un temps fix amb `sleep`. Si el backend escolta en un altre port, passa'l amb `BACKEND_URL=http://127.0.0.1:<port>/readyz`; el límit es canvia amb `WAIT_FOR_BACK_TIMEOUT_MS`.
+
 ### 4.2 Tot amb Docker
 
 ```bash
@@ -126,7 +128,7 @@ Font canònica: `package.json:5` i `back/package.json`. Agrupats per tema.
 
 | Script                              | Descripció                                                                                                                                                                                                                                                |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                       | Frontend + backend simultanis (Vite + tsx)                                                                                                                                                                                                                |
+| `npm run dev`                       | Frontend + backend simultanis (Vite + tsx); el front espera que `/readyz` respongui (§4.1)                                                                                                                                                                |
 | `npm run build`                     | Build front + back                                                                                                                                                                                                                                        |
 | `npm run start`                     | Arrenca backend compilat (`back/dist`)                                                                                                                                                                                                                    |
 | `npm run lint` / `lint:fix`         | ESLint a `front` + `back` (vegeu §11)                                                                                                                                                                                                                     |
