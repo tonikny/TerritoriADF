@@ -1,6 +1,7 @@
 import type { Position } from "@territoriadf/contracts/tracking";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { ConnectedUsersList } from "./ConnectedUsersList";
 import { SeguimentSetupSteps } from "./SeguimentSetupSteps";
 import { TrackingConfigSection } from "./TrackingConfigSection";
@@ -74,9 +75,41 @@ export function SeguimentTab({
       </div>
 
       {/* Primera cosa que es vol veure: qui comparteix posició ara mateix. */}
-      <div className="mb-4">
+      <CollapsibleSection
+        // La clau canvia en passar de cap usuari a algú (o al revés): l'acordió
+        // neix tancat sense ningú i obert quan n'arriba el primer.
+        key={connected.length === 0 ? "empty" : "filled"}
+        title="Usuaris connectats"
+        count={connected.length}
+        defaultOpen={connected.length > 0}
+      >
         <ConnectedUsersList users={connected} onCenter={centerOnUser} />
-      </div>
+      </CollapsibleSection>
+
+      {/* Just a sota, qui comparteix el seguiment amb les altres ADFs. */}
+      {shares.canManageAll ? (
+        <TrackingShareList
+          adfs={shares.adfs}
+          isShared={shares.isShared}
+          savingId={shares.savingId}
+          loading={shares.isLoading}
+          onToggle={(adfId, checked) => {
+            void shares.toggle(adfId, checked);
+          }}
+        />
+      ) : (
+        share.canToggle &&
+        share.activeAdf && (
+          <TrackingShareToggle
+            adf={share.activeAdf}
+            shared={share.shared}
+            saving={share.saving}
+            onToggle={(checked) => {
+              void share.toggle(checked);
+            }}
+          />
+        )
+      )}
 
       {!own.enabled ? (
         <SeguimentSetupSteps
@@ -109,33 +142,6 @@ export function SeguimentTab({
             }}
           />
         </div>
-      )}
-
-      {/* L'admin gestiona totes les ADFs des d'un sol acordió; la resta, només la seva. */}
-      {shares.canManageAll ? (
-        <div className="mt-4">
-          <TrackingShareList
-            adfs={shares.adfs}
-            isShared={shares.isShared}
-            savingId={shares.savingId}
-            loading={shares.isLoading}
-            onToggle={(adfId, checked) => {
-              void shares.toggle(adfId, checked);
-            }}
-          />
-        </div>
-      ) : (
-        share.canToggle &&
-        share.activeAdf && (
-          <TrackingShareToggle
-            adf={share.activeAdf}
-            shared={share.shared}
-            saving={share.saving}
-            onToggle={(checked) => {
-              void share.toggle(checked);
-            }}
-          />
-        )
       )}
     </div>
   );

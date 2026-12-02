@@ -2,7 +2,7 @@ import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { secondaryButtonClass } from "@/styles/uiStyles";
 
-/** Reconfigurar l'app: tornar a activar, carregar la configuració o baixar el .otrc. */
+/** Reconfigurar l'app: carregar la configuració, baixar el .otrc o tornar a activar. */
 export function TrackingConfigSection({
   loading,
   onEnable,
@@ -19,22 +19,6 @@ export function TrackingConfigSection({
       {/* Cada tipus d'acció en el seu bloc, separat per una línia. */}
       <div className="divide-y divide-soft">
         <div className="space-y-2 py-3 first:pt-0">
-          <p className="m-0 text-sm text-muted">
-            Si la configuració no es pot desxifrar (per exemple si ha canviat la clau de xifrat del
-            servidor), torna a activar per generar credencials noves:
-          </p>
-          <button
-            onClick={onEnable}
-            disabled={loading}
-            className={`${secondaryButtonClass} w-full`}
-            title="Genera credencials noves i torna a desar la contrasenya xifrada"
-          >
-            <ActionGlyph name="refresh" />
-            {loading ? "Activant..." : "Tornar a activar"}
-          </button>
-        </div>
-
-        <div className="space-y-2 py-3">
           <p className="m-0 text-sm text-muted">
             Si has canviat de mòbil o les credencials no funcionen, carrega la configuració
             directament a OwnTracks:
@@ -56,7 +40,7 @@ export function TrackingConfigSection({
           </p>
         </div>
 
-        <div className="space-y-2 py-3 last:pb-0">
+        <div className="space-y-2 py-3">
           <p className="m-0 text-sm text-muted">
             Alternativa: baixa el fitxer <strong>.otrc</strong> amb les teves credencials (són
             personals, no les comparteixis):
@@ -69,6 +53,22 @@ export function TrackingConfigSection({
           >
             <ActionGlyph name="download" />
             Baixar credencials
+          </button>
+        </div>
+
+        <div className="space-y-2 py-3 last:pb-0">
+          <p className="m-0 text-sm text-muted">
+            Si la configuració no es pot desxifrar (per exemple si ha canviat la clau de xifrat del
+            servidor), torna a activar per generar credencials noves:
+          </p>
+          <button
+            onClick={onEnable}
+            disabled={loading}
+            className={`${secondaryButtonClass} w-full`}
+            title="Genera credencials noves i torna a desar la contrasenya xifrada"
+          >
+            <ActionGlyph name="refresh" />
+            {loading ? "Activant..." : "Tornar a activar"}
           </button>
         </div>
       </div>
