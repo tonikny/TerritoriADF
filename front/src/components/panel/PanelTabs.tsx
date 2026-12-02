@@ -41,7 +41,6 @@ export function buildTabs({
   return [
     {
       id: "mapa",
-      icon: "🗺️",
       label: "ADF",
       // El panell d'OSM té frontera pròpia: la resta de la pestanya (selecció
       // d'ADF, resum, mapa offline) es pinta sense esperar el seu chunk.
@@ -57,7 +56,6 @@ export function buildTabs({
     },
     {
       id: "seguiment",
-      icon: "👣",
       label: "Seguiment",
       content: (
         <TabBoundary>
@@ -67,7 +65,6 @@ export function buildTabs({
     },
     {
       id: "informes",
-      icon: "📃",
       label: "Informes",
       content: (
         <TabBoundary>
@@ -82,7 +79,6 @@ export function buildTabs({
     },
     {
       id: "usuaris",
-      icon: "👤",
       label: "Usuaris",
       content: (
         <TabBoundary>
@@ -92,7 +88,6 @@ export function buildTabs({
     },
     {
       id: "config",
-      icon: "⚙️",
       label: "Ajustos",
       content: (
         <TabBoundary>
@@ -104,6 +99,6 @@ export function buildTabs({
         </TabBoundary>
       ),
     },
-    { id: "ajuda", icon: "📖", label: "Ajuda", content: <AjudaTab /> },
+    { id: "ajuda", label: "Ajuda", content: <AjudaTab /> },
   ];
 }

@@ -6,7 +6,7 @@ import { TabGlyph, type GlyphName } from "@/shared/ui/Glyphs";
  * Icones de la barra: SVG monocromes amb `currentColor`, perquè el color el
  * doni l'estat (groc sobre el verd de la pestanya activa) i no un emoji.
  */
-const TAB_GLYPHS: Record<string, GlyphName> = {
+const TAB_GLYPHS: Record<PanelTab["id"], GlyphName> = {
   mapa: "map",
   seguiment: "tracking",
   informes: "report",
@@ -58,7 +58,7 @@ export function TabBar({
             className={`relative flex ${showAdfHint && index === 0 ? "adf-hint-icon" : ""}`}
             data-adf-hint-anchor={index === 0 ? "" : undefined}
           >
-            <TabGlyph name={TAB_GLYPHS[t.id] ?? "map"} />
+            <TabGlyph name={TAB_GLYPHS[t.id]} />
           </span>
           {/* 13 px: l'única excepció a «res per sota de 14» — amb `text-xs` no
               hi caben les sis etiquetes a 393 px. */}
