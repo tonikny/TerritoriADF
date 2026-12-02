@@ -1,0 +1,21 @@
+# Vigilància de dependències: un PR setmanal per ecosistema, mai un desplegament.
+# Els PR de Dependabot passen pel mateix CI que la resta (typecheck, lint, tests i build).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore

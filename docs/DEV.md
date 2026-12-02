@@ -41,6 +41,8 @@ npm run db:setup       # db:reset + db:seed + db:import-osm + update:boundaries
 npm run mqtt:sync-dynsec
 ```
 
+**Nota `npm ci` i `packages/contracts`:** el paquet compartit té `postinstall: npm run build`, així que qualsevol `npm ci`/`npm install` de l'arrel el compila abans de res. És deliberat: els tests i el `tsc` de `front/` i `back/` resolen `@territoriadf/contracts` des de `dist/`, i així `npm ci && npm test -w front` funciona sense passos previs. Els scripts de l'arrel (`dev`, `build`, `typecheck`) el tornen a compilar explícitament, de manera que un `dist/` veloç no amaga errors: si el paquet no compila, el seu `build` falla. Les imatges Docker i `scripts/deploy/update.sh` no en depenen (`npm ci --ignore-scripts`).
+
 **Nota `mqtt:sync-dynsec`:** genera `mosquitto/data/dynamic-security.json` llegint les contrasenyes MQTT de `back/.env` (`MQTT_ADMIN_PASSWORD`, `MQTT_BACKEND_PASSWORD` i opcionals `MQTT_ADMIN_USERNAME`/`MQTT_BACKEND_USERNAME`, per defecte `admin`/`backend`). Cal executar-ho **abans** de `npm run mqtt:up`. El plugin Dynamic Security llegeix aquest JSON en arrencar; sense ell Mosquitto no autoritza `backend`. Detall producció i format exacte del JSON: `local-doc/ops/mqtt.md#4`.
 
 ---

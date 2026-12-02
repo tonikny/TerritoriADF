@@ -46,7 +46,6 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.6",
-    "@types/uuid": "^10.0.0",
     "@vitest/coverage-v8": "^5.1.1",
     "drizzle-kit": "^0.31.10",
     "tsx": "^4.0.0",
