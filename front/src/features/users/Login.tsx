@@ -1,5 +1,6 @@
 import type { SessionResponse } from "@territoriadf/contracts/users";
-import React, { useState } from "react";
+import type React from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { useAuth } from "@/contexts/AuthContext";

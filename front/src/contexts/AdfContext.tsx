@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
+import type React from "react";
+import { createContext, useContext, useState, useEffect, useMemo, useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "./AuthContext";

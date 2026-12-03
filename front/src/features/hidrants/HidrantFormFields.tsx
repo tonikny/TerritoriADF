@@ -1,4 +1,4 @@
-import React from "react";
+import type React from "react";
 import { inputClass, selectClass } from "@/styles/uiStyles";
 import type { HidrantUiFields } from "@territoriadf/contracts/hidrants";
 
