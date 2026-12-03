@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import sqlite from "../db/index.js";
+import { sqlite } from "../db/index.js";
 import { foreignKeyViolations } from "../db/pragmas.js";
 import { logger } from "../utils/logger.js";
 

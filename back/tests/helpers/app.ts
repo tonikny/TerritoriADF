@@ -1,13 +1,18 @@
 import type { FastifyInstance } from "fastify";
 
-import { buildApp } from "../../src/app.js";
+import { buildApp, type AppDependencies } from "../../src/app.js";
 import { TEST_PASSWORD } from "./db.js";
 
 type InjectResponse = Awaited<ReturnType<FastifyInstance["inject"]>>;
 
-/** Aplicació real, sense `listen()`: tot passa per `app.inject()`. */
-export async function createTestApp(): Promise<FastifyInstance> {
-  return buildApp();
+/**
+ * Aplicació real, sense `listen()`: tot passa per `app.inject()`.
+ *
+ * `deps` permet construir-la contra una BD concreta (`{ database }`); sense
+ * res, fa servir la BD del fitxer de test (`tests/setupDb.ts`).
+ */
+export async function createTestApp(deps: AppDependencies = {}): Promise<FastifyInstance> {
+  return buildApp(deps);
 }
 
 /** Capçalera `cookie` a partir de la resposta de login (o de l'enllaç d'accés). */

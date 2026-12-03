@@ -1,7 +1,3 @@
-// Ha de ser el primer import: fixa un TEST_DB_PATH únic per execució abans que
-// `env.ts` el llegeixi.
-import "./tests/dbPath.js";
-
 import { defineConfig } from "vitest/config";
 
 import { testEnv } from "./tests/env.js";
@@ -10,23 +6,23 @@ import { testEnv } from "./tests/env.js";
  * Configuració de la suite del backend.
  *
  * - `app.inject()` sobre `buildApp()`: no s'obre cap port.
- * - BD SQLite temporal única per execució (vegeu `tests/dbPath.ts` i
- *   `tests/globalSetup.ts`): mai la BD de desenvolupament, i mai compartida amb
- *   una altra execució concurrent.
- * - Un sol worker i fitxers en sèrie: tots els fitxers d'una execució
- *   comparteixen la seva BD i cada test la reinicia al `beforeEach` (vegeu
- *   `tests/helpers/db.ts`).
+ * - BD SQLite temporal **per fitxer** (`tests/setupDb.ts`): cada fitxer de test
+ *   crea la seva, hi aplica `drizzle/` i l'esborra en acabar. Mai la BD de
+ *   desenvolupament, i mai compartida amb cap altre fitxer ni execució.
+ * - Per això els fitxers poden córrer en paral·lel (`fileParallelism`), amb un
+ *   procés aïllat per fitxer (`pool: "forks"`). Dins d'un fitxer, els tests són
+ *   en sèrie i cada un reinicia el món al `beforeEach`
+ *   (vegeu `tests/helpers/db.ts`).
  */
 export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    globalSetup: ["./tests/globalSetup.ts"],
+    setupFiles: ["./tests/setupDb.ts"],
     env: testEnv,
-    fileParallelism: false,
+    fileParallelism: true,
     sequence: { concurrent: false },
     pool: "forks",
-    maxWorkers: 1,
     testTimeout: 15_000,
     hookTimeout: 30_000,
     coverage: {

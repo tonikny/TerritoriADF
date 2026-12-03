@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyBaseLogger, type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 
+import type { DatabaseHandle } from "./db/database.js";
+import { setDatabase } from "./db/index.js";
 import { registerAuth } from "./plugins/auth.js";
 import { registerErrorHandler, registerNotFound } from "./plugins/errors.js";
 import { registerOpenApi } from "./plugins/openapi.js";
@@ -25,14 +27,31 @@ function requestIdFromHeader(header: string | string[] | undefined): string | nu
 }
 
 /**
+ * Dependències que `buildApp()` accepta. Totes són opcionals: sense elles
+ * l'aplicació fa servir la BD i la configuració del procés, com sempre.
+ */
+export interface AppDependencies {
+  /** BD on treballarà aquesta aplicació (tests, eines i futurs E2E). */
+  database?: DatabaseHandle;
+}
+
+/**
  * Fàbrica de l'aplicació: munta plugins, guards i rutes i retorna la instància
  * de Fastify **sense escoltar cap port**. Qui arrenca el servei és `server.ts`
  * (o un test, que pot fer `app.inject()` directament).
  *
+ * `deps.database` decideix contra quina BD treballa l'aplicació. És una
+ * dependència de procés, no de petició: `better-sqlite3` és síncrona i cada
+ * procés obre un sol fitxer.
+ *
  * Orde: primer els compiladors d'esquema i l'autenticació (les rutes en
  * depenen), després l'error handler, l'OpenAPI i les rutes.
  */
-export async function buildApp(): Promise<FastifyInstance> {
+export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInstance> {
+  if (deps.database) {
+    setDatabase(deps.database);
+  }
+
   const app = Fastify({
     // `FastifyBaseLogger` explícit: la instància queda tipada amb el logger de
     // Fastify (no amb el `Logger` concret de pino) i es pot passar a qualsevol

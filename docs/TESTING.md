@@ -20,9 +20,9 @@ Requisits:
 - **Node 26.13.0** (`.nvmrc`; `engines` i `engine-strict` fan fallar `npm install`
   amb una altra versió). Amb nvm: `nvm use`.
 - **No cal `back/.env`** ni la BD de desenvolupament. La suite fixa les seves
-  pròpies variables (`tests/env.ts`) i fa servir una BD SQLite temporal **única
-  per execució** a `os.tmpdir()`. `config.ts` no llegeix `.env` quan
-  `NODE_ENV=test`.
+  pròpies variables (`tests/env.ts`) i cada fitxer de test fa servir una BD
+  SQLite temporal **pròpia** a `os.tmpdir()`, que es crea, es migra i s'esborra
+  amb el fitxer. `config.ts` no llegeix `.env` quan `NODE_ENV=test`.
 
 La suite és a `back/tests/` i **no** s'inclou al build (`tsconfig.json` només
 compila `src/`). El `typecheck` sí que la revisa gràcies a
@@ -30,26 +30,29 @@ compila `src/`). El `typecheck` sí que la revisa gràcies a
 
 ## Com està muntada
 
-| Peça       | Fitxer                      | Funció                                                                                                         |
-| ---------- | --------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Entorn     | `tests/env.ts`              | Variables dummy i camí de la BD temporal fixat per `tests/dbPath.ts`.                                          |
-| Migracions | `tests/globalSetup.ts`      | Crea la BD de l'execució i aplica `drizzle/`; amb un `TEST_DB_PATH` compartit, pren un pany.                   |
-| Seguretat  | `tests/helpers/db.ts`       | La suite falla si `DB_PATH` no apunta a una BD `territoriadf-vitest-*`.                                        |
-| Dades      | `tests/helpers/db.ts`       | Dues ADFs (278/279), admin, coordinador i voluntari; `resetWorld()` deixa el món de partida en una transacció. |
-| Sessió     | `tests/helpers/app.ts`      | `buildApp()`, `app.inject()`, login i cookie.                                                                  |
-| Config     | `vitest.config.ts`          | Un sol worker i fitxers en sèrie; cada execució té la seva BD temporal.                                        |
-| Fixtures   | `tests/fixtures/*.json`     | Respostes d'Overpass amb la forma real (nodes, versions i tags).                                               |
-| Telegram   | `tests/helpers/telegram.ts` | Stub de `fetch`, `createTelegramBot()` i `bodyOf()`: cap test surt a la xarxa.                                 |
-| MQTT       | `tests/helpers/mqtt.ts`     | Client fals (`createFakeMqttClient()`, `asMqttClient()`) per a DynSec i el servei.                             |
-| Rutes      | `tests/helpers/routes.ts`   | `registeredRoutes()` i `registeredUrls()`: les rutes de `registerRoutes()` sense muntar l'aplicació.           |
+| Peça          | Fitxer                      | Funció                                                                                                                          |
+| ------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Entorn        | `tests/env.ts`              | Variables dummy (sense `DB_PATH`: el fixa cada fitxer de test).                                                                 |
+| BD per fitxer | `tests/setupDb.ts`          | Crea una BD temporal, hi aplica `drizzle/` i fixa `DB_PATH` abans que el fitxer importi res de `src/`; l'esborra al `afterAll`. |
+| Seguretat     | `tests/helpers/db.ts`       | La suite falla si `DB_PATH` no apunta a una BD `territoriadf-vitest-*`.                                                         |
+| Dades         | `tests/helpers/db.ts`       | Dues ADFs (278/279), admin, coordinador i voluntari; `resetWorld()` deixa el món de partida en una transacció.                  |
+| Connexió      | `src/db/database.ts`        | `createDatabase(path)` → `{ sqlite, db, inTransaction, close }`.                                                                |
+| Migracions    | `src/db/migrate.ts`         | `runMigrations(handle)`: l'únic lloc del procediment (l'script i els tests).                                                    |
+| Sessió        | `tests/helpers/app.ts`      | `buildApp(deps)`, `app.inject()`, login i cookie.                                                                               |
+| Config        | `vitest.config.ts`          | Un procés per fitxer i fitxers en paral·lel; cada fitxer té la seva BD.                                                         |
+| Fixtures      | `tests/fixtures/*.json`     | Respostes d'Overpass amb la forma real (nodes, versions i tags).                                                                |
+| Telegram      | `tests/helpers/telegram.ts` | Stub de `fetch`, `createTelegramBot()` i `bodyOf()`: cap test surt a la xarxa.                                                  |
+| MQTT          | `tests/helpers/mqtt.ts`     | Client fals (`createFakeMqttClient()`, `asMqttClient()`) per a DynSec i el servei.                                              |
+| Rutes         | `tests/helpers/routes.ts`   | `registeredRoutes()` i `registeredUrls()`: les rutes de `registerRoutes()` sense muntar l'aplicació.                            |
 
 Cada fitxer deixa les dades de partida al `beforeEach` amb `resetWorld()` (reset i
 seed en una sola transacció). Els IDs d'usuari són estables, així que les cookies
 obtingudes al `beforeAll` continuen sent vàlides després de cada reset (el JWT
 només porta `id` i `token_version`).
 
-No s'obre cap port: tot passa per `app.inject()`, i `buildApp()` ja existia
-(F-03) i munta plugins, guards i rutes sense `listen()`.
+No s'obre cap port: tot passa per `app.inject()`, i `buildApp()` (F-03) munta
+plugins, guards i rutes sense `listen()` i accepta la BD (`{ database }`), així
+que un test pot construir l'aplicació contra una BD temporal.
 
 ## Cobertura actual
 
@@ -84,6 +87,9 @@ xarxa és el stream SSE, que necessita un socket real.
 | `adfs.test.ts`                | CRUD d'ADFs, 403 de coordinador, 409 amb dades associades, `/api/config`, `/healthz`, `/readyz`, 404/405.                                                                                                                                                                                                                                                                                                                     |
 | `openapi.test.ts`             | El document de `/api/openapi.json`: `cookieAuth` global, `security: []` a les rutes públiques, coincidència de cada ruta registrada amb el seu guard de sessió (`requireAuth`) i `openApiDocsEnabled()` amb `NODE_ENV` i `OPENAPI_ENABLED`.                                                                                                                                                                                   |
 | `apiDocs.test.ts`             | Cada ruta que registra `registerRoutes()` surt a `docs/DEV.md` o `docs/OSM_SYNC.md`: la taula de l'API és manual i un endpoint nou sense documentar fa fallar el test. Comprova el camí, no el mètode.                                                                                                                                                                                                                        |
+| `database.test.ts`            | `createDatabase()` aplica els pragmas de cada connexió, dues instàncies són BD independents, `runMigrations()` deixa l'esquema i es pot repetir, i `inTransaction()` desfà si la funció llança.                                                                                                                                                                                                                               |
+| `repositories.test.ts`        | Els repositoris llegeixen i escriuen a la BD injectada amb `setDatabase()`, no a la del fitxer de test.                                                                                                                                                                                                                                                                                                                       |
+| `appDeps.test.ts`             | `buildApp({ database })`: login i `/api/auth/me` contra una BD temporal, amb la BD del fitxer intacta.                                                                                                                                                                                                                                                                                                                        |
 | `osmPush.test.ts`             | `PENDING_CREATE → SYNCED`, esborrat a OSM, 409 → `CONFLICT`, actualització correcta, tags invàlids → `ERROR`, warnings → `REVIEW`, sense token, changeset buit. L'API d'OSM és un mock.                                                                                                                                                                                                                                       |
 | `osmValidator.test.ts`        | Validador de tags i `osmDiff` (funcions pures).                                                                                                                                                                                                                                                                                                                                                                               |
 | `authorize.test.ts`           | Guard d'abast ADF sol: ADF pròpia, ADF aliena (403), valor no numèric (400), ADF absent amb i sense `required: true`, admin global i petició sense sessió.                                                                                                                                                                                                                                                                    |
@@ -152,28 +158,31 @@ resposta. Queden dos punts, que són decisions de producte/API:
 Aquests són els punts que han obligat a fer volta o que limiten la suite. Cap és
 un bloqueig absolut, però tots encareixen escriure i mantenir tests.
 
-### 1. La BD és un singleton creat a l'import
+### 1. La BD era un singleton creat a l'import — resolt (ADR 0016)
 
-`src/db/index.ts` obre SQLite i calcula el camí en carregar-se el mòdul. Tots els
-repositoris importen aquell `db` directament (les rutes i els serveis hi arriben
-a través dels repositoris). Conseqüències:
+Abans, `src/db/index.ts` obria SQLite i calculava el camí en carregar-se el
+mòdul: tots els fitxers de test compartien una BD i calia `fileParallelism: false`
+amb `maxWorkers: 1`.
 
-- No es pot injectar una BD per test ni fer rollback per test.
-- Tots els fitxers comparteixen una BD i cal **un sol worker** (`fileParallelism: false`).
-- Els tests depenen d'un `DB_PATH` global, no d'una funció.
-- Dues execucions simultànies al mateix checkout es trepitjaven: una migrava o
-  esborrava la BD mentre l'altra hi treballava.
+**Què hi ha ara:**
 
-**Mitigació feta:** cada execució fixa la seva pròpia BD temporal
-(`territoriadf-vitest-run-<uuid>.db`, vegeu `tests/dbPath.ts`), així que la CLI,
-el watcher de l'editor i qualsevol altra execució no comparteixen fitxer. Si es
-força un `TEST_DB_PATH` compartit, `globalSetup` pren un pany exclusiu
-(`<BD>.lock` amb el PID) i la segona execució falla amb un missatge clar en lloc
-de corrompre la BD; un pany orfe d'un procés que ja no existeix es reclama sol.
-A més, `resetWorld()` fa reset i seed en una sola transacció. El renombratge de
-la BD antiga només s'executa amb la BD per defecte. **Millora real:**
-`createDatabase(path)` que retorni `{ db, sqlite }`, i repositoris construïts amb
-aquella instància (`createHidrantsRepository(db)`), no amb un import global.
+- `createDatabase(path)` (`src/db/database.ts`) obre una BD i retorna
+  `{ path, sqlite, db, inTransaction, close }`. No té efectes en importar-se.
+- La connexió del procés viu a `src/db/index.ts` (`getDatabase()`,
+  `setDatabase()`), i `db`/`sqlite` són _bindings_ vius: els repositoris la
+  llegeixen sense cap canvi.
+- `buildApp({ database })` construeix l'aplicació contra la BD que rep.
+- `tests/setupDb.ts` dona a **cada fitxer** una BD temporal migrada, i
+  `afterAll` la tanca i l'esborra. Vitest ja dona un procés per fitxer, així que
+  `fileParallelism: true` no comparteix res i la suite baixa de ~25 s a ~9 s.
+- Ja no cal el pany de fitxer del setup global anterior (retirat): el nom de
+  cada BD porta el PID i un UUID.
+
+**Límit conegut:** la injecció és de procés, no de petició. `better-sqlite3` és
+síncrona i l'aplicació obre un sol fitxer, així que un test que injecta una BD
+ha de restaurar la del fitxer (`setDatabase(original)`) abans d'acabar. Dues
+aplicacions amb BD diferents alhora dins del mateix procés no són un cas
+suportat.
 
 ### 2. `config.ts` llegeix `.env` i fa `process.exit(1)` en importar-se
 
@@ -276,32 +285,34 @@ Totes les taules passen per `src/db/repositories/` (`adfs`, `hidrants`,
 i plugins no importen `db` ni l'esquema. Els scripts de `src/scripts/` en són
 l'excepció deliberada: són eines d'operació que treballen sobre la BD crua.
 
-**Millora pendent:** injectar la connexió (`createDatabase(path)` i repositoris
-construïts amb aquella instància) per poder provar cada repositori amb una BD
-temporal; avui tots importen el singleton.
+**Fet (ADR 0016):** la connexió s'obre amb `createDatabase(path)` i la del
+procés viu a `src/db/index.ts`; els repositoris la llegeixen d'allà, així que
+`setDatabase(handle)` els apunta a una BD temporal. Ho prova
+`tests/repositories.test.ts`, i `tests/appDeps.test.ts` fa el mateix amb
+`buildApp({ database })`.
 
-### 10. `buildApp()` no accepta dependències
+### 10. `buildApp()` no accepta dependències — parcialment resolt (ADR 0016)
 
-`buildApp()` llegeix `config` i `logger` globals i registra les rutes reals. No es
-pot canviar el logger (la suite el posa a `silent` per env), ni injectar un
-servei fals, ni desactivar OpenAPI.
+**Fet:** `buildApp({ database })` rep la BD i la fa servir per a tota
+l'aplicació, que és el que necessiten els tests per fitxer i el futur `seed`
+dels E2E.
 
-**Millora:** `buildApp({ config, logger, deps })` amb valors per defecte; els
-tests passen dobles i l'aplicació de producció no canvia.
+**Pendent:** `config` i `logger` segueixen sent globals (la suite posa el
+degràvia a `silent` per env), i no es poden injectar serveis falsos ni
+desactivar OpenAPI. `buildApp({ config, logger, deps })` amb valors per defecte
+continua sent la millora; l'aplicació de producció no ha de canviar.
 
-### 11. Les migracions no són una funció reutilitzable
+### 11. Les migracions no eren una funció reutilitzable — resolt
 
-`scripts/migrate.ts` importa el singleton, tanca la connexió i fa
-`process.exitCode = 1`; el `globalSetup` ha de duplicar la lògica (obrir SQLite,
-desactivar FK, cridar el migrador). Si canvia el procediment, hi ha dos llocs.
-
-**Millora:** exportar `runMigrations(sqlite, folder)` des del mòdul de migracions
-de `back/src/db/` i fer-lo servir tant al script com al setup dels tests.
+**Fet:** `runMigrations(handle, folder?)` viu a `back/src/db/migrate.ts` i és
+l'únic lloc del procediment (FK off, migrador, FK on, `foreign_key_check`). El
+fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
 
 ## Com millorar-ho, per ordre
 
-1. **`createDatabase(path)` + `buildApp({ deps })`** (1–2 dies). És el canvi que
-   desbloqueja tests per fitxer, rollback i paral·lelisme.
+1. **Fet (ADR 0016): `createDatabase(path)` + `buildApp({ database })`**, amb una
+   BD per fitxer i fitxers en paral·lel. En queda injectar també els ports de
+   servei, no només la BD.
 2. **Ports per a OSM, Telegram, MQTT i rellotge** (2–3 dies). Elimina els
    `vi.mock` de mòduls i fa els tests llegibles.
 3. **Extreure el push d'OSM a un job** (F-09, 3–5 dies). La màquina d'estats es

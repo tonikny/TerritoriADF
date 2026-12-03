@@ -1,17 +1,18 @@
-import sqlite from "./db/index.js";
+import { getDatabase } from "./db/index.js";
 import { buildApp } from "./app.js";
 import { config } from "./utils/config.js";
 import { logger } from "./utils/logger.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
 
 /**
- * Punt d'entrada del procés: construeix l'app (`buildApp()`), escolta el port,
- * arrenca MQTT i instal·la l'aturada ordenada. Tota la resta (plugins, rutes,
- * autorització) viu a `app.ts` i als mòduls de `routes/`, de manera que un test
- * pot importar `buildApp()` sense obrir cap port.
+ * Punt d'entrada del procés: construeix l'app (`buildApp()`) amb la BD del
+ * procés, escolta el port, arrenca MQTT i instal·la l'aturada ordenada. Tota la
+ * resta (plugins, rutes, autorització) viu a `app.ts` i als mòduls de `routes/`,
+ * de manera que un test pot importar `buildApp()` sense obrir cap port.
  */
 const start = async (): Promise<void> => {
-  const app = await buildApp();
+  const database = getDatabase();
+  const app = await buildApp({ database });
 
   try {
     await app.listen({
@@ -46,7 +47,7 @@ const start = async (): Promise<void> => {
     }
     stopMqttService();
     try {
-      sqlite.close();
+      database.close();
     } catch {
       /* noop */
     }

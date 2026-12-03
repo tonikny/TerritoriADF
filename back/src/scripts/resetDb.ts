@@ -2,7 +2,7 @@ import { createInterface } from 'readline/promises';
 import { stdin, stdout } from 'process';
 import fs from 'fs';
 import path from 'path';
-import sqlite, { db } from '../db/index.js';
+import { db, sqlite } from '../db/index.js';
 import { logger } from '../utils/logger.js';
 import {
   hidrants,

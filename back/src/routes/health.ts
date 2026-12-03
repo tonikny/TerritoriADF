@@ -3,7 +3,7 @@ import path from "path";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 
-import sqlite from "../db/index.js";
+import { sqlite } from "../db/index.js";
 import { mqttService } from "../services/mqtt.js";
 import { logger } from "../utils/logger.js";
 

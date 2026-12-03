@@ -56,7 +56,7 @@ territoriadf/
 │   │   ├── plugins/                # auth (sessió), authorize (guards), errors, openapi
 │   │   ├── routes/                 # endpoints; cada mòdul registra les seves rutes amb Zod + preHandler
 │   │   ├── services/               # OSM, Telegram, MQTT, hidrants...
-│   │   ├── db/                     # esquema Drizzle, repositoris i connexió
+│   │   ├── db/                     # esquema Drizzle, createDatabase(), repositoris i migracions
 │   │   ├── scripts/                # seed, importació, migracions, utilitats
 │   │   ├── utils/
 │   │   └── permissions.ts          # re-exporta la matriu de permisos del paquet de contractes
@@ -69,6 +69,8 @@ territoriadf/
 ```
 
 L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés i Telegram); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
+
+La connexió s'obre amb `createDatabase(path)` (`back/src/db/database.ts`), que retorna `{ sqlite, db, inTransaction, close }`; la del procés viu a `back/src/db/index.ts` i `buildApp({ database })` la decideix per a l'aplicació que construeix (ADR 0016). `runMigrations(handle)` (`back/src/db/migrate.ts`) és l'únic lloc del procediment de migració: el fan servir `npm run db:migrate -w back` i el setup de la suite.
 
 Els tests del front viuen al costat del codi que proven (`*.test.ts` / `*.test.tsx`), no en una carpeta `tests/` separada.
 
@@ -120,7 +122,7 @@ D'aquí surten dues regles:
 - **Una notificació s'envia després d'escriure a la BD, mai dins d'una transacció.** Els repositoris tanquen la seva transacció abans de tornar, i és llavors quan el servei crida `deps.notifier` (sense esperar-lo). Així no s'avisa d'un canvi que potser no s'ha desat.
 - **Els serveis no reben `req`/`res` ni retornen codis d'estat**: les rutes tradueixen la petició, decideixen l'estat HTTP i passen només dades de domini (p. ex. `clientBaseUrl`).
 
-Una ruta no injecta res: fa servir el `defaultDeps`. Els tests, en canvi, passen un `Notifier` i un `Clock` falsos (`back/tests/incidenciesNotifications.test.ts`). El contenidor de dependències de `buildApp()` és el pas següent (vegeu [`TESTING.md`](TESTING.md)).
+Una ruta no injecta res: fa servir el `defaultDeps`. Els tests, en canvi, passen un `Notifier` i un `Clock` falsos (`back/tests/incidenciesNotifications.test.ts`). `buildApp()` ja rep la BD (`{ database }`, ADR 0016); injectar-hi també els ports de servei, en lloc del `defaultDeps` de mòdul, és el pas següent (vegeu [`TESTING.md`](TESTING.md)).
 
 ## 3. Motors de mapa
 
