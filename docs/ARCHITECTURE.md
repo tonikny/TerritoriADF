@@ -235,13 +235,15 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 `.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26. Són cinc jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
 
-| Job        | Què fa                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `checks`   | `format:check`, `lint`, `typecheck`, `docs:check` i tests de `packages/contracts`: el primer senyal                             |
-| `backend`  | `db:migrate`, `db:check` i cobertura del back                                                                                   |
-| `frontend` | cobertura del front                                                                                                             |
-| `docker`   | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei |
-| `audit`    | `npm audit --omit=dev --audit-level=high`, informatiu (`continue-on-error`) mentre no hi hagi política de versions mínimes      |
+| Job        | Què fa                                                                                                                            |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `checks`   | `format:check`, `lint`, `typecheck`, `docs:check` i tests de `packages/contracts`: el primer senyal                               |
+| `backend`  | `db:migrate`, `db:check` i cobertura del back                                                                                     |
+| `frontend` | cobertura del front                                                                                                               |
+| `docker`   | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei   |
+| `audit`    | `npm audit --omit=dev --audit-level=high`: bloquejant per a les dependències de producció amb vulnerabilitats `high` o `critical` |
+
+`audit` és **bloquejant**: `npm audit --omit=dev --audit-level=high` només mira les dependències de producció (les que entren a la imatge) i, dins d'aquestes, una vulnerabilitat `high` o `critical` atura el PR; les `low` i `moderate` es veuen al log sense bloquejar. Les dependències de desenvolupament queden fora de l'abast del job a propòsit: no es despleguen i les vigila Dependabot. Si falla, el PR arregla la versió dins del mateix canvi (`npm install <paquet>@<versió-arreglada>` a l'arrel i el `package-lock.json` regenerat); si encara no hi ha versió arreglada, l'excepció es documenta al PR i qualsevol canvi que relaxi la comprovació es revisa com qualsevol altre, no s'amaga amb `continue-on-error`.
 
 `npm ci` es fa tres vegades (`checks`, `backend` i `frontend`), no una per comprovació: les tres suites miren estats diferents i els tests del back i del front van separats perquè una fallada no amagui l'altra. `docker` i `audit` no instal·len res: el primer deixa que els Dockerfile facin el seu `npm ci --ignore-scripts`, i el segon només llegeix el lockfile. També **no hi ha cap job `build`**: els Dockerfile compilen contractes, back i front (`tsc` i `vite build`), així que el job `docker` ja és el build del codi, fet exactament com al servidor.
 
