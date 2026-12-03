@@ -7,6 +7,7 @@ import { setDatabase } from "./db/index.js";
 import { registerAuth } from "./plugins/auth.js";
 import { registerErrorHandler, registerNotFound } from "./plugins/errors.js";
 import { registerOpenApi } from "./plugins/openapi.js";
+import { registerOriginGuard } from "./plugins/originGuard.js";
 import { registerRoutes } from "./routes/index.js";
 import { config } from "./utils/config.js";
 import { logger, maskSecretUrl } from "./utils/logger.js";
@@ -44,8 +45,8 @@ export interface AppDependencies {
  * dependència de procés, no de petició: `better-sqlite3` és síncrona i cada
  * procés obre un sol fitxer.
  *
- * Orde: primer els compiladors d'esquema i l'autenticació (les rutes en
- * depenen), després l'error handler, l'OpenAPI i les rutes.
+ * Orde: primer els compiladors d'esquema, el guard d'origen i l'autenticació
+ * (les rutes en depenen), després l'error handler, l'OpenAPI i les rutes.
  */
 export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInstance> {
   if (deps.database) {
@@ -87,6 +88,10 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
     reply.header(REQUEST_ID_HEADER, request.id);
     done();
   });
+
+  // Abans de l'autenticació: una mutació d'origen aliè es descarta sense
+  // desxifrar cap token (vegeu `plugins/originGuard.ts`).
+  registerOriginGuard(app);
 
   await registerAuth(app);
   registerErrorHandler(app);

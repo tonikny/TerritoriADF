@@ -16,6 +16,7 @@ export type ErrorCode =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "METHOD_NOT_ALLOWED"
+  | "ORIGIN_NOT_ALLOWED"
   | "CONFLICT"
   | "GONE"
   | "PAYLOAD_TOO_LARGE"

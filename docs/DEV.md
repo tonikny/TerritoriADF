@@ -172,7 +172,7 @@ Per paquet: `front/` (`dev`, `build`, `preview`, `test`, `lint`, `typecheck`), `
 - **Model ADF-centric:** `adfs` és la unitat principal (no municipis). Una ADF agrupa `osm_relations`; `bbox`, `center` i `boundary_geojson` es desen a `adfs`. `users.adf_id` vincula usuari a ADF; admin `adf_id = null`.
 - **SPA:** Un domini, canvi ADF via `AdfContext` i selector. Flux dades: `GET /api/adf?adf=ID`, `GET /api/adf/boundary?adf=ID` (GeoJSON), `GET /api/hidrants?adf=ID` (GeoJSON).
 - **Rols i permisos:** `admin` (tot) / `coordinador` (ADF pròpia) / `voluntari` (edició camp) / `public` (només lectura). Matriu central `packages/contracts/src/permissions.ts: rol → capacitats` (el paquet compartit; `back/src/permissions.ts` la re-exporta) (`create_hydrant`, `delete_hydrant`, `sync_osm`, `create_incidencia`, `export_list_pdf`, `view_all_positions`, `manage_telegram`, `manage_users`, `manage_all_users`, `manage_adfs`, etc.). Els guards de `back/src/plugins/authorize.ts` (`requirePermission`, `requireAdfScope` —amb `{ required: true }` allà on l'ADF és obligatòria; un valor no numèric sempre és 400—, `requireTargetUserScope`, `requireUsernameAdfScope`, `requireBodyRolePermission`, `requireComputedPermission`) validen capacitat, abast ADF i regles sobre les dades, declarats al `preHandler` de cada ruta; cap handler comprova rols. El rol i l'ADF es **rellegeixen de la BD** a cada petició (el JWT només identifica l'usuari, així un canvi de rol o un usuari esborrat té efecte immediat); `permissionsFor()` avisa al log si el rol no és a la matriu. `POST /api/auth/login` i `GET /api/auth/me` retornen el `user` amb `permissions[]` i `mqtt_enabled`; `GET /api/config` publica `role_permissions` (matriu rol → permisos) perquè el front no la dupliqui (vista "veure com"), i `min_password_length` per al `minLength` dels formularis de contrasenya. Username no-admin: `XXX/YYY` o `XXX/GI/YYY`, amb l'esquema i el patró a `back/src/utils/identifiers.ts` (compartits amb els guards i amb l'OpenAPI).
-- **Seguretat:** JWT a cookie `httpOnly` (`secure` en prod), validació per capacitat + propietat ADF.
+- **Seguretat:** JWT a cookie `httpOnly` (`secure` en prod), validació per capacitat + propietat ADF, i guard d'origen a les mutacions; el perímetre i els límits són al Nginx del host (vegeu §10.12).
 - **Incidències:** `incidencies.visibilitat` (`PUBLICA` | `TOTES_ADFS` | `ADF_PRIVADA`). Públic veu només `PUBLICA`; loguejat veu seves + globals; admin tot.
 - **Seguiment compartit:** `adfs.tracking_shared` boolean opt-in; `PUT /api/adfs/:id/tracking-sharing` (admin qualsevol, coordinador la seva). L'admin activa o desactiva cada ADF des d'un acordió a la pestanya Seguiment; el coordinador només pot canviar la seva.
 - **Resiliència MQTT:** backend funciona encara que Mosquitto no disponible (`startMqttService().catch` a `back/src/server.ts`).
@@ -568,11 +568,11 @@ Identitat aplanada `123/GI/007` → `123_GI_007` (`mqttNameFor()` a `back/src/se
 
 Totes les respostes amb estat ≥ 400 són JSON amb la mateixa forma:
 
-| Camp        | Contingut                                                                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `error`     | Missatge per a la persona, en català                                                                                                                         |
-| `code`      | Codi estable per distingir el cas sense mirar el text (`HIDRANT_NOT_FOUND`, `INCIDENCIA_NOT_FOUND`, `ADF_FORBIDDEN`, `VALIDATION_ERROR`, `SESSION_EXPIRED`…) |
-| `requestId` | ID de la petició, el mateix que surt al log del backend i que torna a la capçalera `x-request-id` (vegeu §10.11)                                             |
+| Camp        | Contingut                                                                                                                                                                          |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `error`     | Missatge per a la persona, en català                                                                                                                                               |
+| `code`      | Codi estable per distingir el cas sense mirar el text (`HIDRANT_NOT_FOUND`, `INCIDENCIA_NOT_FOUND`, `ADF_FORBIDDEN`, `VALIDATION_ERROR`, `SESSION_EXPIRED`, `ORIGIN_NOT_ALLOWED`…) |
+| `requestId` | ID de la petició, el mateix que surt al log del backend i que torna a la capçalera `x-request-id` (vegeu §10.11)                                                                   |
 
 `AppError` (`back/src/errors.ts`) porta `statusCode`, `code` i missatge; els handlers i els guards de `back/src/plugins/authorize.ts` el llancen i `back/src/plugins/errors.ts` el tradueix a HTTP. Les respostes que un handler envia directament (`reply.code(...).send({ error })`) reben el `code` que correspon a l'estat gràcies al hook `onSend`, així que la forma és la mateixa a tot arreu. Els identificadors són en anglès, però els noms del domini de l'aplicació es queden en català (`HIDRANT`, `INCIDENCIA`, `ADF`); la llista completa és `ErrorCode` a `back/src/errors.ts`. El client (`ApiError` a `front/src/shared/api/client.ts`) exposa `status`, `code` i `requestId`.
 
@@ -589,6 +589,17 @@ El logger de pino (`back/src/utils/logger.ts`) porta `redact` amb `censor: "[RED
 Hi ha un secret que no viatja en cap camp sinó al **camí**: `/api/telegram/webhook/:secret`. Allà `redact` no hi pot arribar (substitueix camps, no text), així que el serializer de peticions `serializeRequest()` emmascara el camí amb `maskSecretUrl()` abans d'escriure'l, tant a la línia `incoming request` de Fastify com al camp `operation` de cada registre de la petició (`back/src/app.ts`).
 
 Els tests que ho fixen són `back/tests/observability.test.ts` i `front/src/shared/api/client.test.ts`.
+
+### 10.12 Perímetre de xarxa i origen de les mutacions
+
+El backend **no és el perímetre**. Els ports del compose estan lligats a loopback (`127.0.0.1:3034` per al backend, `127.0.0.1:8080` per al front) i qui mira a internet és el Nginx del host; la plantilla és `config/site-docker.nginx.example` i l'operació, a `local-doc/ops/deploy.md` §8. Allà hi ha:
+
+- **Capçaleres:** HSTS, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options: nosniff` i `Referrer-Policy`, dins de `location /` (vegeu §8.3 de la guia d'operació).
+- **Límits:** `limit_req_zone api_general` (20 r/s, `burst=60` a `/api/`), `limit_req_zone api_login` (10 r/m, `burst=5` a `POST /api/auth/login`), `burst=5` a `/api/overpass` i `limit_conn` (30 a `/api/`, 5 al stream SSE), tots amb resposta **429**.
+
+Al codi hi ha el guard d'origen (`back/src/plugins/originGuard.ts`, registrat a `buildApp()` abans de l'autenticació): tota mutació (`POST`, `PUT`, `PATCH`, `DELETE`) amb `Origin` —o, si no n'hi ha, `Referer`— d'un host diferent del `Host` de la petició rep **403** amb `code: "ORIGIN_NOT_ALLOWED"` i un `warn` al log, sense executar el handler. Un client que no és un navegador (el webhook de Telegram, `curl`, els scripts) no envia cap de les dues capçaleres i passa; un `Origin: null` es rebutja. Les lectures no es comproven.
+
+La decisió i la llista de comprovacions són a l'ADR 0017 (`local-doc/decisions/0017-perimetre-del-backend.md`); el test que la fixa és `back/tests/originGuard.test.ts`.
 
 ---
 
