@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import type React from "react";
+import { useEffect, useState } from "react";
 
 import { apiErrorMessage, request } from "@/shared/api/client";
 import { inputClass, primaryButtonClass } from "@/styles/uiStyles";

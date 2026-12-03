@@ -2,7 +2,8 @@
 // Permet a un admin "veure com" un altre rol (coordinador/voluntari) sense canviar la sessió.
 import type { SessionResponse, SessionUser } from "@territoriadf/contracts/users";
 import { useQuery } from "@tanstack/react-query";
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import type React from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { ApiError, request } from "@/shared/api/client";

@@ -4,7 +4,8 @@
 // hidrant i longitud mínima de contrasenya).
 import type { AppConfig } from "@territoriadf/contracts/config";
 import { useQuery } from "@tanstack/react-query";
-import React, { createContext, useContext, useMemo } from "react";
+import type React from "react";
+import { createContext, useContext, useMemo } from "react";
 
 import { request } from "@/shared/api/client";
 import { queryKeys } from "@/shared/query/keys";
