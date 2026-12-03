@@ -103,13 +103,14 @@ jobs:
 
       - run: docker compose build
 
-  # Informatiu: una CVE en una transitiva es veu al log del run, però no atura
-  # el PR mentre no hi hagi una política de versions mínimes (queda per decidir).
+  # Bloquejant: només mira les dependències de producció (les que entren a la
+  # imatge) i, dins d'aquestes, les vulnerabilitats `high` o `critical`. Una
+  # d'aquestes atura el PR. Les de desenvolupament queden fora de l'abast del
+  # job a propòsit: no es despleguen i les vigila Dependabot.
   audit:
-    name: Audit de dependències (informatiu)
+    name: Audit de dependències (producció)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 
