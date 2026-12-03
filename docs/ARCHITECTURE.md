@@ -233,7 +233,7 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 ### 4.3 CI
 
-`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop` i en qualsevol `pull_request` amb Node 26. Són cinc jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
+`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop`, en qualsevol `pull_request` i, un cop al dia, en un `schedule` sobre `main` (05:00 UTC) on només corre `audit`: una CVE publicada entre dos commits no té cap push que la dispari. Tots amb Node 26. Són cinc jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
 
 | Job        | Què fa                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |

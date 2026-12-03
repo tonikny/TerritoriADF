@@ -4,6 +4,12 @@ on:
   push:
     branches: [main, develop]
   pull_request:
+  # Un cop al dia sobre `main`: una CVE publicada entre dos commits no té cap
+  # push que la dispari, i amb l'audit bloquejant el que ha de fer és posar-se
+  # vermell l'endemà. Els altres jobs no corren en aquest cas (no hi ha codi
+  # nou a provar): miren `github.event_name` abans de començar.
+  schedule:
+    - cron: "0 5 * * *"
 
 # Un push nou al mateix PR cancel·la l'execució anterior (es paga menys CI i el
 # resultat que es mira és sempre el de l'últim commit). A `main` no es cancel·la res.
@@ -22,6 +28,7 @@ jobs:
   # res més. És el primer senyal: si falla, no cal esperar la resta.
   checks:
     name: Format, lint, tipus, doc i contractes
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -52,6 +59,7 @@ jobs:
   # cadascuna pagui el seu `npm ci`.
   backend:
     name: Backend (BD i cobertura)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -72,6 +80,7 @@ jobs:
 
   frontend:
     name: Front (cobertura)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -92,6 +101,7 @@ jobs:
   # trencaven al desplegament; ara una imatge trencada atura el PR.
   docker:
     name: Imatges Docker (build)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -106,7 +116,8 @@ jobs:
   # Bloquejant: només mira les dependències de producció (les que entren a la
   # imatge) i, dins d'aquestes, les vulnerabilitats `high` o `critical`. Una
   # d'aquestes atura el PR. Les de desenvolupament queden fora de l'abast del
-  # job a propòsit: no es despleguen i les vigila Dependabot.
+  # job a propòsit: no es despleguen i les vigila Dependabot. És l'únic job que
+  # corre al `schedule` diari.
   audit:
     name: Audit de dependències (producció)
     runs-on: ubuntu-latest
