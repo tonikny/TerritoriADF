@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import Map, { NavigationControl, useMap } from "@vis.gl/react-maplibre";
 import * as maplibregl from "maplibre-gl";
 import type { MapMouseEvent, SkySpecification, StyleSpecification } from "maplibre-gl";
+import { isMissingTerrainTile } from "@/map/core/terrainTiles";
 import type { MapEngineProps, MapFocus, ViewState } from "@/map/core/types";
 import { toEngineZoom, toNeutralZoom } from "@/map/core/zoom";
 import { attachLongPress, isRecentLongPress } from "@/map/shared/longPress";
@@ -283,6 +284,11 @@ function MaplibreRuntime(props: MapEngineProps) {
 
 export default function MaplibreMapEngine(props: MapEngineProps) {
   const handleError = (event: { error?: Error }) => {
+    // Fora de Catalunya el servei de terreny respon 404: el relleu no hi és i
+    // no és cap error. Sense `onError` el wrapper el tornaria a treure per consola.
+    if (isMissingTerrainTile(event.error)) {
+      return;
+    }
     const message = event.error?.message ?? "";
     if (/webgl|gpu|context/i.test(message)) {
       props.onFatalError?.(event.error);
