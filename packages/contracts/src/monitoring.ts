@@ -1,0 +1,103 @@
+// Monitoratge intern: errors agrupats, accessos, resum de peticions i estat del
+// propi monitor. Els tipus són ací perquè el backend (repositori i API) i el
+// frontend pinten el mateix; les taules viuen a `back/src/db/schema.ts`.
+
+/** Estat d'un error agrupat: `open` fins que l'admin el marca. */
+export const MONITORING_ISSUE_STATUSES = ["open", "resolved", "ignored"] as const;
+
+export type MonitoringIssueStatus = (typeof MONITORING_ISSUE_STATUSES)[number];
+
+/** Tipus d'event d'accés registrat a `access_events`. */
+export const ACCESS_EVENT_KINDS = ["login", "logout", "password_change", "access_link"] as const;
+
+export type AccessEventKind = (typeof ACCESS_EVENT_KINDS)[number];
+
+/** Resultat d'un event d'accés: `blocked` és el fre de força bruta (429). */
+export const ACCESS_EVENT_RESULTS = ["ok", "fail", "blocked"] as const;
+
+export type AccessEventResult = (typeof ACCESS_EVENT_RESULTS)[number];
+
+/**
+ * Context d'una ocurrència d'error. Mai el cos de la petició ni cap credencial:
+ * només el que ajuda a reproduir-la.
+ */
+export interface MonitoringEventContext {
+  /** Paràmetres de ruta, ja resolts (`/api/hidrants/:id` → `{ id: "abc" }`). */
+  params?: Record<string, string>;
+  /** Claus de la query string, **sense valors** (poden ser dades personals). */
+  query?: string[];
+  content_type?: string;
+}
+
+/** Fila de `monitoring_issues`: un error agrupat pel fingerprint. */
+export interface MonitoringIssue {
+  id: number;
+  fingerprint: string;
+  code: string;
+  method: string;
+  route: string;
+  message: string | null;
+  top_frame: string | null;
+  count: number;
+  first_seen: string;
+  last_seen: string;
+  status: MonitoringIssueStatus;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  last_alert_at: string | null;
+}
+
+/** Fila de `monitoring_events`: una ocurrència completa d'un error agrupat. */
+export interface MonitoringEvent {
+  id: string;
+  issue_id: number;
+  at: string;
+  request_id: string | null;
+  user_id: string | null;
+  status_code: number;
+  stack: string | null;
+  context: MonitoringEventContext;
+}
+
+/** Fila de `access_events`: qui ha entrat, quan i amb quin resultat. */
+export interface AccessEvent {
+  at: string;
+  kind: AccessEventKind;
+  result: AccessEventResult;
+  user_id: string | null;
+  username: string | null;
+  ip: string | null;
+  user_agent: string | null;
+  request_id: string | null;
+}
+
+/**
+ * Fila de `request_stats`: el resum d'un dia, mètode i plantilla de ruta. Els
+ * quatre comptadors `ms_le_*` són acumulats i donen el p95 amb un error màxim
+ * de mig bucket, sense desar cap petició.
+ */
+export interface RequestStat {
+  /** `YYYY-MM-DD` en hora local d'Europa/Madrid. */
+  day: string;
+  method: string;
+  /** Plantilla de ruta; els 404 de rutes inexistents van a `<unmatched>`. */
+  route: string;
+  count: number;
+  errors: number;
+  total_ms: number;
+  max_ms: number;
+  slow_count: number;
+  ms_le_50: number;
+  ms_le_100: number;
+  ms_le_300: number;
+  ms_le_1000: number;
+}
+
+/** Fila de `user_activity_daily`: peticions d'un usuari en un dia. */
+export interface UserActivityDay {
+  /** `YYYY-MM-DD` en hora local d'Europa/Madrid. */
+  day: string;
+  user_id: string;
+  requests: number;
+  last_at: string | null;
+}

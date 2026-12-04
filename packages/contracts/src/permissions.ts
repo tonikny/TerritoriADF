@@ -27,6 +27,7 @@ const PERMISSIONS = [
   "manage_adfs",
   "create_incidencia",
   "export_list_pdf",
+  "view_monitoring",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];

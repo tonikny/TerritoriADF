@@ -1,6 +1,19 @@
-import { sqliteTable, text, integer, real, unique, index } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  unique,
+  index,
+  primaryKey,
+} from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
+import {
+  ACCESS_EVENT_KINDS,
+  ACCESS_EVENT_RESULTS,
+  MONITORING_ISSUE_STATUSES,
+} from "@territoriadf/contracts/monitoring";
 import type { AdfBbox, AdfBoundaryFeature, AdfCenter } from "@territoriadf/contracts/adfs";
 import type {
   HidrantOsmTags,
@@ -8,6 +21,7 @@ import type {
   HidrantSyncError,
 } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaEventDades } from "@territoriadf/contracts/incidencies";
+import type { MonitoringEventContext } from "@territoriadf/contracts/monitoring";
 
 /**
  * Les columnes JSON es declaren amb `mode: "json"` i `$type<...>()`: Drizzle fa
@@ -220,3 +234,134 @@ export const telegramLinks = sqliteTable(
     codeUnq: unique().on(t.code_hash), // un sol ús
   }),
 );
+
+// --- Monitoratge intern ---
+//
+// El monitoratge viu a la BD del backend perquè ha de compartir el domini de
+// fallada amb allò que mira (ADR 0018). Cap taula no desa mai el cos d'una
+// petició ni una contrasenya; vegeu `docs/ARCHITECTURE.md` §2.4 per a les
+// retencions. L'accés només passa pel `monitoringRepository`.
+
+/** Un error agrupat pel fingerprint: `code` + mètode + plantilla de ruta. */
+export const monitoringIssues = sqliteTable(
+  "monitoring_issues",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    // `top_frame` només entra al fingerprint quan el codi és `INTERNAL_ERROR`:
+    // amb `code|mètode|ruta` sol, dos errors diferents serien una fila.
+    fingerprint: text("fingerprint").notNull(),
+    code: text("code").notNull(),
+    method: text("method").notNull(),
+    route: text("route").notNull(),
+    message: text("message"), // truncat a 500 caràcters
+    top_frame: text("top_frame"), // primer marc fora de `node_modules`
+    count: integer("count").notNull().default(0),
+    first_seen: text("first_seen").notNull(),
+    last_seen: text("last_seen").notNull(),
+    status: text("status", { enum: [...MONITORING_ISSUE_STATUSES] })
+      .notNull()
+      .default("open"),
+    resolved_at: text("resolved_at"),
+    resolved_by: text("resolved_by"), // id d'usuari (l'admin global), nullable
+    // Últim avís de Telegram d'aquest fingerprint: és a la BD perquè el
+    // cooldown sobrevisqui un reinici.
+    last_alert_at: text("last_alert_at"),
+  },
+  (t) => ({
+    fingerprintUnq: unique().on(t.fingerprint),
+    lastSeenIdx: index("idx_monitoring_issues_last_seen").on(t.last_seen),
+  }),
+);
+
+/** Una ocurrència completa d'un error agrupat (retenció: 30 dies). */
+export const monitoringEvents = sqliteTable(
+  "monitoring_events",
+  {
+    id: text("id").primaryKey(), // UUID
+    issue_id: integer("issue_id")
+      .notNull()
+      .references(() => monitoringIssues.id, { onDelete: "cascade" }),
+    at: text("at").notNull(),
+    request_id: text("request_id"),
+    user_id: text("user_id"), // nullable: l'error pot venir d'una petició anònima
+    status_code: integer("status_code").notNull(),
+    stack: text("stack"), // truncat a ~20 marcs
+    context: text("context", { mode: "json" }).$type<MonitoringEventContext>().default({}),
+  },
+  (t) => ({
+    issueAtIdx: index("idx_monitoring_events_issue_at").on(t.issue_id, t.at),
+    atIdx: index("idx_monitoring_events_at").on(t.at),
+  }),
+);
+
+/**
+ * Qui ha entrat i amb quin resultat (retenció: 180 dies). Sense `id` a propòsit:
+ * és un registre d'append, ningú no l'actualitza per fila; el resultat del fre
+ * de força bruta també es desa i no es reescriu.
+ */
+export const accessEvents = sqliteTable(
+  "access_events",
+  {
+    at: text("at").notNull(),
+    kind: text("kind", { enum: [...ACCESS_EVENT_KINDS] }).notNull(),
+    result: text("result", { enum: [...ACCESS_EVENT_RESULTS] }).notNull(),
+    user_id: text("user_id"), // nullable: un login fallit pot ser d'un usuari inexistent
+    username: text("username"), // tal com s'ha escrit; mai la contrasenya
+    ip: text("ip"),
+    user_agent: text("user_agent"), // truncat a 200 caràcters
+    request_id: text("request_id"),
+  },
+  (t) => ({
+    atIdx: index("idx_access_events_at").on(t.at),
+    userAtIdx: index("idx_access_events_user_at").on(t.user_id, t.at),
+  }),
+);
+
+/** Resum diari per petició (retenció: 400 dies). */
+export const requestStats = sqliteTable(
+  "request_stats",
+  {
+    day: text("day").notNull(), // YYYY-MM-DD en hora local d'Europa/Madrid
+    method: text("method").notNull(),
+    route: text("route").notNull(), // plantilla; els 404 van a <unmatched>
+    count: integer("count").notNull().default(0),
+    errors: integer("errors").notNull().default(0), // >= 500
+    total_ms: integer("total_ms").notNull().default(0),
+    max_ms: integer("max_ms").notNull().default(0),
+    slow_count: integer("slow_count").notNull().default(0), // > 1 s
+    // Quatre buckets acumulats: donen el p95 amb un error màxim de mig bucket
+    // sense desar cap petició.
+    ms_le_50: integer("ms_le_50").notNull().default(0),
+    ms_le_100: integer("ms_le_100").notNull().default(0),
+    ms_le_300: integer("ms_le_300").notNull().default(0),
+    ms_le_1000: integer("ms_le_1000").notNull().default(0),
+  },
+  (t) => ({
+    dayIdx: index("idx_request_stats_day").on(t.day),
+    pk: primaryKey({ columns: [t.day, t.method, t.route] }),
+  }),
+);
+
+/** Peticions d'un usuari en un dia (retenció: 400 dies). */
+export const userActivityDaily = sqliteTable(
+  "user_activity_daily",
+  {
+    day: text("day").notNull(),
+    user_id: text("user_id").notNull(),
+    requests: integer("requests").notNull().default(0),
+    last_at: text("last_at"),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.day, t.user_id] }),
+  }),
+);
+
+/**
+ * Estat del propi monitor: fa idempotents el temporitzador de 60 s, la retenció
+ * i el digest d'un reinici. No és una taula de configuració: els llindars són
+ * constants del codi.
+ */
+export const monitoringMeta = sqliteTable("monitoring_meta", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

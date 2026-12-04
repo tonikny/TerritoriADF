@@ -60,6 +60,12 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("delete_hydrant");
   });
 
+  it("reserva el monitoratge a l'admin", () => {
+    expect(ROLE_PERMISSIONS.admin).toContain("view_monitoring");
+    expect(ROLE_PERMISSIONS.coordinador).not.toContain("view_monitoring");
+    expect(ROLE_PERMISSIONS.voluntari).not.toContain("view_monitoring");
+  });
+
   it("reserva l'exportació de llistes a PDF a coordinació", () => {
     expect(ROLE_PERMISSIONS.coordinador).toContain("export_list_pdf");
     expect(ROLE_PERMISSIONS.admin).toContain("export_list_pdf");

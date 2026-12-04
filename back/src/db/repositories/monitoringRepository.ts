@@ -1,0 +1,374 @@
+import { and, desc, eq, gte, lt, lte, sql, type SQL } from "drizzle-orm";
+
+import type {
+  AccessEvent,
+  AccessEventResult,
+  MonitoringEvent,
+  MonitoringIssue,
+  MonitoringIssueStatus,
+  RequestStat,
+  UserActivityDay,
+} from "@territoriadf/contracts/monitoring";
+
+import { db } from "../index.js";
+import {
+  accessEvents,
+  monitoringEvents,
+  monitoringIssues,
+  monitoringMeta,
+  requestStats,
+  userActivityDaily,
+} from "../schema.js";
+
+/** Mida per defecte d'una llista del panell (i de la ruta de l'API). */
+const DEFAULT_LIMIT = 50;
+
+/** Dades d'una ocurrència d'error que arriba de la captura. */
+export interface NewMonitoringIssue {
+  fingerprint: string;
+  code: string;
+  method: string;
+  route: string;
+  message: string | null;
+  top_frame: string | null;
+  /** ISO de l'ocurrència. */
+  at: string;
+}
+
+/** Dates de tall de la retenció (`<`): vegeu `docs/ARCHITECTURE.md` §2.4. */
+export interface RetentionOptions {
+  /** ISO de l'instant de la passada; es desa a `monitoring_meta`. */
+  now: string;
+  eventsBefore: string;
+  accessBefore: string;
+  statsBefore: string;
+  activityBefore: string;
+}
+
+/**
+ * Únic accés a les taules del monitoratge.
+ *
+ * Els serveis hi arriben per aquest objecte i ningú no importa `db` ni
+ * l'esquema (llevat de `src/scripts/`, que és l'excepció deliberada del
+ * projecte). La captura decideix **quan** desa (un event complet per
+ * fingerprint cada 5 min, cooldown del Telegram); el repositori només sap
+ * desar-ho i llegir-ho.
+ */
+export const MonitoringRepository = {
+  /**
+   * Apunta una ocurrència: si el fingerprint ja hi és, incrementa `count` i mou
+   * `last_seen`; si no, obre la fila amb `count = 1`. Les dues coses van en una
+   * transacció perquè dues ocurrències simultànies no es trepitgin.
+   */
+  recordIssue(input: NewMonitoringIssue): { issue: MonitoringIssue; created: boolean } {
+    return db.transaction((tx) => {
+      const existing = tx
+        .select()
+        .from(monitoringIssues)
+        .where(eq(monitoringIssues.fingerprint, input.fingerprint))
+        .get() as MonitoringIssue | undefined;
+
+      if (existing) {
+        const issue = tx
+          .update(monitoringIssues)
+          .set({
+            count: sql`${monitoringIssues.count} + 1`,
+            last_seen: input.at,
+            message: input.message,
+            top_frame: input.top_frame,
+          })
+          .where(eq(monitoringIssues.id, existing.id))
+          .returning()
+          .get() as MonitoringIssue;
+
+        return { issue, created: false };
+      }
+
+      const issue = tx
+        .insert(monitoringIssues)
+        .values({
+          fingerprint: input.fingerprint,
+          code: input.code,
+          method: input.method,
+          route: input.route,
+          message: input.message,
+          top_frame: input.top_frame,
+          count: 1,
+          first_seen: input.at,
+          last_seen: input.at,
+          status: "open",
+        })
+        .returning()
+        .get() as MonitoringIssue;
+
+      return { issue, created: true };
+    });
+  },
+
+  /** Desa una ocurrència completa (amb `requestId`, pila i context). */
+  addEvent(event: MonitoringEvent): void {
+    db.insert(monitoringEvents)
+      .values({
+        id: event.id,
+        issue_id: event.issue_id,
+        at: event.at,
+        request_id: event.request_id,
+        user_id: event.user_id,
+        status_code: event.status_code,
+        stack: event.stack,
+        context: event.context,
+      })
+      .run();
+  },
+
+  /** Desa l'hora de l'últim avís de Telegram del fingerprint (cooldown). */
+  markIssueAlerted(id: number, at: string): void {
+    db.update(monitoringIssues).set({ last_alert_at: at }).where(eq(monitoringIssues.id, id)).run();
+  },
+
+  findIssueById(id: number): MonitoringIssue | undefined {
+    return db.select().from(monitoringIssues).where(eq(monitoringIssues.id, id)).get() as
+      MonitoringIssue | undefined;
+  },
+
+  listIssues(options: { status?: MonitoringIssueStatus; limit?: number } = {}): MonitoringIssue[] {
+    return db
+      .select()
+      .from(monitoringIssues)
+      .where(options.status ? eq(monitoringIssues.status, options.status) : undefined)
+      .orderBy(desc(monitoringIssues.last_seen))
+      .limit(options.limit ?? DEFAULT_LIMIT)
+      .all() as MonitoringIssue[];
+  },
+
+  listIssueEvents(issueId: number, limit: number = DEFAULT_LIMIT): MonitoringEvent[] {
+    return db
+      .select()
+      .from(monitoringEvents)
+      .where(eq(monitoringEvents.issue_id, issueId))
+      .orderBy(desc(monitoringEvents.at))
+      .limit(limit)
+      .all() as MonitoringEvent[];
+  },
+
+  /** Marca l'estat d'un error; en reobrir-lo s'esborra la resolució anterior. */
+  setIssueStatus(
+    id: number,
+    status: MonitoringIssueStatus,
+    options: { at: string; resolvedBy: string | null },
+  ): MonitoringIssue | undefined {
+    const resolved = status !== "open";
+    return db
+      .update(monitoringIssues)
+      .set({
+        status,
+        resolved_at: resolved ? options.at : null,
+        resolved_by: resolved ? options.resolvedBy : null,
+      })
+      .where(eq(monitoringIssues.id, id))
+      .returning()
+      .get() as MonitoringIssue | undefined;
+  },
+
+  /** Registra un event d'accés (login, logout, canvi de contrasenya o enllaç). */
+  recordAccess(event: AccessEvent): void {
+    db.insert(accessEvents)
+      .values({
+        at: event.at,
+        kind: event.kind,
+        result: event.result,
+        user_id: event.user_id,
+        username: event.username,
+        ip: event.ip,
+        user_agent: event.user_agent,
+        request_id: event.request_id,
+      })
+      .run();
+  },
+
+  listAccess(
+    options: {
+      from?: string;
+      to?: string;
+      result?: AccessEventResult;
+      username?: string;
+      limit?: number;
+    } = {},
+  ): AccessEvent[] {
+    const conditions: SQL[] = [];
+    if (options.from) {
+      conditions.push(gte(accessEvents.at, options.from));
+    }
+    if (options.to) {
+      conditions.push(lte(accessEvents.at, options.to));
+    }
+    if (options.result) {
+      conditions.push(eq(accessEvents.result, options.result));
+    }
+    if (options.username) {
+      conditions.push(eq(accessEvents.username, options.username));
+    }
+
+    return db
+      .select()
+      .from(accessEvents)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(accessEvents.at))
+      .limit(options.limit ?? DEFAULT_LIMIT)
+      .all() as AccessEvent[];
+  },
+
+  /**
+   * Suma el resum del buffer de 60 s. És `onConflictDoUpdate` sobre la clau
+   * `(day, method, route)`: el flush mai no llegeix abans d'escriure i es pot
+   * cridar tantes vegades com calgui.
+   */
+  upsertStats(rows: readonly RequestStat[]): void {
+    if (rows.length === 0) {
+      return;
+    }
+
+    db.transaction((tx) => {
+      for (const row of rows) {
+        tx.insert(requestStats)
+          .values(row)
+          .onConflictDoUpdate({
+            target: [requestStats.day, requestStats.method, requestStats.route],
+            set: {
+              count: sql`${requestStats.count} + excluded.count`,
+              errors: sql`${requestStats.errors} + excluded.errors`,
+              total_ms: sql`${requestStats.total_ms} + excluded.total_ms`,
+              max_ms: sql`max(${requestStats.max_ms}, excluded.max_ms)`,
+              slow_count: sql`${requestStats.slow_count} + excluded.slow_count`,
+              ms_le_50: sql`${requestStats.ms_le_50} + excluded.ms_le_50`,
+              ms_le_100: sql`${requestStats.ms_le_100} + excluded.ms_le_100`,
+              ms_le_300: sql`${requestStats.ms_le_300} + excluded.ms_le_300`,
+              ms_le_1000: sql`${requestStats.ms_le_1000} + excluded.ms_le_1000`,
+            },
+          })
+          .run();
+      }
+    });
+  },
+
+  listStats(options: { from?: string; to?: string; limit?: number } = {}): RequestStat[] {
+    const conditions: SQL[] = [];
+    if (options.from) {
+      conditions.push(gte(requestStats.day, options.from));
+    }
+    if (options.to) {
+      conditions.push(lte(requestStats.day, options.to));
+    }
+
+    return db
+      .select()
+      .from(requestStats)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(requestStats.day))
+      .limit(options.limit ?? DEFAULT_LIMIT)
+      .all() as RequestStat[];
+  },
+
+  /** Suma l'activitat per usuari del buffer de 60 s (`(day, user_id)`). */
+  upsertActivity(rows: readonly UserActivityDay[]): void {
+    if (rows.length === 0) {
+      return;
+    }
+
+    db.transaction((tx) => {
+      for (const row of rows) {
+        tx.insert(userActivityDaily)
+          .values(row)
+          .onConflictDoUpdate({
+            target: [userActivityDaily.day, userActivityDaily.user_id],
+            set: {
+              requests: sql`${userActivityDaily.requests} + excluded.requests`,
+              // `max()` d'SQLite retorna NULL si un dels arguments ho és, així
+              // que `max(last_at, excluded.last_at)` buidava l'hora que ja hi
+              // era quan la fila anterior no en tenia. Amb `coalesce` a '' la
+              // fila sense hora no guanya mai i `nullif` torna el NULL només
+              // quan les dues mostres no en porten.
+              last_at: sql`nullif(max(coalesce(${userActivityDaily.last_at}, ''), coalesce(excluded.last_at, '')), '')`,
+            },
+          })
+          .run();
+      }
+    });
+  },
+
+  listActivity(options: { from?: string; to?: string; limit?: number } = {}): UserActivityDay[] {
+    const conditions: SQL[] = [];
+    if (options.from) {
+      conditions.push(gte(userActivityDaily.day, options.from));
+    }
+    if (options.to) {
+      conditions.push(lte(userActivityDaily.day, options.to));
+    }
+
+    return db
+      .select()
+      .from(userActivityDaily)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(desc(userActivityDaily.day))
+      .limit(options.limit ?? DEFAULT_LIMIT)
+      .all() as UserActivityDay[];
+  },
+
+  getMeta(key: string): string | null {
+    const row = db
+      .select({ value: monitoringMeta.value })
+      .from(monitoringMeta)
+      .where(eq(monitoringMeta.key, key))
+      .get();
+
+    return row?.value ?? null;
+  },
+
+  setMeta(key: string, value: string): void {
+    db.insert(monitoringMeta)
+      .values({ key, value })
+      .onConflictDoUpdate({ target: monitoringMeta.key, set: { value } })
+      .run();
+  },
+
+  /**
+   * Esborra el que ha caducat. La data de l'última passada es desa a
+   * `monitoring_meta` dins de la mateixa transacció, així que la retenció i el
+   * seu rastre mai no divergeixen. Els errors agrupats no s'esborren mai.
+   */
+  applyRetention(options: RetentionOptions): {
+    events: number;
+    access: number;
+    stats: number;
+    activity: number;
+  } {
+    return db.transaction((tx) => {
+      const events = tx
+        .delete(monitoringEvents)
+        .where(lt(monitoringEvents.at, options.eventsBefore))
+        .run().changes;
+      const access = tx
+        .delete(accessEvents)
+        .where(lt(accessEvents.at, options.accessBefore))
+        .run().changes;
+      const stats = tx
+        .delete(requestStats)
+        .where(lt(requestStats.day, options.statsBefore))
+        .run().changes;
+      const activity = tx
+        .delete(userActivityDaily)
+        .where(lt(userActivityDaily.day, options.activityBefore))
+        .run().changes;
+
+      tx.insert(monitoringMeta)
+        .values({ key: "last_retention_at", value: options.now })
+        .onConflictDoUpdate({
+          target: monitoringMeta.key,
+          set: { value: options.now },
+        })
+        .run();
+
+      return { events, access, stats, activity };
+    });
+  },
+};
