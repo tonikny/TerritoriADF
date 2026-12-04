@@ -278,17 +278,19 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
 export function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
 
+  // Les alertes han de veure el tick **anterior**: si escrivim `last_tick_at`
+  // abans, la regla de «el monitoratge no desa» sempre llegiria zero.
+  try {
+    runAlerts(buildSnapshot(deps), deps);
+  } catch (err) {
+    log.error({ err }, "No s'han pogut avaluar les alertes del monitoratge");
+  }
+
   try {
     MonitoringRepository.setMeta("last_tick_at", deps.clock.nowIso());
     recordDatabaseSize(deps);
   } catch (err) {
     log.error({ err }, "No s'ha pogut desar l'estat del monitoratge");
-  }
-
-  try {
-    runAlerts(buildSnapshot(deps), deps);
-  } catch (err) {
-    log.error({ err }, "No s'han pogut avaluar les alertes del monitoratge");
   }
 
   try {

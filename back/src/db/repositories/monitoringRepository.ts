@@ -1,7 +1,11 @@
 import { and, desc, eq, gte, lt, lte, sql, type SQL } from "drizzle-orm";
 
-/** Rutes que no entren al p95 de lectura: el monitoratge i l'autenticació. */
-const NON_READING_ROUTES = ["/api/tracking/stream"];
+/**
+ * Rutes que no entren al p95 de lectura: el monitoratge, l'autenticació, el SSE
+ * i les dues pseudo-rutes dels 404 (`<unmatched>`) i del sostre del buffer
+ * (`<other>`), que són bots i no ús de l'API.
+ */
+const NON_READING_ROUTES = ["/api/tracking/stream", "<unmatched>", "<other>"];
 
 import type {
   AccessEvent,

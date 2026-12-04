@@ -16,6 +16,7 @@ import {
   DIGEST_MINUTE_OF_DAY,
   digestText,
   evaluate,
+  minutesSinceTick,
   runAlerts,
   runDigestIfDue,
   type AlertSnapshot,
@@ -151,6 +152,21 @@ describe("regles d'avís", () => {
     expect(after.states.rate_5xx?.ticks).toBe(1);
   });
 
+  it("avisa d'un ERROR d'OSM vell al primer tick, no 24 h més tard", () => {
+    const result = evaluate(snapshot({ staleOsmErrors: 1 }), {});
+
+    expect(result.messages.map((message) => message.key)).toEqual(["osm_error"]);
+    expect(result.messages[0]?.text).toContain("sense moure's en 24 h");
+  });
+
+  it("avisa d'un tick endarrerit amb un sol tick, però no d'un reinici", () => {
+    const delayed = evaluate(snapshot({ minutesSinceTick: 12 }), {});
+    expect(delayed.messages.map((message) => message.key)).toEqual(["stale_tick"]);
+
+    const restart = evaluate(snapshot({ minutesSinceTick: null }), {});
+    expect(restart.messages).toHaveLength(0);
+  });
+
   it("agrupa un allau d'errors nous en un sol missatge", () => {
     const result = evaluate(snapshot({ newIssues5m: 5, newIssueOccurrences5m: 132 }), {});
 
@@ -207,6 +223,66 @@ describe("digest", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("diu «sense dades» quan no hi ha cap fila del dia", () => {
+    const text = digestText(AT);
+
+    expect(text).toContain("sense dades de peticions");
+    expect(text).not.toContain("Ahir: 0 peticions");
+  });
+
+  it("el p95 és el de les rutes de lectura, sense <unmatched> ni <other>", () => {
+    MonitoringRepository.upsertStats([
+      {
+        day: "2026-12-03",
+        method: "GET",
+        route: "/api/hidrants",
+        count: 100,
+        errors: 0,
+        total_ms: 12_000,
+        max_ms: 800,
+        slow_count: 2,
+        ms_le_50: 60,
+        ms_le_100: 80,
+        ms_le_300: 96,
+        ms_le_1000: 98,
+      },
+      {
+        day: "2026-12-03",
+        method: "GET",
+        route: "<unmatched>",
+        count: 5_000,
+        errors: 0,
+        total_ms: 5_000,
+        max_ms: 5,
+        slow_count: 0,
+        ms_le_50: 5_000,
+        ms_le_100: 5_000,
+        ms_le_300: 5_000,
+        ms_le_1000: 5_000,
+      },
+      {
+        day: "2026-12-03",
+        method: "GET",
+        route: "<other>",
+        count: 100,
+        errors: 0,
+        total_ms: 100,
+        max_ms: 5,
+        slow_count: 0,
+        ms_le_50: 100,
+        ms_le_100: 100,
+        ms_le_300: 100,
+        ms_le_1000: 100,
+      },
+    ]);
+
+    expect(MonitoringRepository.readingStats("2026-12-03", "2026-12-03")).toMatchObject({
+      count: 100,
+      ms_le_300: 96,
+    });
+    expect(digestText(AT)).toContain("p95 300 ms");
+  });
+
   it("els dilluns porta el resum setmanal dins del mateix missatge", () => {
     // 7 de desembre de 2026 és dilluns.
     const monday = digestText("2026-12-07T08:30:00.000Z");
@@ -214,6 +290,16 @@ describe("digest", () => {
 
     const friday = digestText(AT);
     expect(friday).not.toContain("Resum setmanal");
+  });
+});
+
+describe("tick anterior", () => {
+  it("ignora un tick anterior a l'arrencada i mesura un endarreriment", () => {
+    const started = Date.parse("2026-12-04T08:00:00.000Z");
+
+    expect(minutesSinceTick("2026-12-04T07:59:00.000Z", AT, started)).toBeNull();
+    expect(minutesSinceTick("2026-12-04T08:20:00.000Z", AT, started)).toBe(10);
+    expect(minutesSinceTick(null, AT, started)).toBeNull();
   });
 });
 

@@ -36,6 +36,9 @@ const COOLDOWN_MS = 30 * 60 * 1000;
 export const DIGEST_MINUTE_OF_DAY = 9 * 60 + 30;
 
 /** Clau de `monitoring_meta` on viu l'estat de totes les regles. */
+/** Instant en què aquest procés va carregar el mòdul: separa reinici de bloqueig. */
+const PROCESS_STARTED_AT = Date.now();
+
 const STATE_KEY = "alerts_state";
 
 /** Clau de `monitoring_meta` amb el silenci de desplegament (ISO). */
@@ -146,7 +149,9 @@ const RULES: readonly Rule[] = [
   {
     key: "osm_error",
     level: "P2",
-    ticks: 24 * 60,
+    // Les 24 h ja les porta el valor (`updated_at`); acumular-hi 24 h més de
+    // ticks faria que l'avís arribés a les 48 h del primer error.
+    ticks: 1,
     high: 0.5,
     low: 0.5,
     value: (s) => s.staleOsmErrors,
@@ -229,7 +234,9 @@ const RULES: readonly Rule[] = [
   {
     key: "stale_tick",
     level: "P2",
-    ticks: 5,
+    // La duració és el propi valor (> 10 min des de l'últim tick): un sol tick
+    // endarrerit ja és el senyal, perquè el següent tornarà a posar el comptador a zero.
+    ticks: 1,
     high: 10,
     low: 5,
     value: (s) => s.minutesSinceTick,
@@ -456,6 +463,27 @@ export function loadStates(): AlertStates {
   }
 }
 
+/**
+ * Minuts des de l'últim tick. Retorna `null` si el tick és anterior a aquesta
+ * arrencada: un reinici no és que el monitoratge s'hagi encallat, i el primer
+ * tick no ha de disparar cap avís.
+ */
+export function minutesSinceTick(
+  lastTickAt: string | null,
+  now: string,
+  startedAt: number,
+): number | null {
+  if (!lastTickAt) {
+    return null;
+  }
+  const last = Date.parse(lastTickAt);
+  const end = Date.parse(now);
+  if (!Number.isFinite(last) || !Number.isFinite(end) || last < startedAt) {
+    return null;
+  }
+  return Math.max(0, (end - last) / 60_000);
+}
+
 /** Foto de les mètriques a partir de la BD, la finestra en memòria i MQTT. */
 export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
   const now = deps.clock.nowIso();
@@ -488,9 +516,7 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
       "ERROR",
       isoAgo(now, 24 * 60 * 60_000),
     ),
-    minutesSinceTick: lastTick
-      ? Math.max(0, (Date.parse(now) - Date.parse(lastTick)) / 60_000)
-      : null,
+    minutesSinceTick: minutesSinceTick(lastTick, now, PROCESS_STARTED_AT),
     mqttDown: !mqttService.isAvailable(),
     newIssues5m: issues.total,
     newIssueOccurrences5m: issues.occurrences,
@@ -588,13 +614,15 @@ function sumDays(from: string, to: string): { requests: number; errors: number }
 export function digestText(now: string): string {
   const today = dayOf(now);
   const yesterday = daysBefore(today, 1);
-  const [day] = MonitoringRepository.statsByDay(yesterday, yesterday);
+  const day = MonitoringRepository.statsByDay(yesterday, yesterday)[0] ?? null;
   const requests = day?.count ?? 0;
   const errors = day?.errors ?? 0;
   const slow = day?.slow ?? 0;
+  // El p95 és el del panell: només rutes de lectura, sense `<unmatched>` ni `<other>`.
+  const reading = MonitoringRepository.readingStats(yesterday, yesterday);
   const p95 = p95FromBuckets(
-    [day?.ms_le_50 ?? 0, day?.ms_le_100 ?? 0, day?.ms_le_300 ?? 0, day?.ms_le_1000 ?? 0],
-    requests,
+    [reading.ms_le_50, reading.ms_le_100, reading.ms_le_300, reading.ms_le_1000],
+    reading.count,
   );
   const top = MonitoringRepository.statsByRoute(yesterday, yesterday).slice(0, 3);
   const from24h = isoAgo(now, 24 * 60 * 60_000);
@@ -616,9 +644,11 @@ export function digestText(now: string): string {
 
   const lines = [
     `📊 <b>Digest del monitoratge</b> · ${DATE_FORMAT.format(new Date(now))}`,
-    `Ahir: ${intText(requests)} peticions, ${intText(errors)} errors 5xx (${rateText(
-      requests > 0 ? (errors * 1_000) / requests : 0,
-    )}), p95 ${p95 === null ? "—" : `${p95} ms`}, ${intText(slow)} lentes`,
+    day === null
+      ? "Ahir: sense dades de peticions (cap fila a request_stats)"
+      : `Ahir: ${intText(requests)} peticions, ${intText(errors)} errors 5xx (${rateText(
+          requests > 0 ? (errors * 1_000) / requests : 0,
+        )}), p95 ${p95 === null ? "—" : `${p95} ms`}, ${intText(slow)} lentes`,
     top.length > 0
       ? `Top rutes: ${top
           .map(
