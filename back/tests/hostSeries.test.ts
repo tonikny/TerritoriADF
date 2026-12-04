@@ -93,7 +93,7 @@ describe("readHostSnapshot", () => {
     expect(snapshot?.at).toBe("2026-12-04T00:00:00+01:00");
   });
 
-  it("projecta el disc amb una setmana de sèrie diària", () => {
+  it("projecta el muntatge més ple amb la sèrie diària d'aquell mateix muntatge", () => {
     const dir = stateDir();
     const daily = Array.from({ length: 7 }, (_, index) => ({
       day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
@@ -102,15 +102,59 @@ describe("readHostSnapshot", () => {
     }));
     write(dir, "capacity-daily.jsonl", daily);
     write(dir, "capacity-2026-12-04.jsonl", [
-      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 95, fs_max_mnt: "/home" }),
+      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 57, fs_max_mnt: "/home" }),
     ]);
 
-    // El pitjor muntatge puja un punt al dia i va pel 56 %: (90 - 56) / 1 = 34 dies.
+    // El muntatge puja un punt al dia i avui és al 57 %: (90 - 57) / 1 = 33 dies.
     expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toEqual({
-      daysToFull: 34,
-      usedPct: 95,
+      daysToFull: 33,
+      usedPct: 57,
       mount: "/home",
     });
+  });
+
+  it("no hereta el pendent d'un altre muntatge ni projecta sense muntatge", () => {
+    const dir = stateDir();
+    write(
+      dir,
+      "capacity-daily.jsonl",
+      Array.from({ length: 7 }, (_, index) => ({
+        day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
+        fs_max_used_pct_max: 50 + index,
+        fs_max_mnt: "/",
+      })),
+    );
+    // El pitjor muntatge d'ara és un altre: el pendent de `/` no hi val.
+    write(dir, "capacity-2026-12-04.jsonl", [
+      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 80, fs_max_mnt: "/home" }),
+    ]);
+
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+
+    // Set dies antics de `/home` fora de la finestra no són la tendència d'ara.
+    const dayAt = (offset: number): string =>
+      new Date(Date.UTC(2026, 10, 1 + offset)).toISOString().slice(0, 10);
+    write(dir, "capacity-daily.jsonl", [
+      ...Array.from({ length: 7 }, (_, index) => ({
+        day: dayAt(index),
+        fs_max_used_pct_max: 50 + index,
+        fs_max_mnt: "/home",
+      })),
+      ...Array.from({ length: 7 }, (_, index) => ({
+        day: dayAt(7 + index),
+        fs_max_used_pct_max: 40,
+        fs_max_mnt: "/",
+      })),
+    ]);
+
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+
+    // Sense `fs_max_mnt` a la mostra crua, l'avís no podria dir de quin disc parla.
+    write(dir, "capacity-2026-12-04.jsonl", [
+      sample("2026-12-04T08:05:00+01:00", { fs_max_used_pct: 80, fs_max_mnt: null }),
+    ]);
+
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
   });
 
   it("no projecta res sense setmana o amb el disc pla", () => {

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Mostres de 5 min que formen la finestra de 30 min de les regles. */
-const WINDOW = 6;
+export const HOST_WINDOW_SAMPLES = 6;
 
 /** Dies de sèrie diària per projectar el disc: per sota, no és una tendència. */
 const PROJECTION_POINTS = 7;
@@ -18,12 +18,12 @@ const FULL_PCT = 90;
 
 /** El que les regles del host necessiten, ja agregat de la sèrie. */
 export interface HostDisk {
-  /** Dies fins que el pitjor muntatge arribi al 90 %, a la velocitat de la setmana. */
+  /** Dies fins que aquest muntatge arribi al 90 %, a la velocitat de la setmana. */
   daysToFull: number;
-  /** Ús de la darrera mostra del pitjor muntatge, en %. */
+  /** Ús del muntatge a la darrera mostra, en %. */
   usedPct: number;
-  /** Muntatge pitjor de la darrera mostra; `null` si el JSON antic no el portava. */
-  mount: string | null;
+  /** Muntatge més ple de la darrera mostra: el mateix que anomena l'avís. */
+  mount: string;
 }
 
 export interface HostSnapshot {
@@ -82,15 +82,27 @@ function text(row: Row | undefined, key: string): string | null {
 }
 
 /**
- * Projecta el **pitjor muntatge** (`fs_max_used_pct_max`, el pic del dia) segons
- * la sèrie diària de la darrera setmana. El muntatge i l'ús d'ara surten de la
- * darrera mostra crua, que és la parella que els correspon.
+ * Projecta el muntatge més ple de la darrera mostra (`fs_max_mnt`), que és el
+ * mateix que anomena l'avís. El pendent surt de la sèrie diària d'aquell
+ * muntatge (`fs_max_used_pct_max` dels dies en què era el pitjor) i la projecció
+ * arrenca del valor d'ara de la mostra crua: el muntatge, el percentatge i els
+ * dies parlen sempre del mateix disc. Si el pitjor muntatge ha canviat o no té
+ * set dies de sèrie, no es projecta res: heretar el pendent d'un altre disc
+ * donaria un avís que no es pot comprovar.
  */
 function diskProjection(stateDir: string, latest: Row): HostDisk | null {
+  const mount = text(latest, "fs_max_mnt");
+  const current = num(latest, "fs_max_used_pct");
+  if (mount === null || current === null) {
+    return null;
+  }
+  // Els set darrers dies plegats, tots del mateix muntatge: un `/home` antic
+  // d'abans que el pitjor muntatge canviés no és la tendència d'ara.
   const rows = readRows(path.join(stateDir, "capacity-daily.jsonl"))
     .filter((row) => text(row, "day") !== null && num(row, "fs_max_used_pct_max") !== null)
     .sort((a, b) => (text(a, "day") ?? "").localeCompare(text(b, "day") ?? ""))
-    .slice(-PROJECTION_POINTS);
+    .slice(-PROJECTION_POINTS)
+    .filter((row) => text(row, "fs_max_mnt") === mount);
   const first = rows[0];
   const last = rows[rows.length - 1];
   if (!first || !last || rows.length < PROJECTION_POINTS) {
@@ -105,9 +117,9 @@ function diskProjection(stateDir: string, latest: Row): HostDisk | null {
     return null;
   }
   return {
-    daysToFull: Math.max(0, Math.round((FULL_PCT - used) / slope)),
-    usedPct: num(latest, "fs_max_used_pct") ?? used,
-    mount: text(latest, "fs_max_mnt"),
+    daysToFull: Math.max(0, Math.round((FULL_PCT - current) / slope)),
+    usedPct: current,
+    mount,
   };
 }
 
@@ -124,7 +136,7 @@ export function readHostSnapshot(stateDir: string, days: readonly string[]): Hos
   if (!last) {
     return null;
   }
-  const window = rows.slice(-WINDOW);
+  const window = rows.slice(-HOST_WINDOW_SAMPLES);
   const first = window[0] ?? last;
   const oomKills = Math.max(0, (num(last, "oom_kills") ?? 0) - (num(first, "oom_kills") ?? 0));
 

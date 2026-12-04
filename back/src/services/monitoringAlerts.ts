@@ -19,7 +19,12 @@ import { logger } from "../utils/logger.js";
 import { telegramConfigured } from "../utils/telegram.js";
 import { config } from "../utils/config.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
-import { hostSeriesAvailable, readHostSnapshot, type HostSnapshot } from "./hostSeries.js";
+import {
+  HOST_WINDOW_SAMPLES,
+  hostSeriesAvailable,
+  readHostSnapshot,
+  type HostSnapshot,
+} from "./hostSeries.js";
 import { panelUrl } from "./monitoring.js";
 import { mqttService } from "./mqtt.js";
 import { p95FromBuckets, recentTotals } from "./requestWindow.js";
@@ -292,7 +297,9 @@ const RULES: readonly Rule[] = [
     ticks: 1,
     high: 10,
     low: 5,
-    value: (s) => (s.host ? s.host.psiMemFull : null),
+    // El text diu «màxim de 30 min»: amb menys de sis mostres encara no ho és, i
+    // un sol pic de 5 min no ha de sonar.
+    value: (s) => (s.host && s.host.samples >= HOST_WINDOW_SAMPLES ? s.host.psiMemFull : null),
     fire: (psi) =>
       [
         "🟠 P2 · Memòria del host sota pressió",
@@ -324,7 +331,8 @@ const RULES: readonly Rule[] = [
     ticks: 1,
     high: 1.5,
     low: 1,
-    value: (s) => (s.host ? s.host.loadPerCore : null),
+    // Mateixa finestra que el PSI: mitjana de 30 min o res.
+    value: (s) => (s.host && s.host.samples >= HOST_WINDOW_SAMPLES ? s.host.loadPerCore : null),
     fire: (load) =>
       [
         "🟠 P2 · CPU del host curta",
@@ -345,7 +353,7 @@ const RULES: readonly Rule[] = [
       [
         "🟠 P2 · El disc s'omple",
         `Valor: quedarien ${intText(s.host?.disk?.daysToFull ?? 0)} dies al 90 % (llindar 30 dies)`,
-        `Muntatge: ${escapeHtml(s.host?.disk?.mount ?? "el pitjor")} al ${(s.host?.disk?.usedPct ?? 0).toFixed(1).replace(".", ",")} %`,
+        `Muntatge: ${escapeHtml(s.host?.disk?.mount ?? "—")} al ${(s.host?.disk?.usedPct ?? 0).toFixed(1).replace(".", ",")} %`,
         `Panell: ${escapeHtml(panelUrl())}`,
         "Què mirar: el docker system df i els logs; abans de comprar disc, poda",
       ].join("\n"),

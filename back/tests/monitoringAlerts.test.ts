@@ -227,6 +227,26 @@ describe("regles del host", () => {
     expect(real.messages[0]?.text).toContain("62,3 %");
   });
 
+  it("PSI i load exigeixen la finestra sencera: un sol pic no avisa", () => {
+    const one = evaluate(
+      snapshot({ host: host({ samples: 1, psiMemFull: 40, loadPerCore: 3 }) }),
+      {},
+    );
+    expect(one.messages).toHaveLength(0);
+
+    const five = evaluate(
+      snapshot({ host: host({ samples: 5, psiMemFull: 40, loadPerCore: 3 }) }),
+      {},
+    );
+    expect(five.messages).toHaveLength(0);
+
+    const full = evaluate(
+      snapshot({ host: host({ samples: 6, psiMemFull: 40, loadPerCore: 3 }) }),
+      {},
+    );
+    expect(full.messages.map((message) => message.key)).toEqual(["host_psi_mem", "host_load"]);
+  });
+
   it("avisa de PSI de memòria i de load per nucli", () => {
     const psi = evaluate(snapshot({ host: host({ psiMemFull: 15 }) }), {});
     expect(psi.messages.map((message) => message.key)).toEqual(["host_psi_mem"]);
