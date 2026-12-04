@@ -20,6 +20,7 @@ import { telegramConfigured } from "../utils/telegram.js";
 import { config } from "../utils/config.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 import {
+  HOST_RAW_DAYS,
   HOST_WINDOW_SAMPLES,
   hostSeriesAvailable,
   readHostSnapshot,
@@ -582,6 +583,7 @@ export function minutesSinceTick(
 /** Foto de les mètriques a partir de la BD, la finestra en memòria i MQTT. */
 export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
   const now = deps.clock.nowIso();
+  const today = dayOf(now);
   const last5 = recentTotals(now, 5);
   const failedByIp = MonitoringRepository.accessByIp(isoAgo(now, 15 * 60_000), "fail");
   const worst = failedByIp.reduce<{ ip: string | null; total: number }>(
@@ -616,7 +618,12 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
     newIssues5m: issues.total,
     newIssueOccurrences5m: issues.occurrences,
     silencedUntil: MonitoringRepository.getMeta(SILENCE_KEY),
-    host: readHostSnapshot(config.MONITOR_STATE_DIR, [daysBefore(dayOf(now), 1), dayOf(now)]),
+    // Avui i els set dies anteriors: el lector en treu la finestra de 30 min i
+    // la tendència del disc del cru, sense passar pel plegat setmanal.
+    host: readHostSnapshot(
+      config.MONITOR_STATE_DIR,
+      Array.from({ length: HOST_RAW_DAYS }, (_, index) => daysBefore(today, index)),
+    ),
   };
 }
 

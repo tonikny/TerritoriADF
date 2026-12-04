@@ -93,27 +93,28 @@ describe("readHostSnapshot", () => {
     expect(snapshot?.at).toBe("2026-12-04T00:00:00+01:00");
   });
 
-  it("projecta el muntatge més ple amb la sèrie diària d'aquell mateix muntatge", () => {
+  it("projecta el muntatge més ple amb el cru dels últims dies, sense el plegat", () => {
     const dir = stateDir();
-    const daily = Array.from({ length: 7 }, (_, index) => ({
-      day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
-      fs_max_used_pct_max: 50 + index,
-      fs_max_mnt: "/home",
-    }));
-    write(dir, "capacity-daily.jsonl", daily);
-    write(dir, "capacity-2026-12-04.jsonl", [
-      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 57, fs_max_mnt: "/home" }),
-    ]);
+    const days = Array.from({ length: 7 }, (_, index) =>
+      new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
+    );
+    for (const [index, day] of days.entries()) {
+      write(dir, `capacity-${day}.jsonl`, [
+        sample(`${day}T08:00:00+01:00`, { fs_max_used_pct: 50 + index, fs_max_mnt: "/home" }),
+      ]);
+    }
+    // El plegat pot ser vell o no existir: la projecció no el mira.
+    write(dir, "capacity-daily.jsonl", []);
 
-    // El muntatge puja un punt al dia i avui és al 57 %: (90 - 57) / 1 = 33 dies.
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toEqual({
-      daysToFull: 33,
-      usedPct: 57,
+    // Un punt al dia i avui al 56 %: (90 - 56) / 1 = 34 dies.
+    expect(readHostSnapshot(dir, days)?.disk).toEqual({
+      daysToFull: 34,
+      usedPct: 56,
       mount: "/home",
     });
   });
 
-  it("no hereta el pendent d'un altre muntatge ni projecta sense muntatge", () => {
+  it("no projecta si el plegat té la tendència però el cru no", () => {
     const dir = stateDir();
     write(
       dir,
@@ -121,61 +122,61 @@ describe("readHostSnapshot", () => {
       Array.from({ length: 7 }, (_, index) => ({
         day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
         fs_max_used_pct_max: 50 + index,
-        fs_max_mnt: "/",
+        fs_max_mnt: "/home",
       })),
     );
+    write(dir, "capacity-2026-12-04.jsonl", [
+      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 56, fs_max_mnt: "/home" }),
+    ]);
+
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+  });
+
+  it("no hereta el pendent d'un altre muntatge ni projecta sense muntatge", () => {
+    const dir = stateDir();
+    const days = Array.from({ length: 7 }, (_, index) =>
+      new Date(Date.UTC(2026, 10, 27 + index)).toISOString().slice(0, 10),
+    );
+    for (const [index, day] of days.entries()) {
+      write(dir, `capacity-${day}.jsonl`, [
+        sample(`${day}T08:00:00+01:00`, { fs_max_used_pct: 50 + index, fs_max_mnt: "/" }),
+      ]);
+    }
     // El pitjor muntatge d'ara és un altre: el pendent de `/` no hi val.
     write(dir, "capacity-2026-12-04.jsonl", [
       sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 80, fs_max_mnt: "/home" }),
     ]);
+    const allDays = [...days, "2026-12-04"];
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
-
-    // Set dies antics de `/home` fora de la finestra no són la tendència d'ara.
-    const dayAt = (offset: number): string =>
-      new Date(Date.UTC(2026, 10, 1 + offset)).toISOString().slice(0, 10);
-    write(dir, "capacity-daily.jsonl", [
-      ...Array.from({ length: 7 }, (_, index) => ({
-        day: dayAt(index),
-        fs_max_used_pct_max: 50 + index,
-        fs_max_mnt: "/home",
-      })),
-      ...Array.from({ length: 7 }, (_, index) => ({
-        day: dayAt(7 + index),
-        fs_max_used_pct_max: 40,
-        fs_max_mnt: "/",
-      })),
-    ]);
-
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+    expect(readHostSnapshot(dir, allDays)?.disk).toBeNull();
 
     // Sense `fs_max_mnt` a la mostra crua, l'avís no podria dir de quin disc parla.
     write(dir, "capacity-2026-12-04.jsonl", [
       sample("2026-12-04T08:05:00+01:00", { fs_max_used_pct: 80, fs_max_mnt: null }),
     ]);
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+    expect(readHostSnapshot(dir, allDays)?.disk).toBeNull();
   });
 
-  it("no projecta res sense setmana o amb el disc pla", () => {
+  it("no projecta amb menys de set dies de cru o amb el disc pla", () => {
     const dir = stateDir();
-    write(dir, "capacity-daily.jsonl", [
-      { day: "2026-11-28", fs_max_used_pct_max: 50 },
-      { day: "2026-11-29", fs_max_used_pct_max: 51 },
-    ]);
-    write(dir, "capacity-2026-12-04.jsonl", [sample("2026-12-04T08:00:00+01:00")]);
+    const couple = ["2026-11-28", "2026-11-29"];
+    for (const [index, day] of couple.entries()) {
+      write(dir, `capacity-${day}.jsonl`, [
+        sample(`${day}T08:00:00+01:00`, { fs_max_used_pct: 50 + index, fs_max_mnt: "/home" }),
+      ]);
+    }
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+    expect(readHostSnapshot(dir, couple)?.disk).toBeNull();
 
-    write(
-      dir,
-      "capacity-daily.jsonl",
-      Array.from({ length: 7 }, (_, index) => ({
-        day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
-        fs_max_used_pct_max: 50,
-      })),
+    // Set dies plans: sense pendent positiu, no s'afirma cap data.
+    const flat = Array.from({ length: 7 }, (_, index) =>
+      new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
     );
+    for (const day of flat) {
+      write(dir, `capacity-${day}.jsonl`, [sample(`${day}T08:00:00+01:00`)]);
+    }
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
+    expect(readHostSnapshot(dir, flat)?.disk).toBeNull();
   });
 });
