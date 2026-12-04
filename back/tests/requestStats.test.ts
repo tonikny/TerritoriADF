@@ -229,9 +229,9 @@ describe("retenció", () => {
     expect(runRetentionIfDue({ ...defaultDeps, clock })).toBe(false);
   });
 
-  it("no corre abans de les 04:00 locals", () => {
-    // 03:30 a Madrid: encara no toca (els backups no han acabat).
-    const clock = clockAt("2026-12-04T02:30:00.000Z");
+  it("no corre abans de les 04:15 locals", () => {
+    // 04:10 a Madrid: els backups de les 04:00 encara poden estar en marxa.
+    const clock = clockAt("2026-12-04T03:10:00.000Z");
     expect(runRetentionIfDue({ ...defaultDeps, clock })).toBe(false);
     expect(MonitoringRepository.getMeta("last_retention_at")).toBeNull();
   });

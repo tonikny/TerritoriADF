@@ -112,7 +112,7 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
 
   // Totes les rutes són natives: esquema Zod i `preHandler` (sessió, permís i
   // abast d'ADF) declarats al costat del handler.
-  registerRoutes(app);
+  registerRoutes(app, services);
 
   registerNotFound(app);
 

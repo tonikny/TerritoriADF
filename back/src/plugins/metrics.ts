@@ -37,8 +37,8 @@ const TICK_MS = 60_000;
 /** Dies que es guarden les dades de cada taula (vegeu `docs/ARCHITECTURE.md` §2.4). */
 const RETENTION_DAYS = { events: 30, access: 180, summaries: 400 } as const;
 
-/** Hora local a partir de la qual es pot fer la retenció (després dels backups). */
-const RETENTION_HOUR = 4;
+/** Hora local a partir de la qual es pot fer la retenció (després dels backups de les 04:00). */
+const RETENTION_MINUTE_OF_DAY = 4 * 60 + 15;
 
 /** `day` és la clau de totes les taules de resum: hora local, no UTC. */
 const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
@@ -48,9 +48,10 @@ const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
-const HOUR_FORMAT = new Intl.DateTimeFormat("en-GB", {
+const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Madrid",
   hour: "2-digit",
+  minute: "2-digit",
   hourCycle: "h23",
 });
 
@@ -212,14 +213,14 @@ export function resetStats(): void {
 }
 
 /** Data `YYYY-MM-DD` de fa `days` dies (sobre el calendari, no sobre mil·lisegons). */
-function daysBefore(day: string, days: number): string {
+export function subtractDays(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00.000Z`);
   date.setUTCDate(date.getUTCDate() - days);
   return date.toISOString().slice(0, 10);
 }
 
 /**
- * Retenció: un cop al dia, a partir de les 04:00 locals (després dels backups).
+ * Retenció: un cop al dia, a partir de les 04:15 locals (després dels backups de les 04:00).
  * Els errors agrupats (`monitoring_issues`) no s'esborren mai. Retorna si ha
  * corregut, que és el que comproven els tests.
  */
@@ -231,16 +232,17 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
   if (last && dayOf(last) === today) {
     return false;
   }
-  if (Number(HOUR_FORMAT.format(new Date(now))) < RETENTION_HOUR) {
+  const [hour, minute] = TIME_FORMAT.format(new Date(now)).split(":").map(Number);
+  if ((hour ?? 0) * 60 + (minute ?? 0) < RETENTION_MINUTE_OF_DAY) {
     return false;
   }
 
   const result = MonitoringRepository.applyRetention({
     now,
-    eventsBefore: `${daysBefore(today, RETENTION_DAYS.events)}T00:00:00.000Z`,
-    accessBefore: `${daysBefore(today, RETENTION_DAYS.access)}T00:00:00.000Z`,
-    statsBefore: daysBefore(today, RETENTION_DAYS.summaries),
-    activityBefore: daysBefore(today, RETENTION_DAYS.summaries),
+    eventsBefore: `${subtractDays(today, RETENTION_DAYS.events)}T00:00:00.000Z`,
+    accessBefore: `${subtractDays(today, RETENTION_DAYS.access)}T00:00:00.000Z`,
+    statsBefore: subtractDays(today, RETENTION_DAYS.summaries),
+    activityBefore: subtractDays(today, RETENTION_DAYS.summaries),
   });
 
   log.info(result, "Retenció del monitoratge aplicada");
@@ -265,7 +267,7 @@ let timer: NodeJS.Timeout | null = null;
 /**
  * Arrencar l'interval de 60 s. Inactiu amb `NODE_ENV=test` (els tests criden
  * `flushStats()` a mà) i amb `unref()` perquè un procés sense peticions no es
- * quedi viu només pel temporitzador.
+ * quedi viu només pel temporitzador. S'atura des del hook `onClose`.
  */
 export function startMetricsTimer(deps: ServiceDeps = defaultDeps): void {
   if (process.env.NODE_ENV === "test" || timer) {
@@ -298,6 +300,11 @@ export function registerMetrics(app: FastifyInstance, deps: ServiceDeps = defaul
       userId: request.authUser?.id ?? null,
     });
     done();
+  });
+
+  // Si algú tanca l'aplicació (shutdown o un test), el temporitzador no queda viu.
+  app.addHook("onClose", () => {
+    stopMetricsTimer();
   });
 
   startMetricsTimer(deps);

@@ -101,3 +101,86 @@ export interface UserActivityDay {
   requests: number;
   last_at: string | null;
 }
+
+/** Comptadors del període que es pinten al panell. */
+export interface MonitoringOverviewCounters {
+  requests: number;
+  errors: number;
+  slow: number;
+  /** Errors per cada 1.000 peticions, amb una decimal. */
+  error_rate: number;
+  /** Peticions a rutes que no existeixen (bots, enllaços trencats). */
+  unmatched: number;
+  /** Errors agrupats en estat `open`. */
+  open_issues: number;
+  /** Usuaris diferents amb activitat al període. */
+  active_users: number;
+  /** Accessos amb resultat `fail` al període (sostre de 5.000 files). */
+  failed_logins: number;
+  /** Accessos amb resultat `blocked` al període (sostre de 5.000 files). */
+  blocked_logins: number;
+}
+
+/** Un dia de la sèrie del resum. */
+export interface MonitoringDailyPoint {
+  day: string;
+  requests: number;
+  errors: number;
+  slow: number;
+}
+
+/** Una ruta del rànquing del resum. */
+export interface MonitoringRouteSummary {
+  method: string;
+  route: string;
+  requests: number;
+  errors: number;
+  /** Mil·lisegons de mitjana per petició. */
+  avg_ms: number;
+  max_ms: number;
+  slow: number;
+}
+
+/** Un usuari actiu del període. */
+export interface MonitoringActiveUser {
+  user_id: string;
+  /** `null` si l'usuari ja no existeix: la fila d'activitat hi queda. */
+  username: string | null;
+  requests: number;
+  last_at: string | null;
+}
+
+/** Resposta de `GET /api/monitoring/overview?days=7|30`. */
+export interface MonitoringOverview {
+  days: number;
+  /** Primer i últim dia del període (`YYYY-MM-DD`). */
+  from: string;
+  to: string;
+  counters: MonitoringOverviewCounters;
+  /** Un punt per dia del període, buits inclosos, del més antic al més nou. */
+  daily: MonitoringDailyPoint[];
+  /** Les 10 rutes amb més peticions del període. */
+  routes: MonitoringRouteSummary[];
+  /** Els 10 usuaris amb més peticions del període. */
+  users: MonitoringActiveUser[];
+  /** Els 20 accessos més recents (de qualsevol data). */
+  accesses: AccessEvent[];
+}
+
+/** Resposta de `GET /api/monitoring/issues`. */
+export interface MonitoringIssueList {
+  issues: MonitoringIssue[];
+  /** Errors en estat `open`, independentment del filtre de la consulta. */
+  open: number;
+}
+
+/** Resposta de `GET /api/monitoring/issues/:id/events`. */
+export interface MonitoringIssueEvents {
+  issue: MonitoringIssue;
+  events: MonitoringEvent[];
+}
+
+/** Resposta de `GET /api/monitoring/access`. */
+export interface MonitoringAccessList {
+  events: AccessEvent[];
+}
