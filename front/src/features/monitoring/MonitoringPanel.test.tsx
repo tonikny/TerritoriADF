@@ -52,6 +52,7 @@ const fixtures = vi.hoisted(() => {
         last_retention_at: lastSeen,
         alerts_enabled: true,
         silenced_until: null,
+        host_series: true,
       },
     },
     issue: {

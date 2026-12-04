@@ -85,6 +85,11 @@ const configSchema = z.object({
   // Scope necessari: write_api
   OSM_ACCESS_TOKEN: z.string().optional(),
   OSM_API_URL: z.string().default("https://api.openstreetmap.org/api/0.6"),
+
+  // Sèrie de capacitat del host (`capacity-sample.sh`). Al contenidor hi arriba
+  // per un muntatge de només lectura; en desenvolupament no hi és i les regles
+  // del host queden inactives.
+  MONITOR_STATE_DIR: z.string().default("/var/lib/territoriadf-monitor"),
 });
 
 const parsed = configSchema.safeParse(process.env);

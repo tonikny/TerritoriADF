@@ -162,6 +162,8 @@ export interface MonitoringMonitorHealth {
   alerts_enabled: boolean;
   /** Silenci de desplegament actiu fins a aquest ISO. */
   silenced_until: string | null;
+  /** `true` si el backend veu la sèrie de capacitat del host; si no, les regles del host són inactives. */
+  host_series: boolean;
 }
 
 /** Resposta de `GET /api/monitoring/overview?days=7|30`. */

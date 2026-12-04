@@ -25,6 +25,7 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     newIssues5m: 0,
     newIssueOccurrences5m: 0,
     silencedUntil: null,
+    host: null,
     ...overrides,
   };
 }
@@ -85,6 +86,23 @@ check(
   "cinc errors nous són un sol missatge",
   burst.messages.length === 1 && burst.messages[0]?.text.includes("132 ocurrències") === true,
 );
+
+const oom = evaluate(
+  snapshot({
+    host: {
+      at: AT,
+      samples: 6,
+      oomKills: 1,
+      psiMemFull: 0,
+      swapUsedPct: 0,
+      swapActive: false,
+      loadPerCore: 0.2,
+      diskDaysToFull: null,
+    },
+  }),
+  {},
+);
+check("un OOM del host avisa al primer tick", oom.messages[0]?.key === "host_oom");
 
 say(failures === 0 ? "\nTot bé." : `\n${failures} comprovacions fallides.`);
 process.exit(failures === 0 ? 0 : 1);

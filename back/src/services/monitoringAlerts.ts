@@ -17,7 +17,9 @@ import { HidrantsRepository } from "../db/repositories/hidrantsRepository.js";
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { logger } from "../utils/logger.js";
 import { telegramConfigured } from "../utils/telegram.js";
+import { config } from "../utils/config.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
+import { hostSeriesAvailable, readHostSnapshot, type HostSnapshot } from "./hostSeries.js";
 import { panelUrl } from "./monitoring.js";
 import { mqttService } from "./mqtt.js";
 import { p95FromBuckets, recentTotals } from "./requestWindow.js";
@@ -70,6 +72,8 @@ export interface AlertSnapshot {
   newIssueOccurrences5m: number;
   /** Silenci de desplegament: cap avís fins a aquest ISO. */
   silencedUntil: string | null;
+  /** Sèrie de capacitat del host; `null` si no hi és (per exemple en desenvolupament). */
+  host: HostSnapshot | null;
 }
 
 /** Estat d'una regla. Es desa a `monitoring_meta` perquè sobrevisqui un reinici. */
@@ -261,6 +265,87 @@ const RULES: readonly Rule[] = [
         `Valor: ${intText(count)} errors nous en 5 min, ${occurrencesText(s.newIssueOccurrences5m)}`,
         `Panell: ${escapeHtml(panelUrl())}`,
         "Què mirar: la llista d'errors oberts; l'últim desplegament explica la resta",
+      ].join("\n"),
+  },
+  {
+    key: "host_oom",
+    level: "P1",
+    // És un esdeveniment: la finestra ja el manté 30 min i, quan surt de la
+    // finestra, la regla es desactiva sola sense missatge de recuperació.
+    ticks: 1,
+    high: 0.5,
+    low: 0.5,
+    value: (s) => (s.host ? s.host.oomKills : null),
+    fire: (count) =>
+      [
+        "🔴 P1 · OOM kill al host",
+        `Valor: ${intText(count)} processos morts pel kernel en 30 min`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la memòria dels contenidors (docker stats) i el swap del host",
+      ].join("\n"),
+  },
+  {
+    key: "host_psi_mem",
+    level: "P2",
+    ticks: 1,
+    high: 10,
+    low: 5,
+    value: (s) => (s.host ? s.host.psiMemFull : null),
+    fire: (psi) =>
+      [
+        "🟠 P2 · Memòria del host sota pressió",
+        `Valor: PSI full ${psi.toFixed(1).replace(".", ",")} % (màxim de 30 min; llindar 10 %)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: docker stats i el swap; si no baixa, cal més RAM",
+      ].join("\n"),
+  },
+  {
+    key: "host_swap",
+    level: "P2",
+    ticks: 1,
+    high: 50,
+    low: 45,
+    // Sense si/so, el swap ocupat és memòria parada i no pressió (el mateix criteri
+    // que el veredicte de `capacity-report.sh`).
+    value: (s) => (s.host ? (s.host.swapActive ? s.host.swapUsedPct : 0) : null),
+    fire: (pct) =>
+      [
+        "🟠 P2 · El host fa servir swap de debò",
+        `Valor: swap al ${pct.toFixed(1).replace(".", ",")} % amb si/so actius (llindar 50 %)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la memòria dels contenidors; el swap sol no és pressió",
+      ].join("\n"),
+  },
+  {
+    key: "host_load",
+    level: "P2",
+    ticks: 1,
+    high: 1.5,
+    low: 1,
+    value: (s) => (s.host ? s.host.loadPerCore : null),
+    fire: (load) =>
+      [
+        "🟠 P2 · CPU del host curta",
+        `Valor: load1 ${load.toFixed(1).replace(".", ",")} per nucli (màxim de 30 min; llindar 1,5)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: docker stats i el push d'OSM; si es manté, cal més vCPU",
+      ].join("\n"),
+  },
+  {
+    key: "host_disk",
+    level: "P2",
+    ticks: 1,
+    // El valor és el marge: positiu vol dir que s'omple en menys de 30 dies.
+    high: 0.5,
+    low: 0.5,
+    value: (s) =>
+      s.host === null || s.host.diskDaysToFull === null ? null : 30 - s.host.diskDaysToFull,
+    fire: (_margin, s) =>
+      [
+        "🟠 P2 · El disc s'omple",
+        `Valor: quedarien ${intText(s.host?.diskDaysToFull ?? 0)} dies al 90 % (llindar 30 dies)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el docker system df i els logs; abans de comprar disc, poda",
       ].join("\n"),
   },
 ];
@@ -521,6 +606,7 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
     newIssues5m: issues.total,
     newIssueOccurrences5m: issues.occurrences,
     silencedUntil: MonitoringRepository.getMeta(SILENCE_KEY),
+    host: readHostSnapshot(config.MONITOR_STATE_DIR, [daysBefore(dayOf(now), 1), dayOf(now)]),
   };
 }
 
@@ -719,12 +805,13 @@ export function runDigestIfDue(
 }
 
 /** Estat llegible per al panell (el que no és a la BD, no s'inventa). */
-export function monitorHealth(): {
+export function monitorHealth(deps: ServiceDeps = defaultDeps): {
   last_tick_at: string | null;
   last_digest_on: string | null;
   last_retention_at: string | null;
   alerts_enabled: boolean;
   silenced_until: string | null;
+  host_series: boolean;
 } {
   return {
     last_tick_at: MonitoringRepository.getMeta("last_tick_at"),
@@ -732,5 +819,6 @@ export function monitorHealth(): {
     last_retention_at: MonitoringRepository.getMeta("last_retention_at"),
     alerts_enabled: telegramConfigured(),
     silenced_until: MonitoringRepository.getMeta(SILENCE_KEY),
+    host_series: hostSeriesAvailable(config.MONITOR_STATE_DIR, dayOf(deps.clock.nowIso())),
   };
 }

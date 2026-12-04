@@ -22,6 +22,7 @@ import {
   type AlertSnapshot,
   type AlertStates,
 } from "../src/services/monitoringAlerts.js";
+import type { HostSnapshot } from "../src/services/hostSeries.js";
 import { p95FromBuckets } from "../src/services/requestWindow.js";
 
 /** 09:30 a Madrid del 4 de desembre (UTC+1). */
@@ -44,6 +45,21 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     newIssues5m: 0,
     newIssueOccurrences5m: 0,
     silencedUntil: null,
+    host: null,
+    ...overrides,
+  };
+}
+
+function host(overrides: Partial<HostSnapshot> = {}): HostSnapshot {
+  return {
+    at: AT,
+    samples: 6,
+    oomKills: 0,
+    psiMemFull: 0,
+    swapUsedPct: 0,
+    swapActive: false,
+    loadPerCore: 0.2,
+    diskDaysToFull: null,
     ...overrides,
   };
 }
@@ -173,6 +189,49 @@ describe("regles d'avís", () => {
     expect(result.messages.map((message) => message.key)).toEqual(["issues_burst"]);
     expect(result.messages[0]?.text).toContain("5 errors nous");
     expect(result.messages[0]?.text).toContain("132 ocurrències");
+  });
+});
+
+describe("regles del host", () => {
+  it("sense sèrie no avisa de res", () => {
+    expect(evaluate(snapshot({ host: null }), {}).messages).toHaveLength(0);
+  });
+
+  it("un OOM kill és P1 i surt al primer tick", () => {
+    const result = evaluate(snapshot({ host: host({ oomKills: 2 }) }), {});
+
+    expect(result.messages.map((message) => message.key)).toEqual(["host_oom"]);
+    expect(result.messages[0]?.text).toContain("2 processos morts");
+  });
+
+  it("el swap només avisa si hi ha si/so", () => {
+    const parked = evaluate(snapshot({ host: host({ swapUsedPct: 70, swapActive: false }) }), {});
+    expect(parked.messages).toHaveLength(0);
+
+    const real = evaluate(snapshot({ host: host({ swapUsedPct: 62.3, swapActive: true }) }), {});
+    expect(real.messages.map((message) => message.key)).toEqual(["host_swap"]);
+    expect(real.messages[0]?.text).toContain("62,3 %");
+  });
+
+  it("avisa de PSI de memòria i de load per nucli", () => {
+    const psi = evaluate(snapshot({ host: host({ psiMemFull: 15 }) }), {});
+    expect(psi.messages.map((message) => message.key)).toEqual(["host_psi_mem"]);
+
+    const load = evaluate(snapshot({ host: host({ loadPerCore: 1.8 }) }), {});
+    expect(load.messages.map((message) => message.key)).toEqual(["host_load"]);
+  });
+
+  it("projecta el disc: avisa per sota de 30 dies i calla amb marge", () => {
+    const close = evaluate(snapshot({ host: host({ diskDaysToFull: 12 }) }), {});
+    expect(close.messages.map((message) => message.key)).toEqual(["host_disk"]);
+    expect(close.messages[0]?.text).toContain("12 dies");
+
+    expect(evaluate(snapshot({ host: host({ diskDaysToFull: 120 }) }), {}).messages).toHaveLength(
+      0,
+    );
+    expect(evaluate(snapshot({ host: host({ diskDaysToFull: null }) }), {}).messages).toHaveLength(
+      0,
+    );
   });
 });
 

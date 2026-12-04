@@ -85,6 +85,13 @@ export function MonitoringSummary() {
               </p>
             )}
 
+            {!data.monitor.host_series && (
+              <p className="text-xs text-muted m-0">
+                Sèrie del host no muntada: les alertes de capacitat (OOM, swap, disc) queden
+                inactives.
+              </p>
+            )}
+
             {data.routes.length > 0 && (
               <table className="w-full text-xs border-collapse">
                 <thead>
