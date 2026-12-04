@@ -3,7 +3,20 @@ import { logger } from "./logger.js";
 
 const log = logger.child({ module: "telegram", operation: "send" });
 
-export async function sendTelegramMessage(text: string) {
+/**
+ * Si el bot global està configurat. Sense token o sense xat, les alertes i el
+ * digest no poden arribar enlloc: s'ha de dir a l'arrencada i al panell, no
+ * deixar-ho caure en un `log.warn` que ningú llegeix.
+ */
+export function telegramConfigured(): boolean {
+  return Boolean(config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_CHAT_ID);
+}
+
+/**
+ * Enviar text al xat de l'admin. `silent` afegeix `disable_notification`: el
+ * digest i el resum setmanal s'han de poder llegir sense interrompre.
+ */
+export async function sendTelegramMessage(text: string, options: { silent?: boolean } = {}) {
   const TELEGRAM_BOT_TOKEN = config.TELEGRAM_BOT_TOKEN;
   const TELEGRAM_CHAT_ID = config.TELEGRAM_CHAT_ID;
 
@@ -24,6 +37,7 @@ export async function sendTelegramMessage(text: string) {
           is_disabled: false,
           prefer_large_media: true,
         },
+        ...(options.silent === true ? { disable_notification: true } : {}),
       }),
     });
 

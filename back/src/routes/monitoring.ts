@@ -20,6 +20,8 @@ import { NotFoundError } from "../errors.js";
 import { requireAuth, requirePermission } from "../plugins/authorize.js";
 import { dayOf, subtractDays } from "../plugins/metrics.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { monitorHealth } from "../services/monitoringAlerts.js";
+import { p95FromBuckets } from "../services/requestWindow.js";
 
 /** Dades d'usuaris i d'errors: cap memòria cau intermèdia. */
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -108,6 +110,7 @@ export function registerMonitoringRoutes(
 
       const byDay = MonitoringRepository.statsByDay(from, today);
       const byRoute = MonitoringRepository.statsByRoute(from, today);
+      const reading = MonitoringRepository.readingStats(from, today);
 
       // Les sumes de totes les rutes donen els comptadors del període.
       let requests = 0;
@@ -148,6 +151,10 @@ export function registerMonitoringRoutes(
           slow,
           // Errors per cada 1.000 peticions, amb una decimal.
           error_rate: requests > 0 ? Math.round(((errors * 1_000) / requests) * 10) / 10 : 0,
+          p95_ms: p95FromBuckets(
+            [reading.ms_le_50, reading.ms_le_100, reading.ms_le_300, reading.ms_le_1000],
+            reading.count,
+          ),
           unmatched: byRoute.find((row) => row.route === "<unmatched>")?.count ?? 0,
           open_issues: MonitoringRepository.countIssues("open"),
           active_users: MonitoringRepository.countActiveUsers(from, today),
@@ -160,6 +167,7 @@ export function registerMonitoringRoutes(
         daily: dailySeries(byDay, today, days),
         routes,
         users,
+        monitor: monitorHealth(),
       };
 
       return reply.headers(NO_STORE).send(body);

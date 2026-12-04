@@ -72,11 +72,13 @@ export function MonitoringAccess() {
         )}
 
         <ul className="space-y-1 list-none p-0 m-0">
-          {events.data?.map((event) => {
+          {events.data?.map((event, index) => {
             const outcome = ACCESS_RESULT_LABELS[event.result];
             return (
               <li
-                key={`${event.at}-${event.request_id ?? event.username ?? ""}`}
+                // `access_events` no té id: dues entrades del mateix usuari al
+                // mateix mil·lisegon serien la mateixa clau, així que l'índex hi entra.
+                key={`${event.at}-${index}`}
                 className="flex flex-wrap items-baseline gap-x-2"
               >
                 <span className="text-xs text-muted tabular-nums">{agoText(event.at)}</span>

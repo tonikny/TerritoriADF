@@ -13,6 +13,7 @@ import {
   dayOf,
   flushStats,
   isExcludedRoute,
+  recordRequest,
   resetStats,
   runRetentionIfDue,
 } from "../src/plugins/metrics.js";
@@ -104,6 +105,31 @@ describe("buffer i flush", () => {
     const slow = rows.find((row) => row.route === "/api/prova-stats-lenta");
     expect(slow?.slow_count).toBe(1);
     expect(slow?.max_ms).toBeGreaterThanOrEqual(1_000);
+  });
+
+  it("compta els buckets de latència i en treu el p95", () => {
+    for (const durationMs of [20, 90, 200, 1_500]) {
+      recordRequest({
+        at: "2026-12-04T10:00:00.000Z",
+        method: "GET",
+        route: "/api/hidrants",
+        statusCode: 200,
+        durationMs,
+        userId: null,
+      });
+    }
+
+    flushStats();
+
+    const [row] = MonitoringRepository.listStats();
+    expect(row).toMatchObject({
+      count: 4,
+      slow_count: 1,
+      ms_le_50: 1,
+      ms_le_100: 2,
+      ms_le_300: 3,
+      ms_le_1000: 3,
+    });
   });
 
   it("apunta l'activitat del dia només quan hi ha usuari", async () => {

@@ -7,6 +7,22 @@ export function agoText(iso: string | null | undefined): string {
   return iso ? timeAgo(Date.parse(iso)) : "—";
 }
 
+/** Hora local curta («19:42») a partir d'un ISO; «—» si no és una data. */
+export function clockText(iso: string | null | undefined): string {
+  if (!iso) {
+    return "—";
+  }
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+  return date.toLocaleTimeString("ca-ES", {
+    timeZone: "Europe/Madrid",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Durada en mil·lisegons, arrodonida: «12 ms». */
 export function msText(ms: number): string {
   return `${Math.round(ms)} ms`;

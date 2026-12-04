@@ -3,6 +3,13 @@ import type { FastifyInstance } from "fastify";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import {
+  buildSnapshot,
+  recordDatabaseSize,
+  runAlerts,
+  runDigestIfDue,
+} from "../services/monitoringAlerts.js";
+import { bucketIndexOf, recordSample, resetWindow } from "../services/requestWindow.js";
 import { logger } from "../utils/logger.js";
 import { routeTemplate } from "./errors.js";
 
@@ -74,6 +81,8 @@ interface StatsEntry {
   totalMs: number;
   maxMs: number;
   slowCount: number;
+  /** `ms_le_50/100/300/1000`: el p95 sense desar cap petició. */
+  buckets: [number, number, number, number];
 }
 
 interface ActivityEntry {
@@ -106,6 +115,10 @@ export function recordRequest(sample: RequestSample): void {
     return;
   }
 
+  // La finestra de minuts és la que avaluen les alertes (5 i 15 min): no pot
+  // sortir de `request_stats`, que és diari.
+  recordSample(sample);
+
   const day = dayOf(sample.at);
   const durationMs = Math.max(0, Math.round(sample.durationMs));
   const key = `${day} ${sample.method} ${sample.route}`;
@@ -126,6 +139,7 @@ export function recordRequest(sample: RequestSample): void {
       totalMs: 0,
       maxMs: 0,
       slowCount: 0,
+      buckets: [0, 0, 0, 0],
     };
     statsBuffer.set(targetKey, entry);
   }
@@ -133,6 +147,13 @@ export function recordRequest(sample: RequestSample): void {
   entry.count += 1;
   entry.totalMs += durationMs;
   entry.maxMs = Math.max(entry.maxMs, durationMs);
+  const bucket = bucketIndexOf(durationMs);
+  if (bucket !== null) {
+    // Buckets acumulats: 40 ms compta a `≤ 50`, `≤ 100`, `≤ 300` i `≤ 1000`.
+    for (let index = bucket; index < entry.buckets.length; index++) {
+      entry.buckets[index] = (entry.buckets[index] ?? 0) + 1;
+    }
+  }
   if (sample.statusCode >= 500) {
     entry.errors += 1;
   }
@@ -177,11 +198,10 @@ export function flushStats(): void {
     total_ms: entry.totalMs,
     max_ms: entry.maxMs,
     slow_count: entry.slowCount,
-    // Els buckets de latència (p95) arriben al pas 7; mentrestant queden a 0.
-    ms_le_50: 0,
-    ms_le_100: 0,
-    ms_le_300: 0,
-    ms_le_1000: 0,
+    ms_le_50: entry.buckets[0] ?? 0,
+    ms_le_100: entry.buckets[1] ?? 0,
+    ms_le_300: entry.buckets[2] ?? 0,
+    ms_le_1000: entry.buckets[3] ?? 0,
   }));
 
   const activity: UserActivityDay[] = [...activityBuffer.values()].map((entry) => ({
@@ -210,6 +230,7 @@ export function flushStats(): void {
 export function resetStats(): void {
   statsBuffer.clear();
   activityBuffer.clear();
+  resetWindow();
 }
 
 /** Data `YYYY-MM-DD` de fa `days` dies (sobre el calendari, no sobre mil·lisegons). */
@@ -250,11 +271,32 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
 }
 
 /**
- * Una passada del temporitzador: abocar el buffer i, si toca, la retenció. El
- * digest i els avisos s'hi afegiran al pas 7, dins d'aquest mateix interval.
+ * Una passada del temporitzador de 60 s: abocar el buffer, deixar el rastre del
+ * tick, avaluar les alertes, mirar el digest i, si toca, la retenció. Cada peça
+ * va en el seu `try`: una que falli no ha d'aturar les altres.
  */
 export function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
+
+  try {
+    MonitoringRepository.setMeta("last_tick_at", deps.clock.nowIso());
+    recordDatabaseSize(deps);
+  } catch (err) {
+    log.error({ err }, "No s'ha pogut desar l'estat del monitoratge");
+  }
+
+  try {
+    runAlerts(buildSnapshot(deps), deps);
+  } catch (err) {
+    log.error({ err }, "No s'han pogut avaluar les alertes del monitoratge");
+  }
+
+  try {
+    runDigestIfDue(deps);
+  } catch (err) {
+    log.error({ err }, "No s'ha pogut enviar el digest del monitoratge");
+  }
+
   try {
     runRetentionIfDue(deps);
   } catch (err) {

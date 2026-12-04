@@ -109,6 +109,8 @@ export interface MonitoringOverviewCounters {
   slow: number;
   /** Errors per cada 1.000 peticions, amb una decimal. */
   error_rate: number;
+  /** p95 aproximat de les rutes de lectura del període; `null` sense prou mostra. */
+  p95_ms: number | null;
   /** Peticions a rutes que no existeixen (bots, enllaços trencats). */
   unmatched: number;
   /** Errors agrupats en estat `open`. */
@@ -149,6 +151,19 @@ export interface MonitoringActiveUser {
   last_at: string | null;
 }
 
+/** Estat del propi monitor: el que fa que una dada congelada no enganyi. */
+export interface MonitoringMonitorHealth {
+  /** ISO de l'última passada del buffer de mètriques. */
+  last_tick_at: string | null;
+  /** `YYYY-MM-DD` del darrer digest enviat. */
+  last_digest_on: string | null;
+  last_retention_at: string | null;
+  /** `false` si falten `TELEGRAM_BOT_TOKEN` o `TELEGRAM_CHAT_ID`: alertes mudes. */
+  alerts_enabled: boolean;
+  /** Silenci de desplegament actiu fins a aquest ISO. */
+  silenced_until: string | null;
+}
+
 /** Resposta de `GET /api/monitoring/overview?days=7|30`. */
 export interface MonitoringOverview {
   days: number;
@@ -162,6 +177,8 @@ export interface MonitoringOverview {
   routes: MonitoringRouteSummary[];
   /** Els 10 usuaris amb més peticions del període. */
   users: MonitoringActiveUser[];
+  /** Salut del propi monitor: últim tick, digest, retenció i alertes. */
+  monitor: MonitoringMonitorHealth;
 }
 
 /** Resposta de `GET /api/monitoring/issues`. */

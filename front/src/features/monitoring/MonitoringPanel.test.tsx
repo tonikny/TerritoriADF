@@ -26,6 +26,7 @@ const fixtures = vi.hoisted(() => {
         errors: 3,
         slow: 1,
         error_rate: 25,
+        p95_ms: 180,
         unmatched: 2,
         open_issues: 1,
         active_users: 4,
@@ -45,6 +46,13 @@ const fixtures = vi.hoisted(() => {
         },
       ],
       users: [],
+      monitor: {
+        last_tick_at: lastSeen,
+        last_digest_on: "2026-12-04",
+        last_retention_at: lastSeen,
+        alerts_enabled: true,
+        silenced_until: null,
+      },
     },
     issue: {
       id: 1,
@@ -127,6 +135,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   state.permissions = ["view_monitoring"];
+  fixtures.overview.monitor.alerts_enabled = true;
 });
 
 describe("MonitoringPanel", () => {
@@ -157,14 +166,25 @@ describe("MonitoringPanel", () => {
     expect(screen.getByText("Error: boom")).toBeTruthy();
   });
 
-  it("el resum ensenya comptadors i el rànquing de rutes", () => {
+  it("el resum ensenya comptadors, p95 i el rànquing de rutes", () => {
     render(<MonitoringPanel />);
     openSection(/Resum/);
 
     // «Peticions» és una mètrica i la capçalera de la taula.
     expect(screen.getAllByText("Peticions").length).toBeGreaterThan(0);
     expect(screen.getAllByText("120").length).toBeGreaterThan(0);
+    expect(screen.getByText("p95 de lectura")).toBeTruthy();
+    expect(screen.getByText("180 ms")).toBeTruthy();
     expect(screen.getByText("GET /api/hidrants")).toBeTruthy();
+  });
+
+  it("sense bot, el resum diu que les alertes estan desactivades", () => {
+    fixtures.overview.monitor.alerts_enabled = false;
+
+    render(<MonitoringPanel />);
+    openSection(/Resum/);
+
+    expect(screen.getByText(/Alertes desactivades/)).toBeTruthy();
   });
 
   it("els accessos es poden filtrar i ensenyen el resultat", () => {

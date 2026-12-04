@@ -1,5 +1,8 @@
 import { and, desc, eq, gte, lt, lte, sql, type SQL } from "drizzle-orm";
 
+/** Rutes que no entren al p95 de lectura: el monitoratge i l'autenticació. */
+const NON_READING_ROUTES = ["/api/tracking/stream"];
+
 import type {
   AccessEvent,
   AccessEventResult,
@@ -226,6 +229,20 @@ export const MonitoringRepository = {
       .all() as AccessEvent[];
   },
 
+  /**
+   * Accessos per IP d'un resultat des de `from`, de la IP amb més a la que menys:
+   * és el que distingeix un atac d'una persona que s'equivoca de contrasenya.
+   */
+  accessByIp(from: string, result: AccessEventResult): { ip: string | null; total: number }[] {
+    return db
+      .select({ ip: accessEvents.ip, total: sql<number>`count(*)` })
+      .from(accessEvents)
+      .where(and(gte(accessEvents.at, from), eq(accessEvents.result, result)))
+      .groupBy(accessEvents.ip)
+      .orderBy(desc(sql`count(*)`))
+      .all();
+  },
+
   /** Quants accessos compleixen el filtre, sense portar-se les files. */
   countAccess(options: { from?: string; to?: string; result?: AccessEventResult } = {}): number {
     const conditions: SQL[] = [];
@@ -243,6 +260,34 @@ export const MonitoringRepository = {
       .select({ total: sql<number>`count(*)` })
       .from(accessEvents)
       .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .get();
+
+    return row?.total ?? 0;
+  },
+
+  /**
+   * Fingerprints nous des de `from` i les ocurrències que han sumat. És el que
+   * alimenta la regla d'agrupació: a partir de cinc en cinc minuts, un sol avís.
+   */
+  issuesSince(from: string): { total: number; occurrences: number } {
+    const row = db
+      .select({
+        total: sql<number>`count(*)`,
+        occurrences: sql<number>`coalesce(sum(${monitoringIssues.count}), 0)`,
+      })
+      .from(monitoringIssues)
+      .where(gte(monitoringIssues.first_seen, from))
+      .get();
+
+    return { total: row?.total ?? 0, occurrences: row?.occurrences ?? 0 };
+  },
+
+  /** Errors resolts o ignorats des de `from`. */
+  countIssuesResolvedSince(from: string): number {
+    const row = db
+      .select({ total: sql<number>`count(*)` })
+      .from(monitoringIssues)
+      .where(gte(monitoringIssues.resolved_at, from))
       .get();
 
     return row?.total ?? 0;
@@ -317,13 +362,26 @@ export const MonitoringRepository = {
   statsByDay(
     from: string,
     to: string,
-  ): { day: string; count: number; errors: number; slow: number }[] {
+  ): {
+    day: string;
+    count: number;
+    errors: number;
+    slow: number;
+    ms_le_50: number;
+    ms_le_100: number;
+    ms_le_300: number;
+    ms_le_1000: number;
+  }[] {
     return db
       .select({
         day: requestStats.day,
         count: sql<number>`sum(${requestStats.count})`,
         errors: sql<number>`sum(${requestStats.errors})`,
         slow: sql<number>`sum(${requestStats.slow_count})`,
+        ms_le_50: sql<number>`sum(${requestStats.ms_le_50})`,
+        ms_le_100: sql<number>`sum(${requestStats.ms_le_100})`,
+        ms_le_300: sql<number>`sum(${requestStats.ms_le_300})`,
+        ms_le_1000: sql<number>`sum(${requestStats.ms_le_1000})`,
       })
       .from(requestStats)
       .where(and(gte(requestStats.day, from), lte(requestStats.day, to)))
@@ -363,6 +421,53 @@ export const MonitoringRepository = {
       .groupBy(requestStats.method, requestStats.route)
       .orderBy(desc(sql`sum(${requestStats.count})`))
       .all();
+  },
+
+  /**
+   * Buckets de latència de les rutes de lectura (GET d'API, sense monitoratge ni
+   * autenticació) del període. És la base del p95 del panell.
+   */
+  readingStats(
+    from: string,
+    to: string,
+  ): {
+    count: number;
+    ms_le_50: number;
+    ms_le_100: number;
+    ms_le_300: number;
+    ms_le_1000: number;
+  } {
+    const row = db
+      .select({
+        count: sql<number>`coalesce(sum(${requestStats.count}), 0)`,
+        ms_le_50: sql<number>`coalesce(sum(${requestStats.ms_le_50}), 0)`,
+        ms_le_100: sql<number>`coalesce(sum(${requestStats.ms_le_100}), 0)`,
+        ms_le_300: sql<number>`coalesce(sum(${requestStats.ms_le_300}), 0)`,
+        ms_le_1000: sql<number>`coalesce(sum(${requestStats.ms_le_1000}), 0)`,
+      })
+      .from(requestStats)
+      .where(
+        and(
+          gte(requestStats.day, from),
+          lte(requestStats.day, to),
+          eq(requestStats.method, "GET"),
+          sql`${requestStats.route} NOT LIKE '/api/monitoring%'`,
+          sql`${requestStats.route} NOT LIKE '/api/auth%'`,
+          sql`${requestStats.route} NOT IN (${sql.join(
+            NON_READING_ROUTES.map((route) => sql`${route}`),
+            sql`, `,
+          )})`,
+        ),
+      )
+      .get();
+
+    return {
+      count: row?.count ?? 0,
+      ms_le_50: row?.ms_le_50 ?? 0,
+      ms_le_100: row?.ms_le_100 ?? 0,
+      ms_le_300: row?.ms_le_300 ?? 0,
+      ms_le_1000: row?.ms_le_1000 ?? 0,
+    };
   },
 
   /** Suma l'activitat per usuari del buffer de 60 s (`(day, user_id)`). */

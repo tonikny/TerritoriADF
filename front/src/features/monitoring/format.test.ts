@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agoText, barWidth, msText, rateText } from "./format";
+import { agoText, barWidth, clockText, msText, rateText } from "./format";
 
 describe("formats del monitoratge", () => {
   it("deixa un guió quan no hi ha hora", () => {
@@ -14,6 +14,13 @@ describe("formats del monitoratge", () => {
 
     expect(agoText(twoMinutesAgo)).toBe("fa 2 min");
     expect(agoText(threeHoursAgo)).toBe("fa 3 h");
+  });
+
+  it("passa un ISO a l'hora local i no a la UTC", () => {
+    // 18:42 UTC del desembre és 19:42 a Madrid.
+    expect(clockText("2026-12-04T18:42:00.000Z")).toBe("19:42");
+    expect(clockText(null)).toBe("—");
+    expect(clockText("no-és-una-data")).toBe("—");
   });
 
   it("formata mil·lisegons i taxes amb coma decimal", () => {

@@ -1,6 +1,6 @@
 import { db } from "../index.js";
 import { hidrants } from "../schema.js";
-import { count, eq, and, ne, inArray, notInArray } from "drizzle-orm";
+import { count, eq, and, ne, inArray, lt, notInArray } from "drizzle-orm";
 import type { SyncStatus } from "@territoriadf/contracts/sync";
 import type {
   HidrantOsmTags,
@@ -57,6 +57,28 @@ export const HidrantsRepository = {
       .where(eq(hidrants.adf_id, adfId))
       .get();
     return res?.count || 0;
+  },
+
+  /**
+   * Hidrants en un estat de sincronització que no s'han tocat des de `before`.
+   * És el senyal de «fa un dia que és en error i no baixa».
+   */
+  countSyncStatusOlderThan(status: SyncStatus, before: string): number {
+    const row = db
+      .select({ total: count() })
+      .from(hidrants)
+      .where(and(eq(hidrants.sync_status, status), lt(hidrants.updated_at, before)))
+      .get();
+    return row?.total ?? 0;
+  },
+
+  /** Recompte per `sync_status`: el backlog que es paga i el que espera push. */
+  syncStatusCounts(): { status: SyncStatus; total: number }[] {
+    return db
+      .select({ status: hidrants.sync_status, total: count() })
+      .from(hidrants)
+      .groupBy(hidrants.sync_status)
+      .all() as { status: SyncStatus; total: number }[];
   },
 
   findActiveByAdf(adfId: number): HidrantData[] {

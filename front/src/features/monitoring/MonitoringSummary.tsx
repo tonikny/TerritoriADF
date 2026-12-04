@@ -4,7 +4,7 @@ import { apiErrorMessage } from "@/shared/api/client";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { compactSelectClass } from "@/styles/uiStyles";
-import { barWidth, msText, rateText } from "./format";
+import { agoText, barWidth, clockText, msText, rateText } from "./format";
 import { useMonitoringOverview } from "./useMonitoring";
 
 /** Número gran amb la seva etiqueta. */
@@ -60,12 +60,30 @@ export function MonitoringSummary() {
               <Metric label="Peticions" value={data.counters.requests} />
               <Metric label="Errors 5xx" value={data.counters.errors} />
               <Metric label="Taxa d'errors" value={rateText(data.counters.error_rate)} />
+              <Metric
+                label="p95 de lectura"
+                value={data.counters.p95_ms === null ? "—" : msText(data.counters.p95_ms)}
+              />
               <Metric label="Peticions lentes" value={data.counters.slow} />
               <Metric label="Usuaris actius" value={data.counters.active_users} />
               <Metric label="Errors oberts" value={data.counters.open_issues} />
               <Metric label="Logins fallits" value={data.counters.failed_logins} />
               <Metric label="Bloquejos" value={data.counters.blocked_logins} />
             </div>
+
+            <div className="text-xs text-muted leading-snug">
+              Últim tick: {agoText(data.monitor.last_tick_at)} · Últim digest:{" "}
+              {data.monitor.last_digest_on ?? "encara no"}
+              {data.monitor.silenced_until &&
+                ` · Silenci fins a les ${clockText(data.monitor.silenced_until)}`}
+            </div>
+
+            {!data.monitor.alerts_enabled && (
+              <p className="text-xs text-warn m-0">
+                Alertes desactivades: falten <code>TELEGRAM_BOT_TOKEN</code> o{" "}
+                <code>TELEGRAM_CHAT_ID</code>. El digest no s'envia.
+              </p>
+            )}
 
             {data.routes.length > 0 && (
               <table className="w-full text-xs border-collapse">

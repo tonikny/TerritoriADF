@@ -1,0 +1,706 @@
+// Motor d'alertes i digest del monitoratge.
+//
+// `evaluate()` és **pura**: rep una foto de les mètriques i l'estat desat, i
+// retorna els missatges i l'estat nou. Així es pot provar sense xarxa, sense
+// rellotge i sense BD, i les set regles de conducta viuen en un sol lloc:
+// transició (no estat), llindar + duració, histèresi, cooldown per clau a la BD,
+// agrupació, recuperació només per als P1 i silenci de desplegament.
+//
+// L'ordre dels missatges i el contingut són els de la fitxa
+// (`local-doc/branches/monitoratge/monitoratge.md`): què passa, a qui afecta,
+// des de quan i què mirar. Cap secret ni cos de petició; la IP sí, perquè el xat
+// és el de l'admin i ja la veu al panell.
+import fs from "node:fs";
+import path from "node:path";
+
+import { HidrantsRepository } from "../db/repositories/hidrantsRepository.js";
+import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
+import { logger } from "../utils/logger.js";
+import { telegramConfigured } from "../utils/telegram.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
+import { panelUrl } from "./monitoring.js";
+import { mqttService } from "./mqtt.js";
+import { p95FromBuckets, recentTotals } from "./requestWindow.js";
+
+const log = logger.child({ module: "monitoring", operation: "alerts" });
+
+export type AlertLevel = "P1" | "P2";
+
+/** Finestra dels P2: fora d'aquestes hores l'avís s'ajorna, no es perd. */
+const P2_WINDOW = { from: 8 * 60, to: 22 * 60 };
+
+/** Cooldown per clau: el mateix que el dels errors (`monitoring_issues.last_alert_at`). */
+const COOLDOWN_MS = 30 * 60 * 1000;
+
+/** Hora local a partir de la qual surt el digest (mitja hora després del host). */
+export const DIGEST_MINUTE_OF_DAY = 9 * 60 + 30;
+
+/** Clau de `monitoring_meta` on viu l'estat de totes les regles. */
+const STATE_KEY = "alerts_state";
+
+/** Clau de `monitoring_meta` amb el silenci de desplegament (ISO). */
+const SILENCE_KEY = "silenced_until";
+
+/** Foto de les mètriques que avalua el motor. Tot el que no hi és, no s'alerta. */
+export interface AlertSnapshot {
+  /** ISO de l'instant de la passada. */
+  now: string;
+  /** Peticions i errors ≥ 500 dels últims 5 min (finestra en memòria). */
+  requests5m: number;
+  errors5m: number;
+  /** 401 dels últims 5 min i logins correctes de la mateixa finestra. */
+  unauthorized5m: number;
+  loginsOk5m: number;
+  /** p95 aproximat de les rutes de lectura; `null` si no hi ha prou mostra. */
+  p95Ms: number | null;
+  /** Màxim de logins fallits des d'una sola IP en 15 min. */
+  maxFailedPerIp15m: number;
+  failedIp15m: string | null;
+  blocked1h: number;
+  /** Hidrants en `ERROR` que no s'han tocat en 24 h. */
+  staleOsmErrors: number;
+  /** Minuts des de l'últim tick del buffer; `null` si encara no n'hi ha hagut. */
+  minutesSinceTick: number | null;
+  mqttDown: boolean;
+  /** Fingerprints nous dels últims 5 min i les seves ocurrències. */
+  newIssues5m: number;
+  newIssueOccurrences5m: number;
+  /** Silenci de desplegament: cap avís fins a aquest ISO. */
+  silencedUntil: string | null;
+}
+
+/** Estat d'una regla. Es desa a `monitoring_meta` perquè sobrevisqui un reinici. */
+export interface RuleState {
+  active: boolean;
+  above_since: string | null;
+  ticks: number;
+  last_sent_at: string | null;
+  /** Si l'activació actual ha enviat missatge (una recuperació sense avís no envia res). */
+  notified: boolean;
+}
+
+export type AlertStates = Record<string, RuleState>;
+
+export interface AlertMessage {
+  key: string;
+  level: AlertLevel;
+  text: string;
+}
+
+interface Rule {
+  key: string;
+  level: AlertLevel;
+  /** Ticks seguits per sobre del llindar abans d'avisar. */
+  ticks: number;
+  high: number;
+  /** Per sota d'aquest valor es considera resolt (histèresi). */
+  low: number;
+  /** Finestra horària pròpia; sense, la dels P2. */
+  window?: { from: number; to: number };
+  value: (snapshot: AlertSnapshot) => number | null;
+  fire: (value: number, snapshot: AlertSnapshot, since: string | null) => string;
+  recover?: (value: number, snapshot: AlertSnapshot) => string;
+}
+
+const MQTT_WINDOW = { from: 7 * 60, to: 21 * 60 };
+
+const RULES: readonly Rule[] = [
+  {
+    key: "rate_5xx",
+    level: "P1",
+    ticks: 5,
+    high: 20,
+    low: 15,
+    value: (s) => (s.requests5m >= 50 ? (s.errors5m * 1_000) / s.requests5m : null),
+    fire: (rate, s, since) =>
+      [
+        "🔴 P1 · Errors 5xx en allau",
+        `Valor: ${rateText(rate)} (${s.errors5m} errors en ${intText(s.requests5m)} peticions en 5 min; llindar 20 ‰)`,
+        `Des de: ${sinceText(since, s.now)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: els errors agrupats del panell i l'últim desplegament",
+      ].join("\n"),
+    recover: (rate) =>
+      [
+        "✅ P1 resolt · Errors 5xx en allau",
+        `Valor: ${rateText(rate)} (per sota de 15 ‰)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+      ].join("\n"),
+  },
+  {
+    key: "latency_p95",
+    level: "P2",
+    ticks: 3,
+    high: 300,
+    low: 250,
+    value: (s) => s.p95Ms,
+    fire: (p95, s, since) =>
+      [
+        "🟠 P2 · Latència alta",
+        `Valor: p95 ${Math.round(p95)} ms (llindar 300 ms)`,
+        `Des de: ${sinceText(since, s.now)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el rànquing de rutes del resum i el disc del host",
+      ].join("\n"),
+  },
+  {
+    key: "osm_error",
+    level: "P2",
+    ticks: 24 * 60,
+    high: 0.5,
+    low: 0.5,
+    value: (s) => s.staleOsmErrors,
+    fire: (count, s, since) =>
+      [
+        "🟠 P2 · Hidrants en error d'OSM",
+        `Valor: ${intText(count)} en ERROR sense moure's en 24 h`,
+        `Des de: ${sinceText(since, s.now)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el panell d'OSM i el token de l'API",
+      ].join("\n"),
+  },
+  {
+    key: "failed_logins",
+    level: "P2",
+    ticks: 15,
+    high: 9.5,
+    low: 4,
+    value: (s) => s.maxFailedPerIp15m,
+    fire: (count, s) =>
+      [
+        "🟠 P2 · Logins fallits seguits",
+        `Valor: ${intText(count)} fallits en 15 min des de ${escapeHtml(s.failedIp15m ?? "una IP desconeguda")}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: si és algú que s'equivoca o un atac; el fre de login ja bloqueja",
+      ].join("\n"),
+  },
+  {
+    key: "blocked_logins",
+    level: "P2",
+    ticks: 5,
+    high: 4.5,
+    low: 1,
+    value: (s) => s.blocked1h,
+    fire: (count) =>
+      [
+        "🟠 P2 · Bloquejos del fre de login",
+        `Valor: ${intText(count)} en 1 h (llindar 5)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la IP i l'usuari dels accessos bloquejats",
+      ].join("\n"),
+  },
+  {
+    key: "unauthorized_flood",
+    level: "P1",
+    ticks: 5,
+    high: 100,
+    low: 20,
+    value: (s) => (s.loginsOk5m === 0 ? s.unauthorized5m : 0),
+    fire: (count, s, since) =>
+      [
+        "🔴 P1 · 401 massiu sense cap login correcte",
+        `Valor: ${intText(count)} respostes 401 en 5 min`,
+        `Des de: ${sinceText(since, s.now)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la cookie de sessió, el proxy i l'últim desplegament",
+      ].join("\n"),
+    recover: (count) =>
+      [
+        "✅ P1 resolt · 401 massiu",
+        `Valor: ${intText(count)} respostes 401 en 5 min (per sota de 20)`,
+      ].join("\n"),
+  },
+  {
+    key: "mqtt_down",
+    level: "P2",
+    ticks: 15,
+    high: 0.5,
+    low: 0.5,
+    window: MQTT_WINDOW,
+    value: (s) => (s.mqttDown ? 1 : 0),
+    fire: (_value, s, since) =>
+      [
+        "🟠 P2 · MQTT desconnectat",
+        `Des de: ${sinceText(since, s.now)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el contenidor de Mosquitto i el mapa de seguiment",
+      ].join("\n"),
+  },
+  {
+    key: "stale_tick",
+    level: "P2",
+    ticks: 5,
+    high: 10,
+    low: 5,
+    value: (s) => s.minutesSinceTick,
+    fire: (minutes) =>
+      [
+        "🟠 P2 · El monitoratge no desa",
+        `Valor: ${Math.round(minutes)} min sense tick (llindar 10)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el log del backend i la salut de la BD",
+      ].join("\n"),
+  },
+  {
+    key: "issues_burst",
+    level: "P1",
+    ticks: 1,
+    high: 4.5,
+    low: 0.5,
+    value: (s) => s.newIssues5m,
+    fire: (count, s) =>
+      [
+        "🔴 P1 · Allau d'errors nous",
+        `Valor: ${intText(count)} errors nous en 5 min, ${occurrencesText(s.newIssueOccurrences5m)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la llista d'errors oberts; l'últim desplegament explica la resta",
+      ].join("\n"),
+  },
+];
+
+const MINUTE_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Madrid",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+const TIME_FORMAT = new Intl.DateTimeFormat("ca-ES", {
+  timeZone: "Europe/Madrid",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Madrid",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+const DATE_FORMAT = new Intl.DateTimeFormat("ca-ES", {
+  timeZone: "Europe/Madrid",
+  day: "2-digit",
+  month: "2-digit",
+});
+
+const WEEKDAY_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Madrid",
+  weekday: "short",
+});
+
+const NUMBER_FORMAT = new Intl.NumberFormat("ca-ES");
+
+function intText(value: number): string {
+  return NUMBER_FORMAT.format(Math.round(value));
+}
+
+/** Taxa per cada 1.000, amb coma decimal («1,2 ‰»). */
+export function rateText(rate: number): string {
+  return `${rate.toFixed(1).replace(".", ",")} ‰`;
+}
+
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+function occurrencesText(count: number): string {
+  return count === 1 ? "1 ocurrència" : `${intText(count)} ocurrències`;
+}
+
+/** Minuts des de mitjanit en hora local. */
+function minutesOfDay(iso: string): number {
+  const [hour, minute] = MINUTE_FORMAT.format(new Date(iso)).split(":").map(Number);
+  return (hour ?? 0) * 60 + (minute ?? 0);
+}
+
+function dayOf(iso: string): string {
+  return DAY_FORMAT.format(new Date(iso));
+}
+
+function daysBefore(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
+
+function isoAgo(now: string, ms: number): string {
+  return new Date(Date.parse(now) - ms).toISOString();
+}
+
+function sinceText(since: string | null, now: string): string {
+  if (!since) {
+    return "ara";
+  }
+  const minutes = Math.max(1, Math.round((Date.parse(now) - Date.parse(since)) / 60_000));
+  const duration = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+  return `${TIME_FORMAT.format(new Date(since))} (fa ${duration})`;
+}
+
+function emptyState(): RuleState {
+  return { active: false, above_since: null, ticks: 0, last_sent_at: null, notified: false };
+}
+
+function withinCooldown(lastSentAt: string | null, now: string): boolean {
+  if (!lastSentAt) {
+    return false;
+  }
+  const elapsed = Date.parse(now) - Date.parse(lastSentAt);
+  return Number.isFinite(elapsed) && elapsed >= 0 && elapsed < COOLDOWN_MS;
+}
+
+function isWithinWindow(iso: string, window: { from: number; to: number }): boolean {
+  const minutes = minutesOfDay(iso);
+  return minutes >= window.from && minutes < window.to;
+}
+
+function isSilenced(snapshot: AlertSnapshot): boolean {
+  return (
+    snapshot.silencedUntil !== null && Date.parse(snapshot.silencedUntil) > Date.parse(snapshot.now)
+  );
+}
+
+/**
+ * Avaluar totes les regles sobre una foto. Retorna només el que s'ha d'enviar i
+ * l'estat nou: no toca la BD, no llegeix el rellotge i no envia res.
+ */
+export function evaluate(
+  snapshot: AlertSnapshot,
+  states: AlertStates,
+): { messages: AlertMessage[]; states: AlertStates } {
+  const messages: AlertMessage[] = [];
+  const next: AlertStates = {};
+  const silenced = isSilenced(snapshot);
+
+  for (const rule of RULES) {
+    const previous = states[rule.key] ?? emptyState();
+    const state: RuleState = { ...previous };
+
+    // Amb silenci (desplegament) no es mou res: quan s'aixequi, la duració
+    // torna a comptar-se i no s'avisa d'un reinici previst.
+    if (silenced) {
+      next[rule.key] = state;
+      continue;
+    }
+
+    const value = rule.value(snapshot);
+    if (value === null) {
+      // Sense dada no es pot avaluar; si no estava activa, es reinicia la duració.
+      if (!state.active) {
+        state.ticks = 0;
+        state.above_since = null;
+      }
+      next[rule.key] = state;
+      continue;
+    }
+
+    const canSend = rule.level === "P1" || isWithinWindow(snapshot.now, rule.window ?? P2_WINDOW);
+
+    if (!state.active) {
+      if (value >= rule.high) {
+        state.ticks += 1;
+        if (state.above_since === null) {
+          state.above_since = snapshot.now;
+        }
+        if (state.ticks >= rule.ticks && canSend) {
+          // El cooldown no impedeix l'activació, només el missatge: la regla
+          // queda armada i no reenviarà fins que torni a creuar-se.
+          if (!withinCooldown(state.last_sent_at, snapshot.now)) {
+            messages.push({
+              key: rule.key,
+              level: rule.level,
+              text: rule.fire(value, snapshot, state.above_since),
+            });
+            state.last_sent_at = snapshot.now;
+            state.notified = true;
+          }
+          state.active = true;
+        }
+      } else {
+        state.ticks = 0;
+        state.above_since = null;
+      }
+    } else if (value < rule.low) {
+      state.active = false;
+      state.ticks = 0;
+      state.above_since = null;
+      if (rule.recover && state.notified && canSend) {
+        messages.push({ key: rule.key, level: rule.level, text: rule.recover(value, snapshot) });
+      }
+      state.notified = false;
+    }
+
+    next[rule.key] = state;
+  }
+
+  return { messages, states: next };
+}
+
+/** Llegir l'estat desat; un JSON trencat no ha de deixar el monitoratge mut. */
+export function loadStates(): AlertStates {
+  const raw = MonitoringRepository.getMeta(STATE_KEY);
+  if (!raw) {
+    return {};
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return typeof parsed === "object" && parsed !== null ? (parsed as AlertStates) : {};
+  } catch {
+    log.warn("L'estat de les alertes no era JSON: es torna a començar");
+    return {};
+  }
+}
+
+/** Foto de les mètriques a partir de la BD, la finestra en memòria i MQTT. */
+export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
+  const now = deps.clock.nowIso();
+  const last5 = recentTotals(now, 5);
+  const failedByIp = MonitoringRepository.accessByIp(isoAgo(now, 15 * 60_000), "fail");
+  const worst = failedByIp.reduce<{ ip: string | null; total: number }>(
+    (max, row) => (row.total > max.total ? row : max),
+    { ip: null, total: 0 },
+  );
+  const lastTick = MonitoringRepository.getMeta("last_tick_at");
+  const issues = MonitoringRepository.issuesSince(isoAgo(now, 5 * 60_000));
+
+  return {
+    now,
+    requests5m: last5.requests,
+    errors5m: last5.errors,
+    unauthorized5m: last5.unauthorized,
+    loginsOk5m: MonitoringRepository.countAccess({
+      from: isoAgo(now, 5 * 60_000),
+      result: "ok",
+    }),
+    p95Ms: p95FromBuckets(last5.readBuckets, last5.readRequests),
+    maxFailedPerIp15m: worst.total,
+    failedIp15m: worst.ip,
+    blocked1h: MonitoringRepository.countAccess({
+      from: isoAgo(now, 60 * 60_000),
+      result: "blocked",
+    }),
+    staleOsmErrors: HidrantsRepository.countSyncStatusOlderThan(
+      "ERROR",
+      isoAgo(now, 24 * 60 * 60_000),
+    ),
+    minutesSinceTick: lastTick
+      ? Math.max(0, (Date.parse(now) - Date.parse(lastTick)) / 60_000)
+      : null,
+    mqttDown: !mqttService.isAvailable(),
+    newIssues5m: issues.total,
+    newIssueOccurrences5m: issues.occurrences,
+    silencedUntil: MonitoringRepository.getMeta(SILENCE_KEY),
+  };
+}
+
+let warnedDisabled = false;
+
+/**
+ * Avaluar i enviar. Els avisos surten amb notificació (sonen); el digest i el
+ * resum setmanal, muts. Si el bot no està configurat no s'envia res i **no es
+ * desa l'estat**: el dia que es configuri, la duració torna a comptar.
+ */
+export function runAlerts(
+  snapshot: AlertSnapshot,
+  deps: ServiceDeps = defaultDeps,
+  options: { enabled?: boolean } = {},
+): AlertMessage[] {
+  const enabled = options.enabled ?? telegramConfigured();
+  if (!enabled) {
+    if (!warnedDisabled) {
+      log.warn(
+        "Alertes del monitoratge desactivades: falten TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID",
+      );
+      warnedDisabled = true;
+    }
+    return [];
+  }
+
+  const { messages, states } = evaluate(snapshot, loadStates());
+  MonitoringRepository.setMeta(STATE_KEY, JSON.stringify(states));
+
+  for (const message of messages) {
+    void deps.notifier.notifyAdmins(message.text, { silent: false });
+  }
+  return messages;
+}
+
+/**
+ * Desar la mida d'avui a `monitoring_meta` (`db_size:<day>`). El digest la
+ * compara amb la d'ahir: un creixement del 20 % en un dia és el senyal.
+ */
+export function recordDatabaseSize(deps: ServiceDeps = defaultDeps): void {
+  const bytes = databaseBytes();
+  if (bytes === null) {
+    return;
+  }
+  MonitoringRepository.setMeta(`db_size:${dayOf(deps.clock.nowIso())}`, String(bytes));
+}
+
+/** Mida de la BD (i del WAL) per al digest: el creixement que es paga. */
+export function databaseBytes(): number | null {
+  const pathToDb =
+    process.env.DB_PATH ?? path.resolve(import.meta.dirname, "../../data/territoriadf.db");
+  try {
+    let total = fs.statSync(pathToDb).size;
+    try {
+      total += fs.statSync(`${pathToDb}-wal`).size;
+    } catch {
+      // Sense WAL o amb el fitxer tancat: només compta el .db.
+    }
+    return total;
+  } catch {
+    return null;
+  }
+}
+
+function bytesText(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
+function osmCounts(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of HidrantsRepository.syncStatusCounts()) {
+    counts[row.status] = row.total;
+  }
+  return counts;
+}
+
+function sumDays(from: string, to: string): { requests: number; errors: number } {
+  let requests = 0;
+  let errors = 0;
+  for (const row of MonitoringRepository.statsByDay(from, to)) {
+    requests += row.count;
+    errors += row.errors;
+  }
+  return { requests, errors };
+}
+
+/**
+ * Text del digest diari. Els dilluns porta a més el resum setmanal dins del
+ * mateix missatge: un sol enviament, un sol so (cap) i cap cursa entre dos.
+ */
+export function digestText(now: string): string {
+  const today = dayOf(now);
+  const yesterday = daysBefore(today, 1);
+  const [day] = MonitoringRepository.statsByDay(yesterday, yesterday);
+  const requests = day?.count ?? 0;
+  const errors = day?.errors ?? 0;
+  const slow = day?.slow ?? 0;
+  const p95 = p95FromBuckets(
+    [day?.ms_le_50 ?? 0, day?.ms_le_100 ?? 0, day?.ms_le_300 ?? 0, day?.ms_le_1000 ?? 0],
+    requests,
+  );
+  const top = MonitoringRepository.statsByRoute(yesterday, yesterday).slice(0, 3);
+  const from24h = isoAgo(now, 24 * 60 * 60_000);
+  const ok = MonitoringRepository.countAccess({ from: from24h, result: "ok" });
+  const fail = MonitoringRepository.countAccess({ from: from24h, result: "fail" });
+  const blocked = MonitoringRepository.countAccess({ from: from24h, result: "blocked" });
+  const newIssues = MonitoringRepository.issuesSince(`${yesterday}T00:00:00.000Z`).total;
+  const resolved = MonitoringRepository.countIssuesResolvedSince(`${yesterday}T00:00:00.000Z`);
+  const openIssues = MonitoringRepository.countIssues("open");
+  const osm = osmCounts();
+  const staleErrors = HidrantsRepository.countSyncStatusOlderThan("ERROR", from24h);
+  const dbBytes = databaseBytes();
+  const dbYesterday = MonitoringRepository.getMeta(`db_size:${yesterday}`);
+  const growth =
+    dbBytes !== null && dbYesterday !== null && Number(dbYesterday) > 0
+      ? ((dbBytes - Number(dbYesterday)) / Number(dbYesterday)) * 100
+      : null;
+  const lastTick = MonitoringRepository.getMeta("last_tick_at");
+
+  const lines = [
+    `📊 <b>Digest del monitoratge</b> · ${DATE_FORMAT.format(new Date(now))}`,
+    `Ahir: ${intText(requests)} peticions, ${intText(errors)} errors 5xx (${rateText(
+      requests > 0 ? (errors * 1_000) / requests : 0,
+    )}), p95 ${p95 === null ? "—" : `${p95} ms`}, ${intText(slow)} lentes`,
+    top.length > 0
+      ? `Top rutes: ${top
+          .map(
+            (row) => `${escapeHtml(row.method)} ${escapeHtml(row.route)} (${intText(row.count)})`,
+          )
+          .join(" · ")}`
+      : "Top rutes: sense dades",
+    `Accessos 24 h: ${intText(ok)} ok, ${intText(fail)} fallits, ${intText(blocked)} bloquejats`,
+    `Errors: ${intText(newIssues)} nous, ${intText(resolved)} resolts · ${intText(openIssues)} oberts`,
+    `OSM: ${intText(osm.PENDING_CREATE ?? 0)} per crear, ${intText(osm.PENDING_UPDATE ?? 0)} per actualitzar, ${intText(osm.PENDING_DELETE ?? 0)} per esborrar, ${intText(osm.ERROR ?? 0)} en error (${intText(staleErrors)} fa > 24 h), ${intText(osm.CONFLICT ?? 0)} conflictes`,
+    `MQTT: ${mqttService.isAvailable() ? "connectat" : "desconnectat"} · ${intText(mqttService.getPositions().size)} usuaris amb posició`,
+    dbBytes === null
+      ? "BD: mida no disponible"
+      : `BD: ${bytesText(dbBytes)}${growth === null ? "" : ` (${growth >= 0 ? "+" : ""}${growth.toFixed(1).replace(".", ",")} % en 24 h)`}`,
+    `Monitor: últim tick ${lastTick ? `fa ${Math.max(0, Math.round((Date.parse(now) - Date.parse(lastTick)) / 60_000))} min` : "encara no"}`,
+    `Panell: ${escapeHtml(panelUrl())}`,
+  ];
+
+  if (WEEKDAY_FORMAT.format(new Date(now)) === "Mon") {
+    const weekFrom = daysBefore(today, 6);
+    const week = sumDays(weekFrom, today);
+    const weekIssues = MonitoringRepository.issuesSince(`${weekFrom}T00:00:00.000Z`).total;
+    const weekFail = MonitoringRepository.countAccess({
+      from: isoAgo(now, 7 * 24 * 60 * 60_000),
+      result: "fail",
+    });
+    const activeUsers = MonitoringRepository.countActiveUsers(weekFrom, today);
+
+    lines.push(
+      "",
+      `📅 <b>Resum setmanal</b> · ${weekFrom} → ${today}`,
+      `Peticions: ${intText(week.requests)} · Errors 5xx: ${intText(week.errors)}`,
+      `Errors nous: ${intText(weekIssues)} · Logins fallits: ${intText(weekFail)}`,
+      `Usuaris actius: ${intText(activeUsers)}`,
+    );
+  }
+
+  return lines.join("\n");
+}
+
+/**
+ * Digest diari a les 09:30 locals, un cop per dia (`last_digest_on`). Amb el bot
+ * sense configurar no es marca com enviat: seria un digest perdut en silenci.
+ */
+export function runDigestIfDue(
+  deps: ServiceDeps = defaultDeps,
+  options: { enabled?: boolean } = {},
+): boolean {
+  const enabled = options.enabled ?? telegramConfigured();
+  if (!enabled) {
+    return false;
+  }
+
+  const now = deps.clock.nowIso();
+  const today = dayOf(now);
+  if (MonitoringRepository.getMeta("last_digest_on") === today) {
+    return false;
+  }
+  if (minutesOfDay(now) < DIGEST_MINUTE_OF_DAY) {
+    return false;
+  }
+
+  const text = digestText(now);
+  MonitoringRepository.setMeta("last_digest_on", today);
+  void deps.notifier.notifyAdmins(text, { silent: true });
+  log.info({ day: today }, "Digest del monitoratge enviat");
+  return true;
+}
+
+/** Estat llegible per al panell (el que no és a la BD, no s'inventa). */
+export function monitorHealth(): {
+  last_tick_at: string | null;
+  last_digest_on: string | null;
+  last_retention_at: string | null;
+  alerts_enabled: boolean;
+  silenced_until: string | null;
+} {
+  return {
+    last_tick_at: MonitoringRepository.getMeta("last_tick_at"),
+    last_digest_on: MonitoringRepository.getMeta("last_digest_on"),
+    last_retention_at: MonitoringRepository.getMeta("last_retention_at"),
+    alerts_enabled: telegramConfigured(),
+    silenced_until: MonitoringRepository.getMeta(SILENCE_KEY),
+  };
+}

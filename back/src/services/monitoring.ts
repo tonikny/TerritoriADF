@@ -295,6 +295,17 @@ export function recordError(input: RecordErrorInput, deps: ServiceDeps = default
     return;
   }
 
+  // Agrupació: a partir de cinc fingerprints nous en cinc minuts, l'avís és un
+  // de sol (el motor d'alertes, al tick de 60 s, envia «allau d'errors nous»).
+  // Així una tempesta no són cinc missatges ni cinc cops el xat.
+  if (
+    created &&
+    MonitoringRepository.issuesSince(new Date(Date.parse(at) - 5 * 60_000).toISOString()).total >= 5
+  ) {
+    MonitoringRepository.markIssueAlerted(issue.id, at);
+    return;
+  }
+
   // L'avís surt després d'escriure a la BD i sense esperar-lo: un Telegram
   // caigut no pot canviar la resposta ni la petició.
   MonitoringRepository.markIssueAlerted(issue.id, at);

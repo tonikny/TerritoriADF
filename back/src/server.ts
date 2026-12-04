@@ -4,6 +4,7 @@ import { config } from "./utils/config.js";
 import { logger } from "./utils/logger.js";
 import { flushStats } from "./plugins/metrics.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
+import { telegramConfigured } from "./utils/telegram.js";
 
 /**
  * Punt d'entrada del procés: construeix l'app (`buildApp()`) amb la BD del
@@ -39,6 +40,16 @@ const start = async (): Promise<void> => {
       port: config.PORT,
     });
     app.log.child({ operation: "startup" }).info({ port: config.PORT }, "API running");
+
+    // Un desplegament sense bot tindria alertes i digest muts: es diu a
+    // l'arrencada (i el panell ho ensenya) en lloc de callar.
+    if (!telegramConfigured()) {
+      app.log
+        .child({ operation: "startup" })
+        .warn(
+          "Alertes i digest del monitoratge desactivats: falten TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID",
+        );
+    }
 
     startMqttService().catch((err: Error) => {
       app.log
