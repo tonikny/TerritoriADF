@@ -204,6 +204,20 @@ describe("regles del host", () => {
     expect(result.messages[0]?.text).toContain("2 processos morts");
   });
 
+  it("l'OOM es desactiva en silenci: no envia cap «resolt»", () => {
+    const fired = evaluate(snapshot({ host: host({ oomKills: 1 }) }), {});
+    expect(fired.messages.map((message) => message.key)).toEqual(["host_oom"]);
+
+    // 45 min després la mort ja no és a la finestra: la regla es tanca sense missatge.
+    const cleared = evaluate(
+      snapshot({ now: "2026-12-04T09:15:00.000Z", host: host({ oomKills: 0 }) }),
+      fired.states,
+    );
+    expect(cleared.messages).toHaveLength(0);
+    expect(cleared.states.host_oom?.active).toBe(false);
+    expect(cleared.states.host_oom?.notified).toBe(false);
+  });
+
   it("el swap només avisa si hi ha si/so", () => {
     const parked = evaluate(snapshot({ host: host({ swapUsedPct: 70, swapActive: false }) }), {});
     expect(parked.messages).toHaveLength(0);
