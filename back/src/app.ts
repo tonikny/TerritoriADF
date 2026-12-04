@@ -6,6 +6,7 @@ import type { DatabaseHandle } from "./db/database.js";
 import { setDatabase } from "./db/index.js";
 import { registerAuth } from "./plugins/auth.js";
 import { registerErrorHandler, registerNotFound } from "./plugins/errors.js";
+import { registerMetrics } from "./plugins/metrics.js";
 import { registerOpenApi } from "./plugins/openapi.js";
 import { registerOriginGuard } from "./plugins/originGuard.js";
 import { registerRoutes } from "./routes/index.js";
@@ -104,6 +105,9 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
 
   await registerAuth(app);
   registerErrorHandler(app, services);
+  // Comptador de peticions: el hook `onResponse` i l'interval de 60 s que
+  // l'aboca a la BD. Va abans de les rutes perquè totes hi passin.
+  registerMetrics(app, services);
   await registerOpenApi(app);
 
   // Totes les rutes són natives: esquema Zod i `preHandler` (sessió, permís i

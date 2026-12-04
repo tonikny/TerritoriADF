@@ -84,7 +84,7 @@ function withErrorMeta(
  * ser el mateix per a tots els ids. Al `setNotFoundHandler` la propietat no hi
  * és, encara que els tipus de Fastify la declaren obligatòria.
  */
-function routeTemplate(request: FastifyRequest): string {
+export function routeTemplate(request: FastifyRequest): string {
   return (request.routeOptions?.url as string | undefined) ?? "<unmatched>";
 }
 
