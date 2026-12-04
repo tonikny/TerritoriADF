@@ -59,8 +59,16 @@ export const MonitoringRepository = {
    * Apunta una ocurrència: si el fingerprint ja hi és, incrementa `count` i mou
    * `last_seen`; si no, obre la fila amb `count = 1`. Les dues coses van en una
    * transacció perquè dues ocurrències simultànies no es trepitgin.
+   *
+   * `previous` és la fila **abans** de tocar-la: la captura en necessita el
+   * `last_seen` i el `last_alert_at` per decidir si és una reaparició i si toca
+   * avisar.
    */
-  recordIssue(input: NewMonitoringIssue): { issue: MonitoringIssue; created: boolean } {
+  recordIssue(input: NewMonitoringIssue): {
+    issue: MonitoringIssue;
+    created: boolean;
+    previous: MonitoringIssue | null;
+  } {
     return db.transaction((tx) => {
       const existing = tx
         .select()
@@ -81,7 +89,7 @@ export const MonitoringRepository = {
           .returning()
           .get() as MonitoringIssue;
 
-        return { issue, created: false };
+        return { issue, created: false, previous: existing };
       }
 
       const issue = tx
@@ -101,7 +109,7 @@ export const MonitoringRepository = {
         .returning()
         .get() as MonitoringIssue;
 
-      return { issue, created: true };
+      return { issue, created: true, previous: null };
     });
   },
 

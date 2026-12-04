@@ -1,6 +1,8 @@
 import type { FastifyError, FastifyInstance, FastifyRequest } from "fastify";
 
 import { AppError, type ErrorCode } from "../errors.js";
+import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { recordError } from "../services/monitoring.js";
 
 const KNOWN_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
@@ -78,6 +80,15 @@ function withErrorMeta(
 }
 
 /**
+ * Plantilla de la ruta (`/api/hidrants/:id`), no la URL: el fingerprint ha de
+ * ser el mateix per a tots els ids. Al `setNotFoundHandler` la propietat no hi
+ * és, encara que els tipus de Fastify la declaren obligatòria.
+ */
+function routeTemplate(request: FastifyRequest): string {
+  return (request.routeOptions?.url as string | undefined) ?? "<unmatched>";
+}
+
+/**
  * Un únic punt de traducció error → resposta HTTP:
  * - `AppError` (domini) conserva el seu estat, el seu codi i el seu missatge.
  * - Els errors de validació d'esquema (Zod o JSON Schema) són sempre 400 amb
@@ -91,7 +102,7 @@ function withErrorMeta(
  * el hook `onSend` completa el codi i l'ID de petició quan hi falten, de manera
  * que el client no ha de mirar prosa ni conèixer cada ruta.
  */
-export function registerErrorHandler(app: FastifyInstance): void {
+export function registerErrorHandler(app: FastifyInstance, deps: ServiceDeps = defaultDeps): void {
   app.addHook("onSend", async (request, reply, payload) => {
     if (reply.statusCode < 400) {
       return payload;
@@ -118,7 +129,36 @@ export function registerErrorHandler(app: FastifyInstance): void {
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    // Només els ≥ 500: els 4xx són comportament esperat i omplirien el panell de
+    // soroll. La captura va dins d'un `try` propi, perquè el monitoratge no pot
+    // fer fallar una resposta.
+    const record = (code: ErrorCode, statusCode: number) => {
+      try {
+        recordError(
+          {
+            request: {
+              requestId: request.id,
+              method: request.method,
+              route: routeTemplate(request),
+              userId: request.authUser?.id ?? null,
+              params: request.params as Record<string, unknown>,
+              query: request.query as Record<string, unknown>,
+            },
+            error,
+            code,
+            statusCode,
+          },
+          deps,
+        );
+      } catch (err) {
+        request.log.error({ err }, "El monitoratge no ha pogut desar l'error");
+      }
+    };
+
     if (error instanceof AppError) {
+      if (error.statusCode >= 500) {
+        record(error.code, error.statusCode);
+      }
       return reply.code(error.statusCode).send(errorPayload(request, error.code, error.message));
     }
 
@@ -135,10 +175,14 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     if (error.statusCode) {
       const fallback = fallbackFor(error.statusCode);
+      if (error.statusCode >= 500) {
+        record(fallback.code, error.statusCode);
+      }
       const message = error.code.startsWith("FST_ERR_") ? fallback.message : error.message;
       return reply.code(error.statusCode).send(errorPayload(request, fallback.code, message));
     }
 
+    record("INTERNAL_ERROR", 500);
     request.log.error(error);
     return reply
       .code(500)

@@ -10,6 +10,24 @@ import { startMqttService, stopMqttService } from "./services/mqtt.js";
  * resta (plugins, rutes, autorització) viu a `app.ts` i als mòduls de `routes/`,
  * de manera que un test pot importar `buildApp()` sense obrir cap port.
  */
+/**
+ * Errors que arriben fora d'una petició: només s'hi registren, perquè no hi ha
+ * ni ruta ni `requestId` per creuar-los. Amb un `listener` l'excepció no atura
+ * el procés, així que el segon handler ho fa explícitament.
+ */
+process.on("unhandledRejection", (reason) => {
+  logger
+    .child({ module: "process", operation: "unhandledRejection" })
+    .error({ err: reason }, "Promesa rebutjada sense gestionar");
+});
+
+process.on("uncaughtException", (error) => {
+  logger
+    .child({ module: "process", operation: "uncaughtException" })
+    .fatal({ err: error }, "Excepció no capturada");
+  process.exit(1);
+});
+
 const start = async (): Promise<void> => {
   const database = getDatabase();
   const app = await buildApp({ database });

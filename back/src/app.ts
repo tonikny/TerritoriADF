@@ -9,6 +9,7 @@ import { registerErrorHandler, registerNotFound } from "./plugins/errors.js";
 import { registerOpenApi } from "./plugins/openapi.js";
 import { registerOriginGuard } from "./plugins/originGuard.js";
 import { registerRoutes } from "./routes/index.js";
+import { defaultDeps, type ServiceDeps } from "./services/deps.js";
 import { config } from "./utils/config.js";
 import { logger, maskSecretUrl } from "./utils/logger.js";
 
@@ -34,6 +35,12 @@ function requestIdFromHeader(header: string | string[] | undefined): string | nu
 export interface AppDependencies {
   /** BD on treballarà aquesta aplicació (tests, eines i futurs E2E). */
   database?: DatabaseHandle;
+  /**
+   * Ports de servei (notifier i rellotge). El que no s'hi passi fa servir el
+   * `defaultDeps` del mòdul; els tests hi passen un `Notifier` i un `Clock`
+   * falsos perquè cap test surti a la xarxa ni esperi el rellotge real.
+   */
+  services?: Partial<ServiceDeps>;
 }
 
 /**
@@ -52,6 +59,8 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
   if (deps.database) {
     setDatabase(deps.database);
   }
+
+  const services: ServiceDeps = { ...defaultDeps, ...deps.services };
 
   const app = Fastify({
     // `FastifyBaseLogger` explícit: la instància queda tipada amb el logger de
@@ -94,7 +103,7 @@ export async function buildApp(deps: AppDependencies = {}): Promise<FastifyInsta
   registerOriginGuard(app);
 
   await registerAuth(app);
-  registerErrorHandler(app);
+  registerErrorHandler(app, services);
   await registerOpenApi(app);
 
   // Totes les rutes són natives: esquema Zod i `preHandler` (sessió, permís i

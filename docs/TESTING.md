@@ -90,6 +90,7 @@ xarxa és el stream SSE, que necessita un socket real.
 | `database.test.ts`            | `createDatabase()` aplica els pragmas de cada connexió, dues instàncies són BD independents, `runMigrations()` deixa l'esquema i es pot repetir, i `inTransaction()` desfà si la funció llança.                                                                                                                                                                                                                               |
 | `repositories.test.ts`        | Els repositoris llegeixen i escriuen a la BD injectada amb `setDatabase()`, no a la del fitxer de test.                                                                                                                                                                                                                                                                                                                       |
 | `appDeps.test.ts`             | `buildApp({ database })`: login i `/api/auth/me` contra una BD temporal, amb la BD del fitxer intacta.                                                                                                                                                                                                                                                                                                                        |
+| `monitoring.test.ts`          | Captura dels errors ≥ 500 per la canonada real (`buildApp({ services })` amb `Notifier` i `Clock` falsos i dues rutes només de test): 500 genèric i `InternalServerError` del domini apuntats amb el `requestId` de la resposta, fingerprint estable amb un `id` variable, un event complet cada 5 min, cap apuntament d'un 4xx, i avís de Telegram únic, cooldown de 30 min i reaparició.                                    |
 | `osmPush.test.ts`             | `PENDING_CREATE → SYNCED`, esborrat a OSM, 409 → `CONFLICT`, actualització correcta, tags invàlids → `ERROR`, warnings → `REVIEW`, sense token, changeset buit. L'API d'OSM és un mock.                                                                                                                                                                                                                                       |
 | `osmValidator.test.ts`        | Validador de tags i `osmDiff` (funcions pures).                                                                                                                                                                                                                                                                                                                                                                               |
 | `authorize.test.ts`           | Guard d'abast ADF sol: ADF pròpia, ADF aliena (403), valor no numèric (400), ADF absent amb i sense `required: true`, admin global i petició sense sessió.                                                                                                                                                                                                                                                                    |
@@ -209,9 +210,13 @@ la qual cosa acobla el test a la ruta interna d'import.
 (`tests/incidenciesNotifications.test.ts`). La notificació s'envia després del
 commit del repositori, mai dins de la transacció.
 
+**Fet també per a la captura d'errors:** `buildApp({ services })` rep el
+`Notifier` i el `Clock` i els passa a `registerErrorHandler()`, així que
+`tests/monitoring.test.ts` comprova el missatge de Telegram sense xarxa.
+
 **Millora pendent:** `OsmGateway`, `MqttGateway` i un `fetch` injectable; que
-`buildApp()` construeixi el contenidor de dependències en lloc del `defaultDeps`
-de mòdul.
+`buildApp()` construeixi el contenidor de dependències complet en lloc del
+`defaultDeps` de mòdul.
 
 ### 4. La lògica de negoci viu barrejada amb HTTP, SQL i notificacions
 
@@ -295,12 +300,14 @@ procés viu a `src/db/index.ts`; els repositoris la llegeixen d'allà, així que
 
 **Fet:** `buildApp({ database })` rep la BD i la fa servir per a tota
 l'aplicació, que és el que necessiten els tests per fitxer i el futur `seed`
-dels E2E.
+dels E2E. `buildApp({ services })` rep també els ports de servei (`Notifier` i
+`Clock`), i els tests del monitoratge hi passen una versió falsa.
 
 **Pendent:** `config` i `logger` segueixen sent globals (la suite posa el
-degràvia a `silent` per env), i no es poden injectar serveis falsos ni
-desactivar OpenAPI. `buildApp({ config, logger, deps })` amb valors per defecte
-continua sent la millora; l'aplicació de producció no ha de canviar.
+degràvia a `silent` per env), i no es pot desactivar OpenAPI. La resta de ports
+(`OsmGateway`, `MqttGateway`, `fetch`) encara no s'injecten.
+`buildApp({ config, logger, deps })` amb valors per defecte continua sent la
+millora; l'aplicació de producció no ha de canviar.
 
 ### 11. Les migracions no eren una funció reutilitzable — resolt
 
@@ -311,8 +318,8 @@ fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
 ## Com millorar-ho, per ordre
 
 1. **Fet (ADR 0016): `createDatabase(path)` + `buildApp({ database })`**, amb una
-   BD per fitxer i fitxers en paral·lel. En queda injectar també els ports de
-   servei, no només la BD.
+   BD per fitxer i fitxers en paral·lel; i `buildApp({ services })` ja injecta el
+   `Notifier` i el `Clock`. En queda la resta de ports (OSM, MQTT i `fetch`).
 2. **Ports per a OSM, Telegram, MQTT i rellotge** (2–3 dies). Elimina els
    `vi.mock` de mòduls i fa els tests llegibles.
 3. **Extreure el push d'OSM a un job** (F-09, 3–5 dies). La màquina d'estats es
