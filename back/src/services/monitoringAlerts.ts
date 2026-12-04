@@ -35,10 +35,10 @@ const COOLDOWN_MS = 30 * 60 * 1000;
 /** Hora local a partir de la qual surt el digest (mitja hora després del host). */
 export const DIGEST_MINUTE_OF_DAY = 9 * 60 + 30;
 
-/** Clau de `monitoring_meta` on viu l'estat de totes les regles. */
 /** Instant en què aquest procés va carregar el mòdul: separa reinici de bloqueig. */
 const PROCESS_STARTED_AT = Date.now();
 
+/** Clau de `monitoring_meta` on viu l'estat de totes les regles. */
 const STATE_KEY = "alerts_state";
 
 /** Clau de `monitoring_meta` amb el silenci de desplegament (ISO). */
