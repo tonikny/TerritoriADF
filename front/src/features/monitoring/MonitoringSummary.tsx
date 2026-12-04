@@ -85,7 +85,14 @@ export function MonitoringSummary() {
               </p>
             )}
 
-            {!data.monitor.host_series && (
+            {data.monitor.host_series === "stale" && (
+              <p className="text-xs text-warn m-0">
+                Sèrie del host aturada: l'última mostra fa més de 15 min, i les alertes de capacitat
+                (OOM, swap, disc) no s'avaluen fins que el cron torni a escriure.
+              </p>
+            )}
+
+            {data.monitor.host_series === "missing" && (
               <p className="text-xs text-muted m-0">
                 Sèrie del host no muntada: les alertes de capacitat (OOM, swap, disc) queden
                 inactives.

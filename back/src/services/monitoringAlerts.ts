@@ -22,8 +22,10 @@ import { defaultDeps, type ServiceDeps } from "./deps.js";
 import {
   HOST_RAW_DAYS,
   HOST_WINDOW_SAMPLES,
-  hostSeriesAvailable,
+  hostSeriesState,
+  isHostStale,
   readHostSnapshot,
+  type HostSeriesState,
   type HostSnapshot,
 } from "./hostSeries.js";
 import { panelUrl } from "./monitoring.js";
@@ -478,7 +480,13 @@ export function evaluate(
 ): { messages: AlertMessage[]; states: AlertStates } {
   const messages: AlertMessage[] = [];
   const next: AlertStates = {};
-  const silenced = isSilenced(snapshot);
+  // Una sèrie aturada no és una foto del present: les regles del host no han de
+  // sonar amb la darrera mostra d'ahir.
+  const current =
+    snapshot.host && isHostStale(snapshot.host, snapshot.now)
+      ? { ...snapshot, host: null }
+      : snapshot;
+  const silenced = isSilenced(current);
 
   for (const rule of RULES) {
     const previous = states[rule.key] ?? emptyState();
@@ -491,7 +499,7 @@ export function evaluate(
       continue;
     }
 
-    const value = rule.value(snapshot);
+    const value = rule.value(current);
     if (value === null) {
       // Sense dada no es pot avaluar; si no estava activa, es reinicia la duració.
       if (!state.active) {
@@ -502,24 +510,24 @@ export function evaluate(
       continue;
     }
 
-    const canSend = rule.level === "P1" || isWithinWindow(snapshot.now, rule.window ?? P2_WINDOW);
+    const canSend = rule.level === "P1" || isWithinWindow(current.now, rule.window ?? P2_WINDOW);
 
     if (!state.active) {
       if (value >= rule.high) {
         state.ticks += 1;
         if (state.above_since === null) {
-          state.above_since = snapshot.now;
+          state.above_since = current.now;
         }
         if (state.ticks >= rule.ticks && canSend) {
           // El cooldown no impedeix l'activació, només el missatge: la regla
           // queda armada i no reenviarà fins que torni a creuar-se.
-          if (!withinCooldown(state.last_sent_at, snapshot.now)) {
+          if (!withinCooldown(state.last_sent_at, current.now)) {
             messages.push({
               key: rule.key,
               level: rule.level,
-              text: rule.fire(value, snapshot, state.above_since),
+              text: rule.fire(value, current, state.above_since),
             });
-            state.last_sent_at = snapshot.now;
+            state.last_sent_at = current.now;
             state.notified = true;
           }
           state.active = true;
@@ -533,7 +541,7 @@ export function evaluate(
       state.ticks = 0;
       state.above_since = null;
       if (rule.recover && state.notified && canSend) {
-        messages.push({ key: rule.key, level: rule.level, text: rule.recover(value, snapshot) });
+        messages.push({ key: rule.key, level: rule.level, text: rule.recover(value, current) });
       }
       state.notified = false;
     }
@@ -828,14 +836,17 @@ export function monitorHealth(deps: ServiceDeps = defaultDeps): {
   last_retention_at: string | null;
   alerts_enabled: boolean;
   silenced_until: string | null;
-  host_series: boolean;
+  host_series: HostSeriesState;
 } {
+  const now = deps.clock.nowIso();
+  const today = dayOf(now);
   return {
     last_tick_at: MonitoringRepository.getMeta("last_tick_at"),
     last_digest_on: MonitoringRepository.getMeta("last_digest_on"),
     last_retention_at: MonitoringRepository.getMeta("last_retention_at"),
     alerts_enabled: telegramConfigured(),
     silenced_until: MonitoringRepository.getMeta(SILENCE_KEY),
-    host_series: hostSeriesAvailable(config.MONITOR_STATE_DIR, dayOf(deps.clock.nowIso())),
+    // Amb el dia anterior n'hi ha prou per distingir «no muntada» d'«aturada».
+    host_series: hostSeriesState(config.MONITOR_STATE_DIR, [today, daysBefore(today, 1)], now),
   };
 }

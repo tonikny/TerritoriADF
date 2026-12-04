@@ -16,8 +16,11 @@ export const HOST_WINDOW_SAMPLES = 6;
 /** Dies amb mostra que formen la tendència del disc: per sota, no ho és. */
 const PROJECTION_POINTS = 7;
 
-/** Dies de cru que cal llegir: els set de la tendència i el d'avui. */
+/** Dies de cru que cal llegir: els set dies complets de la tendència i avui. */
 export const HOST_RAW_DAYS = 8;
+
+/** Edat màxima de l'última mostra: per sobre, la sèrie està aturada. */
+export const HOST_MAX_AGE_MS = 15 * 60_000;
 
 /** Ús de disc a què es projecta, com fa `capacity-report.sh`. */
 const FULL_PCT = 90;
@@ -87,6 +90,18 @@ function text(row: Row | undefined, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
+/** Instant d'una mostra. El text ISO amb fus horari no s'ordena sol (canvi d'hora). */
+function atEpoch(row: Row): number {
+  return Date.parse(text(row, "at") ?? "");
+}
+
+/** Si l'última mostra és massa vella, les regles del host no s'han d'avaluar. */
+export function isHostStale(host: { at: string }, nowIso: string): boolean {
+  const at = Date.parse(host.at);
+  const now = Date.parse(nowIso);
+  return !Number.isFinite(at) || !Number.isFinite(now) || now - at > HOST_MAX_AGE_MS;
+}
+
 /** Un dia de cru, amb el nom del fitxer per etiquetar el punt de la tendència. */
 interface DayRows {
   day: string;
@@ -95,11 +110,13 @@ interface DayRows {
 
 /**
  * Projecta el muntatge més ple de la darrera mostra (`fs_max_mnt`), que és el
- * mateix que anomena l'avís, amb el cru dels últims dies: un punt per dia (la
- * mostra amb el pitjor ús i el muntatge d'aquella mateixa mostra). No llegeix
- * `capacity-daily.jsonl`, així que no depèn que l'informe setmanal hagi plegat
- * res. Si el pitjor muntatge ha canviat o no hi ha set dies, no es projecta:
- * heretar el pendent d'un altre disc donaria un avís que no es pot comprovar.
+ * mateix que anomena l'avís, amb el cru dels dies complets: un punt per dia (la
+ * mostra amb el pitjor ús i el muntatge d'aquella mateixa mostra). El dia de la
+ * darrera mostra queda fora del pendent perquè encara creix, i la projecció
+ * arrenca del valor d'ara. No llegeix `capacity-daily.jsonl`, així que no depèn
+ * que l'informe setmanal hagi plegat res. Si el pitjor muntatge ha canviat o no
+ * hi ha set dies complets, no es projecta: heretar el pendent d'un altre disc
+ * donaria un avís que no es pot comprovar.
  */
 function diskProjection(perDay: readonly DayRows[], latest: Row): HostDisk | null {
   const mount = text(latest, "fs_max_mnt");
@@ -107,9 +124,13 @@ function diskProjection(perDay: readonly DayRows[], latest: Row): HostDisk | nul
   if (mount === null || current === null) {
     return null;
   }
+  const latestDay = perDay.find((entry) => entry.rows.includes(latest))?.day;
 
   const points: { day: string; used: number; mount: string | null }[] = [];
   for (const entry of perDay) {
+    if (entry.day === latestDay) {
+      continue;
+    }
     let peak: { used: number; mount: string | null } | null = null;
     for (const row of entry.rows) {
       const used = num(row, "fs_max_used_pct");
@@ -153,12 +174,11 @@ function diskProjection(perDay: readonly DayRows[], latest: Row): HostDisk | nul
 export function readHostSnapshot(stateDir: string, days: readonly string[]): HostSnapshot | null {
   const perDay: DayRows[] = days.map((day) => ({
     day,
-    rows: readRows(path.join(stateDir, `capacity-${day}.jsonl`)),
+    rows: readRows(path.join(stateDir, `capacity-${day}.jsonl`)).filter(
+      (row) => text(row, "at") !== null && num(row, "oom_kills") !== null,
+    ),
   }));
-  const rows = perDay
-    .flatMap((entry) => entry.rows)
-    .filter((row) => text(row, "at") !== null && num(row, "oom_kills") !== null)
-    .sort((a, b) => (text(a, "at") ?? "").localeCompare(text(b, "at") ?? ""));
+  const rows = perDay.flatMap((entry) => entry.rows).sort((a, b) => atEpoch(a) - atEpoch(b));
   const last = rows[rows.length - 1];
   if (!last) {
     return null;
@@ -181,7 +201,33 @@ export function readHostSnapshot(stateDir: string, days: readonly string[]): Hos
   };
 }
 
-/** Si el host ja ha escrit la mostra d'avui: el panell ho diu sense alarmar. */
-export function hostSeriesAvailable(stateDir: string, day: string): boolean {
-  return fs.existsSync(path.join(stateDir, `capacity-${day}.jsonl`));
+/** Estat de la sèrie per al panell: muntada i al dia, aturada o absent. */
+export type HostSeriesState = "ok" | "stale" | "missing";
+
+/**
+ * Estat de la sèrie a partir de les mostres dels dies indicats: `ok` si l'última
+ * és recent, `stale` si n'hi ha però el cron s'ha aturat, i `missing` si no n'hi
+ * ha cap. Una sèrie aturada no ha de fer sonar les regles amb dades d'ahir.
+ */
+export function hostSeriesState(
+  stateDir: string,
+  days: readonly string[],
+  nowIso: string,
+): HostSeriesState {
+  let latest: string | null = null;
+  let latestEpoch = Number.NEGATIVE_INFINITY;
+  for (const day of days) {
+    for (const row of readRows(path.join(stateDir, `capacity-${day}.jsonl`))) {
+      const at = text(row, "at");
+      const epoch = at === null ? Number.NaN : Date.parse(at);
+      if (Number.isFinite(epoch) && epoch > latestEpoch) {
+        latestEpoch = epoch;
+        latest = at;
+      }
+    }
+  }
+  if (latest === null) {
+    return "missing";
+  }
+  return isHostStale({ at: latest }, nowIso) ? "stale" : "ok";
 }

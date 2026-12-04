@@ -52,7 +52,7 @@ const fixtures = vi.hoisted(() => {
         last_retention_at: lastSeen,
         alerts_enabled: true,
         silenced_until: null,
-        host_series: true,
+        host_series: "ok",
       },
     },
     issue: {
@@ -137,6 +137,7 @@ afterEach(() => {
   vi.clearAllMocks();
   state.permissions = ["view_monitoring"];
   fixtures.overview.monitor.alerts_enabled = true;
+  fixtures.overview.monitor.host_series = "ok";
 });
 
 describe("MonitoringPanel", () => {
@@ -186,6 +187,15 @@ describe("MonitoringPanel", () => {
     openSection(/Resum/);
 
     expect(screen.getByText(/Alertes desactivades/)).toBeTruthy();
+  });
+
+  it("amb la sèrie del host aturada, el resum ho diu", () => {
+    fixtures.overview.monitor.host_series = "stale";
+
+    render(<MonitoringPanel />);
+    openSection(/Resum/);
+
+    expect(screen.getByText(/Sèrie del host aturada/)).toBeTruthy();
   });
 
   it("els accessos es poden filtrar i ensenyen el resultat", () => {
