@@ -563,7 +563,7 @@ Identitat aplanada `123/GI/007` → `123_GI_007` (`mqttNameFor()` a `back/src/se
 
 - **5 intents fallits per usuari** → aquell usuari queda bloquejat fins que caduca l'intent més antic. Un login correcte neteja el comptador.
 - **30 intents fallits per IP**, només amb `TRUST_PROXY=true`. Sense proxy de confiança no es limita per IP a posta: tots els usuaris darrere del mateix proxy compartirien comptador i es bloquejarien entre ells. Nginx ha d'escriure `X-Forwarded-For $remote_addr` (no `$proxy_add_x_forwarded_for`) perquè un client no pugui falsejar la IP.
-- El comptador és en memòria i es perd en reiniciar el procés (no s'escriu res a la BD, així no queda rastre de credencials provades).
+- El comptador és en memòria i es perd en reiniciar el procés, però **cada intent deixa rastre a `access_events`** (`back/src/services/accessLog.ts`: `kind: "login"` i `result: ok | fail | blocked`, amb el username tal com s'ha escrit, la IP i el `requestId`). Mai la contrasenya ni el hash: el rastre sobreviu el reinici, el comptador no.
 - Efecte col·lateral conegut: qui conegui un username pot bloquejar-lo 15 minuts fent 5 intents. Amb una ADF petita es considera acceptable; si molestés, es pot canviar a bloqueig per `usuari+IP`.
 
 ### 10.10 Errors de l'API

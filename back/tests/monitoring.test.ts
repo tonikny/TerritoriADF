@@ -176,6 +176,7 @@ describe("avís de Telegram", () => {
     expect(sent[0]).toContain("Error nou a l'API");
     expect(sent[0]).toContain("Ruta: GET /api/prova-generic/:id (INTERNAL_ERROR)");
     expect(sent[0]).toContain("Ref: 8f3c1a2b");
+    expect(sent[0]).toContain("1 ocurrència");
     expect(sent[0]).toContain("/panel?tab=ajustos");
     expect((sent[0] ?? "").length).toBeLessThan(4096);
 

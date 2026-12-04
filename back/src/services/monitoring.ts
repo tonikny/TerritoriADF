@@ -211,6 +211,11 @@ export function durationText(ms: number): string {
   return days === 1 ? "1 dia" : `${days} dies`;
 }
 
+/** «1 ocurrència» / «N ocurrències». */
+export function occurrencesText(count: number): string {
+  return count === 1 ? "1 ocurrència" : `${count} ocurrències`;
+}
+
 /**
  * Missatge d'avis: «què passa, on, des de quan, referència i què mirar», res
  * més. El text de l'error no hi entra (pot portar dades de la petició): hi va el
@@ -232,7 +237,7 @@ export function alertText(options: {
   return [
     reappeared ? "🔴 P1 · L'error torna a l'API" : "🔴 P1 · Error nou a l'API",
     `Ruta: ${escapeHtml(issue.method)} ${escapeHtml(issue.route)} (${escapeHtml(issue.code)})`,
-    `Des de: ${escapeHtml(sinceText)} · ${issue.count} ocurrències`,
+    `Des de: ${escapeHtml(sinceText)} · ${occurrencesText(issue.count)}`,
     `Ref: ${escapeHtml(requestId.slice(0, 8))}`,
     `Panell: ${escapeHtml(panelUrl())}`,
     `Què mirar: el stack de ${escapeHtml(issue.code)} i l'últim desplegament`,
