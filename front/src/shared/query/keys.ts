@@ -23,7 +23,16 @@ export const queryKeys = {
   osmPending: (adfId: number | null, viewer: string) => ["osm-pending", adfId, viewer] as const,
   trackingStatus: (viewer: string) => ["tracking-status", viewer] as const,
   trackingPositions: (viewer: string) => ["tracking-positions", viewer] as const,
+  // Monitoratge: dades globals (només admin), sense ADF ni visor a la clau.
+  monitoringOverview: (days: number) => ["monitoring", "overview", days] as const,
+  monitoringIssues: (status: string) => ["monitoring", "issues", status] as const,
+  monitoringIssueEvents: (id: number) => ["monitoring", "events", id] as const,
+  monitoringAccess: (result: string, username: string) =>
+    ["monitoring", "access", result, username] as const,
 };
+
+/** Prefix per invalidar tot el monitoratge d'un cop. */
+export const monitoringKeyPrefix = ["monitoring"] as const;
 
 /** Prefix per invalidar els pendents d'OSM de qualsevol ADF o visor. */
 export const osmPendingKeyPrefix = ["osm-pending"] as const;

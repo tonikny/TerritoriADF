@@ -1,0 +1,178 @@
+// @vitest-environment jsdom
+//
+// El panell de monitoratge d'Ajustos: la porta `view_monitoring`, els tres
+// blocs, el desplegable d'ocurrències i el canvi d'estat d'un error. Les dades
+// arriben mockejades: el que es prova és el que decideix la vista.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+
+import { MonitoringPanel } from "./MonitoringPanel";
+
+const state = vi.hoisted(() => ({
+  permissions: ["view_monitoring"] as string[],
+  setStatus: vi.fn(),
+}));
+
+const fixtures = vi.hoisted(() => {
+  const lastSeen = new Date(Date.now() - 2 * 60_000).toISOString();
+  return {
+    lastSeen,
+    overview: {
+      days: 7,
+      from: "2026-11-28",
+      to: "2026-12-04",
+      counters: {
+        requests: 120,
+        errors: 3,
+        slow: 1,
+        error_rate: 25,
+        unmatched: 2,
+        open_issues: 1,
+        active_users: 4,
+        failed_logins: 2,
+        blocked_logins: 0,
+      },
+      daily: [],
+      routes: [
+        {
+          method: "GET",
+          route: "/api/hidrants",
+          requests: 120,
+          errors: 3,
+          slow: 1,
+          avg_ms: 18,
+          max_ms: 240,
+        },
+      ],
+      users: [],
+    },
+    issue: {
+      id: 1,
+      fingerprint: "INTERNAL_ERROR|GET|/api/hidrants/:id",
+      code: "INTERNAL_ERROR",
+      method: "GET",
+      route: "/api/hidrants/:id",
+      message: "boom",
+      top_frame: "src/routes/hidrants.ts:10:3",
+      count: 3,
+      first_seen: lastSeen,
+      last_seen: lastSeen,
+      status: "open",
+      resolved_at: null,
+      resolved_by: null,
+      last_alert_at: null,
+    },
+    events: [
+      {
+        id: "e1",
+        issue_id: 1,
+        at: lastSeen,
+        request_id: "8f3c1a2b-1234",
+        user_id: null,
+        status_code: 500,
+        stack: "Error: boom",
+        context: {},
+      },
+    ],
+    access: [
+      {
+        at: lastSeen,
+        kind: "login",
+        result: "fail",
+        user_id: null,
+        username: "278/001",
+        ip: "10.0.0.1",
+        user_agent: "prova",
+        request_id: null,
+      },
+    ],
+  };
+});
+
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({
+    user: {
+      id: "u1",
+      username: "admin",
+      adf_id: null,
+      role: "admin",
+      permissions: state.permissions,
+    },
+  }),
+}));
+
+vi.mock("./useMonitoring", () => ({
+  useMonitoringIssues: () => ({
+    data: { issues: [fixtures.issue], open: 1 },
+    isPending: false,
+    error: null,
+  }),
+  useIssueEvents: () => ({
+    data: { issue: fixtures.issue, events: fixtures.events },
+    isPending: false,
+    error: null,
+  }),
+  useMonitoringAccess: () => ({ data: fixtures.access, isPending: false, error: null }),
+  useMonitoringOverview: () => ({ data: fixtures.overview, isPending: false, error: null }),
+  useIssueStatusMutation: () => ({ mutate: state.setStatus, isPending: false, error: null }),
+}));
+
+// El panell viu a Ajustos i no necessita cap proveïdor: tot el que consumeix
+// (sessió i dades) arriba pels mòduls mockejats.
+function openSection(name: RegExp) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  state.permissions = ["view_monitoring"];
+});
+
+describe("MonitoringPanel", () => {
+  it("amb el permís veu els tres blocs i pot resoldre un error", () => {
+    render(<MonitoringPanel />);
+
+    openSection(/Errors/);
+    expect(screen.getByText("GET /api/hidrants/:id")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Resoldre" }));
+    expect(state.setStatus).toHaveBeenCalledWith({ id: 1, status: "resolved" });
+  });
+
+  it("sense `view_monitoring` no pinta res", () => {
+    state.permissions = [];
+    const { container } = render(<MonitoringPanel />);
+
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("«Veure» desplega les ocurrències amb la referència de la petició", () => {
+    render(<MonitoringPanel />);
+    openSection(/Errors/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Veure" }));
+
+    expect(screen.getByText("8f3c1a2b")).toBeTruthy();
+    expect(screen.getByText("Error: boom")).toBeTruthy();
+  });
+
+  it("el resum ensenya comptadors i el rànquing de rutes", () => {
+    render(<MonitoringPanel />);
+    openSection(/Resum/);
+
+    // «Peticions» és una mètrica i la capçalera de la taula.
+    expect(screen.getAllByText("Peticions").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("120").length).toBeGreaterThan(0);
+    expect(screen.getByText("GET /api/hidrants")).toBeTruthy();
+  });
+
+  it("els accessos es poden filtrar i ensenyen el resultat", () => {
+    render(<MonitoringPanel />);
+    openSection(/Accessos/);
+
+    // «Fallit» surt al filtre i a la fila de l'accés.
+    expect(screen.getAllByText("Fallit").length).toBeGreaterThan(1);
+    expect(screen.getByText("278/001 · 10.0.0.1")).toBeTruthy();
+  });
+});

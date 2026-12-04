@@ -3,6 +3,7 @@ import { FONT_SCALES, getFontScale, setFontScale } from "@/utils/fontScale";
 import { compactSelectClass } from "@/styles/uiStyles";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
+import { MonitoringPanel } from "@/features/monitoring/MonitoringPanel";
 import { TelegramConfigPanel } from "@/features/telegram/TelegramConfigPanel";
 import { ENGINE_LABELS } from "@/map/core/capabilities";
 import { detectWebgl2 } from "@/map/core/engineSelection";
@@ -93,6 +94,9 @@ export function ConfigTab({
       )}
 
       <TelegramConfigPanel />
+
+      {/* Només admin: el panell mateix tanca la porta amb `view_monitoring`. */}
+      <MonitoringPanel />
     </div>
   );
 }
