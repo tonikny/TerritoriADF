@@ -270,8 +270,10 @@ const RULES: readonly Rule[] = [
   {
     key: "host_oom",
     level: "P1",
-    // És un esdeveniment: la finestra ja el manté 30 min i, quan surt de la
-    // finestra, la regla es desactiva sola sense missatge de recuperació.
+    // Excepció documentada a la recuperació dels P1: un OOM és un esdeveniment,
+    // no un estat. Quan la mort surt de la finestra de 30 min la regla es
+    // desactiva en silenci; un «resolt» només afirmaria que no n'hi ha hagut cap
+    // més, i la propera mort torna a avisar (amb el cooldown de 30 min).
     ticks: 1,
     high: 0.5,
     low: 0.5,
@@ -338,12 +340,12 @@ const RULES: readonly Rule[] = [
     // El valor és el marge: positiu vol dir que s'omple en menys de 30 dies.
     high: 0.5,
     low: 0.5,
-    value: (s) =>
-      s.host === null || s.host.diskDaysToFull === null ? null : 30 - s.host.diskDaysToFull,
+    value: (s) => (s.host?.disk ? 30 - s.host.disk.daysToFull : null),
     fire: (_margin, s) =>
       [
         "🟠 P2 · El disc s'omple",
-        `Valor: quedarien ${intText(s.host?.diskDaysToFull ?? 0)} dies al 90 % (llindar 30 dies)`,
+        `Valor: quedarien ${intText(s.host?.disk?.daysToFull ?? 0)} dies al 90 % (llindar 30 dies)`,
+        `Muntatge: ${escapeHtml(s.host?.disk?.mount ?? "el pitjor")} al ${(s.host?.disk?.usedPct ?? 0).toFixed(1).replace(".", ",")} %`,
         `Panell: ${escapeHtml(panelUrl())}`,
         "Què mirar: el docker system df i els logs; abans de comprar disc, poda",
       ].join("\n"),

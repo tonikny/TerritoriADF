@@ -34,7 +34,8 @@ function sample(at: string, extra: Record<string, unknown> = {}): Record<string,
     swap_in_kbs: 0,
     swap_out_kbs: 0,
     oom_kills: 0,
-    fs_root_used_pct: 50,
+    fs_max_used_pct: 50,
+    fs_max_mnt: "/",
     ...extra,
   };
 }
@@ -78,7 +79,7 @@ describe("readHostSnapshot", () => {
     expect(snapshot?.swapUsedPct).toBe(60);
     expect(snapshot?.swapActive).toBe(true);
     expect(snapshot?.loadPerCore).toBe(1.9);
-    expect(snapshot?.diskDaysToFull).toBeNull();
+    expect(snapshot?.disk).toBeNull();
   });
 
   it("llegeix també el dia anterior per cobrir el canvi de dia", () => {
@@ -96,34 +97,41 @@ describe("readHostSnapshot", () => {
     const dir = stateDir();
     const daily = Array.from({ length: 7 }, (_, index) => ({
       day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
-      fs_root_used_pct_last: 50 + index,
+      fs_max_used_pct_max: 50 + index,
+      fs_max_mnt: "/home",
     }));
     write(dir, "capacity-daily.jsonl", daily);
-    write(dir, "capacity-2026-12-04.jsonl", [sample("2026-12-04T08:00:00+01:00")]);
+    write(dir, "capacity-2026-12-04.jsonl", [
+      sample("2026-12-04T08:00:00+01:00", { fs_max_used_pct: 95, fs_max_mnt: "/home" }),
+    ]);
 
-    // Puja un punt al dia i va pel 56 %: queden (90 - 56) / 1 = 34 dies.
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.diskDaysToFull).toBe(34);
+    // El pitjor muntatge puja un punt al dia i va pel 56 %: (90 - 56) / 1 = 34 dies.
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toEqual({
+      daysToFull: 34,
+      usedPct: 95,
+      mount: "/home",
+    });
   });
 
   it("no projecta res sense setmana o amb el disc pla", () => {
     const dir = stateDir();
     write(dir, "capacity-daily.jsonl", [
-      { day: "2026-11-28", fs_root_used_pct_last: 50 },
-      { day: "2026-11-29", fs_root_used_pct_last: 51 },
+      { day: "2026-11-28", fs_max_used_pct_max: 50 },
+      { day: "2026-11-29", fs_max_used_pct_max: 51 },
     ]);
     write(dir, "capacity-2026-12-04.jsonl", [sample("2026-12-04T08:00:00+01:00")]);
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.diskDaysToFull).toBeNull();
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
 
     write(
       dir,
       "capacity-daily.jsonl",
       Array.from({ length: 7 }, (_, index) => ({
         day: new Date(Date.UTC(2026, 10, 28 + index)).toISOString().slice(0, 10),
-        fs_root_used_pct_last: 50,
+        fs_max_used_pct_max: 50,
       })),
     );
 
-    expect(readHostSnapshot(dir, ["2026-12-04"])?.diskDaysToFull).toBeNull();
+    expect(readHostSnapshot(dir, ["2026-12-04"])?.disk).toBeNull();
   });
 });

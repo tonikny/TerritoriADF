@@ -59,7 +59,7 @@ function host(overrides: Partial<HostSnapshot> = {}): HostSnapshot {
     swapUsedPct: 0,
     swapActive: false,
     loadPerCore: 0.2,
-    diskDaysToFull: null,
+    disk: null,
     ...overrides,
   };
 }
@@ -222,16 +222,19 @@ describe("regles del host", () => {
   });
 
   it("projecta el disc: avisa per sota de 30 dies i calla amb marge", () => {
-    const close = evaluate(snapshot({ host: host({ diskDaysToFull: 12 }) }), {});
+    const close = evaluate(
+      snapshot({ host: host({ disk: { daysToFull: 12, usedPct: 95, mount: "/home" } }) }),
+      {},
+    );
     expect(close.messages.map((message) => message.key)).toEqual(["host_disk"]);
     expect(close.messages[0]?.text).toContain("12 dies");
+    expect(close.messages[0]?.text).toContain("/home al 95,0 %");
 
-    expect(evaluate(snapshot({ host: host({ diskDaysToFull: 120 }) }), {}).messages).toHaveLength(
-      0,
-    );
-    expect(evaluate(snapshot({ host: host({ diskDaysToFull: null }) }), {}).messages).toHaveLength(
-      0,
-    );
+    expect(
+      evaluate(snapshot({ host: host({ disk: { daysToFull: 120, usedPct: 40, mount: "/" } }) }), {})
+        .messages,
+    ).toHaveLength(0);
+    expect(evaluate(snapshot({ host: host({ disk: null }) }), {}).messages).toHaveLength(0);
   });
 });
 

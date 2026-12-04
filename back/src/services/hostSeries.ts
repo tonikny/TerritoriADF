@@ -17,6 +17,15 @@ const PROJECTION_POINTS = 7;
 const FULL_PCT = 90;
 
 /** El que les regles del host necessiten, ja agregat de la sèrie. */
+export interface HostDisk {
+  /** Dies fins que el pitjor muntatge arribi al 90 %, a la velocitat de la setmana. */
+  daysToFull: number;
+  /** Ús de la darrera mostra del pitjor muntatge, en %. */
+  usedPct: number;
+  /** Muntatge pitjor de la darrera mostra; `null` si el JSON antic no el portava. */
+  mount: string | null;
+}
+
 export interface HostSnapshot {
   /** ISO de l'última mostra llegida. */
   at: string;
@@ -32,8 +41,8 @@ export interface HostSnapshot {
   swapActive: boolean;
   /** Màxim de `load1_pcpu` de la finestra. */
   loadPerCore: number;
-  /** Dies fins al 90 % de disc; `null` sense setmana de sèrie o sense pendent. */
-  diskDaysToFull: number | null;
+  /** Pitjor muntatge projectat; `null` sense setmana de sèrie o sense pendent. */
+  disk: HostDisk | null;
 }
 
 type Row = Record<string, unknown>;
@@ -72,10 +81,14 @@ function text(row: Row | undefined, key: string): string | null {
   return typeof value === "string" ? value : null;
 }
 
-/** Dies fins omplir el disc (al 90 %) segons la sèrie diària de la darrera setmana. */
-function diskDaysToFull(stateDir: string): number | null {
+/**
+ * Projecta el **pitjor muntatge** (`fs_max_used_pct_max`, el pic del dia) segons
+ * la sèrie diària de la darrera setmana. El muntatge i l'ús d'ara surten de la
+ * darrera mostra crua, que és la parella que els correspon.
+ */
+function diskProjection(stateDir: string, latest: Row): HostDisk | null {
   const rows = readRows(path.join(stateDir, "capacity-daily.jsonl"))
-    .filter((row) => text(row, "day") !== null && num(row, "fs_root_used_pct_last") !== null)
+    .filter((row) => text(row, "day") !== null && num(row, "fs_max_used_pct_max") !== null)
     .sort((a, b) => (text(a, "day") ?? "").localeCompare(text(b, "day") ?? ""))
     .slice(-PROJECTION_POINTS);
   const first = rows[0];
@@ -86,12 +99,16 @@ function diskDaysToFull(stateDir: string): number | null {
   const from = Date.parse(`${text(first, "day") ?? ""}T00:00:00Z`);
   const to = Date.parse(`${text(last, "day") ?? ""}T00:00:00Z`);
   const span = (to - from) / 86_400_000;
-  const used = num(last, "fs_root_used_pct_last") ?? 0;
-  const slope = (used - (num(first, "fs_root_used_pct_last") ?? 0)) / span;
+  const used = num(last, "fs_max_used_pct_max") ?? 0;
+  const slope = (used - (num(first, "fs_max_used_pct_max") ?? 0)) / span;
   if (!Number.isFinite(span) || span <= 0 || !Number.isFinite(slope) || slope <= 0.01) {
     return null;
   }
-  return Math.max(0, Math.round((FULL_PCT - used) / slope));
+  return {
+    daysToFull: Math.max(0, Math.round((FULL_PCT - used) / slope)),
+    usedPct: num(latest, "fs_max_used_pct") ?? used,
+    mount: text(latest, "fs_max_mnt"),
+  };
 }
 
 /**
@@ -121,7 +138,7 @@ export function readHostSnapshot(stateDir: string, days: readonly string[]): Hos
       (row) => (num(row, "swap_in_kbs") ?? 0) > 0 || (num(row, "swap_out_kbs") ?? 0) > 0,
     ),
     loadPerCore: Math.max(...window.map((row) => num(row, "load1_pcpu") ?? 0)),
-    diskDaysToFull: diskDaysToFull(stateDir),
+    disk: diskProjection(stateDir, last),
   };
 }
 

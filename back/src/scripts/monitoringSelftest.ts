@@ -97,7 +97,7 @@ const oom = evaluate(
       swapUsedPct: 0,
       swapActive: false,
       loadPerCore: 0.2,
-      diskDaysToFull: null,
+      disk: null,
     },
   }),
   {},
