@@ -126,7 +126,6 @@ export interface MonitoringDailyPoint {
   day: string;
   requests: number;
   errors: number;
-  slow: number;
 }
 
 /** Una ruta del rànquing del resum. */
@@ -163,8 +162,6 @@ export interface MonitoringOverview {
   routes: MonitoringRouteSummary[];
   /** Els 10 usuaris amb més peticions del període. */
   users: MonitoringActiveUser[];
-  /** Els 20 accessos més recents (de qualsevol data). */
-  accesses: AccessEvent[];
 }
 
 /** Resposta de `GET /api/monitoring/issues`. */
@@ -178,9 +175,4 @@ export interface MonitoringIssueList {
 export interface MonitoringIssueEvents {
   issue: MonitoringIssue;
   events: MonitoringEvent[];
-}
-
-/** Resposta de `GET /api/monitoring/access`. */
-export interface MonitoringAccessList {
-  events: AccessEvent[];
 }

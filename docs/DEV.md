@@ -607,15 +607,15 @@ La decisió i la llista de comprovacions són a l'ADR 0017 (`local-doc/decisions
 
 Cinc rutes de lectura sobre el que el backend ja desa: errors ≥ 500 agrupats, accessos i resum de peticions. Totes exigeixen sessió i el permís `view_monitoring` (només l'admin el té) i responen amb `Cache-Control: no-store`, perquè porten noms d'usuari, IPs i piles d'error.
 
-| Mètode  | Ruta                                                        | Què fa                                                                                                                                          |
-| ------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/api/monitoring/overview?days=7`                           | Comptadors del període, sèrie diària (7 o 30 dies), top 10 de rutes i d'usuaris i els 20 accessos més recents (`back/src/routes/monitoring.ts`) |
-| `GET`   | `/api/monitoring/issues?status=&limit=`                     | Errors agrupats per fingerprint, `last_seen` descendent; `open` compta els oberts independentment del filtre                                    |
-| `GET`   | `/api/monitoring/issues/:id/events?limit=`                  | Últimes ocurrències d'un error amb `request_id`, pila i context; 404 si no existeix                                                             |
-| `PATCH` | `/api/monitoring/issues/:id`                                | `{ status }` amb `open`, `resolved` o `ignored`; desa `resolved_at` i qui ho ha fet                                                             |
-| `GET`   | `/api/monitoring/access?from=&to=&result=&username=&limit=` | Accessos amb filtre per resultat (`ok`, `fail`, `blocked`), usuari i dia (format `YYYY-MM-DD`)                                                  |
+| Mètode  | Ruta                                                        | Què fa                                                                                                             |
+| ------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET`   | `/api/monitoring/overview?days=7`                           | Comptadors del període, sèrie diària (7 o 30 dies) i top 10 de rutes i d'usuaris (`back/src/routes/monitoring.ts`) |
+| `GET`   | `/api/monitoring/issues?status=&limit=`                     | Errors agrupats per fingerprint, `last_seen` descendent; `open` compta els oberts independentment del filtre       |
+| `GET`   | `/api/monitoring/issues/:id/events?limit=`                  | Últimes ocurrències d'un error amb `request_id`, pila i context; 404 si no existeix                                |
+| `PATCH` | `/api/monitoring/issues/:id`                                | `{ status }` amb `open`, `resolved` o `ignored`; desa `resolved_at` i qui ho ha fet                                |
+| `GET`   | `/api/monitoring/access?from=&to=&result=&username=&limit=` | Accessos amb filtre per resultat (`ok`, `fail`, `blocked`), usuari i dia (format `YYYY-MM-DD`)                     |
 
-Els tipus de resposta són a `packages/contracts/src/monitoring.ts` (`MonitoringOverview`, `MonitoringIssueList`, `MonitoringIssueEvents`, `MonitoringAccessList`). Els comptadors `failed_logins` i `blocked_logins` del resum es compten amb un sostre de 5.000 files del període: per a un atac massiu, la llista filtrada d'accessos és la bona.
+Els tipus de resposta són a `packages/contracts/src/monitoring.ts` (`MonitoringOverview`, `MonitoringIssueList`, `MonitoringIssueEvents`); `/api/monitoring/access` retorna un `AccessEvent[]`. Les sumes del resum les fa SQLite (`GROUP BY`), així que la ruta no es porta les files de tots els dies i rutes; `failed_logins` i `blocked_logins` són un `COUNT` del període. Els accessos no són al resum: tenen la seva pròpia ruta.
 
 ---
 

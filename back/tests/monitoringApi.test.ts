@@ -4,8 +4,8 @@
  */
 import { randomUUID } from "node:crypto";
 import type {
+  AccessEvent,
   AccessEventResult,
-  MonitoringAccessList,
   MonitoringIssue,
   MonitoringIssueEvents,
   MonitoringIssueList,
@@ -35,6 +35,11 @@ let coordCookie: string;
 
 beforeAll(async () => {
   app = await createTestApp();
+  // Les cookies de sessió segueixen valides després de cada `resetWorld()`
+  // (els ids d'usuari són estables), així que el login es fa un sol cop.
+  resetWorld();
+  adminCookie = await loginCookie(app, "admin");
+  coordCookie = await loginCookie(app, "278/001");
 });
 
 afterAll(async () => {
@@ -49,12 +54,6 @@ beforeEach(async () => {
   db.delete(userActivityDaily).run();
   db.delete(accessEvents).run();
   db.delete(monitoringMeta).run();
-  resetStats();
-
-  adminCookie = await loginCookie(app, "admin");
-  coordCookie = await loginCookie(app, "278/001");
-  // Els logins del setup deixen rastre a `access_events`: fora, per no comptar-los.
-  db.delete(accessEvents).run();
   resetStats();
 });
 
@@ -178,7 +177,7 @@ describe("overview", () => {
       yesterday,
       today,
     ]);
-    expect(body.daily.at(-1)).toMatchObject({ day: today, requests: 14, errors: 2, slow: 1 });
+    expect(body.daily.at(-1)).toEqual({ day: today, requests: 14, errors: 2 });
 
     expect(body.counters).toMatchObject({
       requests: 20,
@@ -210,7 +209,6 @@ describe("overview", () => {
         last_at: `${today}T10:00:00.000Z`,
       },
     ]);
-    expect(body.accesses).toHaveLength(3);
   });
 
   it("accepta la finestra de 30 dies", async () => {
@@ -357,20 +355,20 @@ describe("access", () => {
       headers: { cookie: adminCookie },
     });
     expect(failed.statusCode).toBe(200);
-    expect(failed.json<MonitoringAccessList>().events).toHaveLength(2);
+    expect(failed.json<AccessEvent[]>()).toHaveLength(2);
 
     const byUser = await app.inject({
       method: "GET",
       url: "/api/monitoring/access?username=278/002",
       headers: { cookie: adminCookie },
     });
-    expect(byUser.json<MonitoringAccessList>().events).toHaveLength(2);
+    expect(byUser.json<AccessEvent[]>()).toHaveLength(2);
 
     const outside = await app.inject({
       method: "GET",
       url: "/api/monitoring/access?from=2020-01-01&to=2020-01-02",
       headers: { cookie: adminCookie },
     });
-    expect(outside.json<MonitoringAccessList>().events).toHaveLength(0);
+    expect(outside.json<AccessEvent[]>()).toHaveLength(0);
   });
 });

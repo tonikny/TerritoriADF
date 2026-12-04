@@ -226,6 +226,39 @@ export const MonitoringRepository = {
       .all() as AccessEvent[];
   },
 
+  /** Quants accessos compleixen el filtre, sense portar-se les files. */
+  countAccess(options: { from?: string; to?: string; result?: AccessEventResult } = {}): number {
+    const conditions: SQL[] = [];
+    if (options.from) {
+      conditions.push(gte(accessEvents.at, options.from));
+    }
+    if (options.to) {
+      conditions.push(lte(accessEvents.at, options.to));
+    }
+    if (options.result) {
+      conditions.push(eq(accessEvents.result, options.result));
+    }
+
+    const row = db
+      .select({ total: sql<number>`count(*)` })
+      .from(accessEvents)
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .get();
+
+    return row?.total ?? 0;
+  },
+
+  /** Quants errors agrupats hi ha en un estat (o en total). */
+  countIssues(status?: MonitoringIssueStatus): number {
+    const row = db
+      .select({ total: sql<number>`count(*)` })
+      .from(monitoringIssues)
+      .where(status ? eq(monitoringIssues.status, status) : undefined)
+      .get();
+
+    return row?.total ?? 0;
+  },
+
   /**
    * Suma el resum del buffer de 60 s. És `onConflictDoUpdate` sobre la clau
    * `(day, method, route)`: el flush mai no llegeix abans d'escriure i es pot
@@ -277,6 +310,61 @@ export const MonitoringRepository = {
       .all() as RequestStat[];
   },
 
+  /**
+   * Sumes per dia del període (`GROUP BY day`), per a la sèrie del resum. La
+   * suma la fa SQLite: la ruta no s'ha de portar les files de tots els dies.
+   */
+  statsByDay(
+    from: string,
+    to: string,
+  ): { day: string; count: number; errors: number; slow: number }[] {
+    return db
+      .select({
+        day: requestStats.day,
+        count: sql<number>`sum(${requestStats.count})`,
+        errors: sql<number>`sum(${requestStats.errors})`,
+        slow: sql<number>`sum(${requestStats.slow_count})`,
+      })
+      .from(requestStats)
+      .where(and(gte(requestStats.day, from), lte(requestStats.day, to)))
+      .groupBy(requestStats.day)
+      .orderBy(requestStats.day)
+      .all();
+  },
+
+  /**
+   * Sumes per ruta del període (`GROUP BY method, route`), de la que més
+   * peticions rep a la que menys. Una fila per ruta, no per dia i ruta.
+   */
+  statsByRoute(
+    from: string,
+    to: string,
+  ): {
+    method: string;
+    route: string;
+    count: number;
+    errors: number;
+    slow: number;
+    total_ms: number;
+    max_ms: number;
+  }[] {
+    return db
+      .select({
+        method: requestStats.method,
+        route: requestStats.route,
+        count: sql<number>`sum(${requestStats.count})`,
+        errors: sql<number>`sum(${requestStats.errors})`,
+        slow: sql<number>`sum(${requestStats.slow_count})`,
+        total_ms: sql<number>`sum(${requestStats.total_ms})`,
+        max_ms: sql<number>`max(${requestStats.max_ms})`,
+      })
+      .from(requestStats)
+      .where(and(gte(requestStats.day, from), lte(requestStats.day, to)))
+      .groupBy(requestStats.method, requestStats.route)
+      .orderBy(desc(sql`sum(${requestStats.count})`))
+      .all();
+  },
+
   /** Suma l'activitat per usuari del buffer de 60 s (`(day, user_id)`). */
   upsertActivity(rows: readonly UserActivityDay[]): void {
     if (rows.length === 0) {
@@ -320,6 +408,40 @@ export const MonitoringRepository = {
       .orderBy(desc(userActivityDaily.day))
       .limit(options.limit ?? DEFAULT_LIMIT)
       .all() as UserActivityDay[];
+  },
+
+  /**
+   * Activitat del període agregada per usuari (`GROUP BY user_id`), els que més
+   * han demanat primer. Mateix motiu que `statsByDay`: sumar-ho a SQL.
+   */
+  activityByUser(
+    from: string,
+    to: string,
+    limit: number = 10,
+  ): { user_id: string; requests: number; last_at: string | null }[] {
+    return db
+      .select({
+        user_id: userActivityDaily.user_id,
+        requests: sql<number>`sum(${userActivityDaily.requests})`,
+        last_at: sql<string | null>`max(${userActivityDaily.last_at})`,
+      })
+      .from(userActivityDaily)
+      .where(and(gte(userActivityDaily.day, from), lte(userActivityDaily.day, to)))
+      .groupBy(userActivityDaily.user_id)
+      .orderBy(desc(sql`sum(${userActivityDaily.requests})`))
+      .limit(limit)
+      .all();
+  },
+
+  /** Usuaris diferents amb activitat al període. */
+  countActiveUsers(from: string, to: string): number {
+    const row = db
+      .select({ total: sql<number>`count(distinct ${userActivityDaily.user_id})` })
+      .from(userActivityDaily)
+      .where(and(gte(userActivityDaily.day, from), lte(userActivityDaily.day, to)))
+      .get();
+
+    return row?.total ?? 0;
   },
 
   getMeta(key: string): string | null {

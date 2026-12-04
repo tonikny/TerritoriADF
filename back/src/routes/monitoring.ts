@@ -2,7 +2,6 @@ import {
   ACCESS_EVENT_RESULTS,
   MONITORING_ISSUE_STATUSES,
   type AccessEventResult,
-  type MonitoringAccessList,
   type MonitoringActiveUser,
   type MonitoringDailyPoint,
   type MonitoringIssueEvents,
@@ -10,8 +9,6 @@ import {
   type MonitoringIssueStatus,
   type MonitoringOverview,
   type MonitoringRouteSummary,
-  type RequestStat,
-  type UserActivityDay,
 } from "@territoriadf/contracts/monitoring";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -26,9 +23,6 @@ import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 
 /** Dades d'usuaris i d'errors: cap memòria cau intermèdia. */
 const NO_STORE = { "Cache-Control": "no-store" };
-
-/** Sostre de files que es compten per als comptadors d'accessos del resum. */
-const COUNT_LIMIT = 5_000;
 
 const dateSchema = z
   .string()
@@ -65,93 +59,18 @@ const accessQuery = z.object({
 });
 
 /** Sèrie diària completa: els dies sense peticions hi surten a zero. */
-function dailySeries(stats: RequestStat[], today: string, days: number): MonitoringDailyPoint[] {
-  const series = new Map<string, MonitoringDailyPoint>();
-  for (let index = 0; index < days; index += 1) {
+function dailySeries(
+  rows: { day: string; count: number; errors: number }[],
+  today: string,
+  days: number,
+): MonitoringDailyPoint[] {
+  const byDay = new Map(rows.map((row) => [row.day, row]));
+
+  return Array.from({ length: days }, (_, index) => {
     const day = subtractDays(today, days - 1 - index);
-    series.set(day, { day, requests: 0, errors: 0, slow: 0 });
-  }
-
-  for (const row of stats) {
-    const point = series.get(row.day);
-    if (!point) {
-      continue;
-    }
-    point.requests += row.count;
-    point.errors += row.errors;
-    point.slow += row.slow_count;
-  }
-
-  return [...series.values()];
-}
-
-/** Rànquing de rutes: les deu amb més peticions, amb mitjana i pitjor cas. */
-function routeSummary(stats: RequestStat[]): MonitoringRouteSummary[] {
-  const byRoute = new Map<
-    string,
-    {
-      method: string;
-      route: string;
-      requests: number;
-      errors: number;
-      slow: number;
-      totalMs: number;
-      maxMs: number;
-    }
-  >();
-
-  for (const row of stats) {
-    const key = `${row.method} ${row.route}`;
-    const entry = byRoute.get(key) ?? {
-      method: row.method,
-      route: row.route,
-      requests: 0,
-      errors: 0,
-      slow: 0,
-      totalMs: 0,
-      maxMs: 0,
-    };
-    entry.requests += row.count;
-    entry.errors += row.errors;
-    entry.slow += row.slow_count;
-    entry.totalMs += row.total_ms;
-    entry.maxMs = Math.max(entry.maxMs, row.max_ms);
-    byRoute.set(key, entry);
-  }
-
-  return [...byRoute.values()]
-    .sort((a, b) => b.requests - a.requests || a.route.localeCompare(b.route))
-    .slice(0, 10)
-    .map((entry) => ({
-      method: entry.method,
-      route: entry.route,
-      requests: entry.requests,
-      errors: entry.errors,
-      slow: entry.slow,
-      max_ms: entry.maxMs,
-      avg_ms: entry.requests > 0 ? Math.round(entry.totalMs / entry.requests) : 0,
-    }));
-}
-
-/** Usuaris actius: suma els dies del període i resol el nom actual. */
-function userSummary(activity: UserActivityDay[]): MonitoringActiveUser[] {
-  const byUser = new Map<string, MonitoringActiveUser>();
-
-  for (const row of activity) {
-    const entry = byUser.get(row.user_id) ?? {
-      user_id: row.user_id,
-      username: UsersRepository.findById(row.user_id)?.username ?? null,
-      requests: 0,
-      last_at: null,
-    };
-    entry.requests += row.requests;
-    if (row.last_at && (!entry.last_at || row.last_at > entry.last_at)) {
-      entry.last_at = row.last_at;
-    }
-    byUser.set(row.user_id, entry);
-  }
-
-  return [...byUser.values()].sort((a, b) => b.requests - a.requests).slice(0, 10);
+    const row = byDay.get(day);
+    return { day, requests: row?.count ?? 0, errors: row?.errors ?? 0 };
+  });
 }
 
 /**
@@ -159,7 +78,8 @@ function userSummary(activity: UserActivityDay[]): MonitoringActiveUser[] {
  *
  * Són de lectura i totes van amb `Cache-Control: no-store`: hi passen noms
  * d'usuari, IPs i piles d'error. La comprovació del permís és al `preHandler`,
- * com a la resta del projecte.
+ * com a la resta del projecte, i les sumes les fa SQLite (`GROUP BY`), de manera
+ * que la ruta no es porta mai les files de tots els dies i totes les rutes.
  */
 export function registerMonitoringRoutes(
   app: FastifyInstance,
@@ -169,6 +89,7 @@ export function registerMonitoringRoutes(
   const guard = [requireAuth, requirePermission("view_monitoring")];
 
   // GET /api/monitoring/overview — tot el que pinta el panell d'un sol cop.
+  // Els accessos tenen la seva pròpia ruta: ací només hi ha els comptadors.
   typed.get(
     "/api/monitoring/overview",
     {
@@ -183,25 +104,39 @@ export function registerMonitoringRoutes(
       const days = Number(request.query.days);
       const today = dayOf(deps.clock.nowIso());
       const from = subtractDays(today, days - 1);
+      const periodStart = `${from}T00:00:00.000Z`;
 
-      const stats = MonitoringRepository.listStats({ from, to: today, limit: 5_000 });
-      const activity = MonitoringRepository.listActivity({ from, to: today, limit: 2_000 });
+      const byDay = MonitoringRepository.statsByDay(from, today);
+      const byRoute = MonitoringRepository.statsByRoute(from, today);
 
+      // Les sumes de totes les rutes donen els comptadors del període.
       let requests = 0;
       let errors = 0;
       let slow = 0;
-      let unmatched = 0;
-      for (const row of stats) {
+      for (const row of byRoute) {
         requests += row.count;
         errors += row.errors;
-        slow += row.slow_count;
-        if (row.route === "<unmatched>") {
-          unmatched += row.count;
-        }
+        slow += row.slow;
       }
 
-      const users = userSummary(activity);
-      const fromIso = `${from}T00:00:00.000Z`;
+      const routes: MonitoringRouteSummary[] = byRoute.slice(0, 10).map((row) => ({
+        method: row.method,
+        route: row.route,
+        requests: row.count,
+        errors: row.errors,
+        slow: row.slow,
+        max_ms: row.max_ms,
+        avg_ms: row.count > 0 ? Math.round(row.total_ms / row.count) : 0,
+      }));
+
+      const users: MonitoringActiveUser[] = MonitoringRepository.activityByUser(from, today).map(
+        (row) => ({
+          user_id: row.user_id,
+          username: UsersRepository.findById(row.user_id)?.username ?? null,
+          requests: row.requests,
+          last_at: row.last_at,
+        }),
+      );
 
       const body: MonitoringOverview = {
         days,
@@ -211,25 +146,20 @@ export function registerMonitoringRoutes(
           requests,
           errors,
           slow,
-          error_rate: requests > 0 ? Math.round((errors / requests) * 10_000) / 10 : 0,
-          unmatched,
-          open_issues: MonitoringRepository.listIssues({ status: "open", limit: 1_000 }).length,
-          active_users: new Set(activity.map((row) => row.user_id)).size,
-          failed_logins: MonitoringRepository.listAccess({
-            from: fromIso,
-            result: "fail",
-            limit: COUNT_LIMIT,
-          }).length,
-          blocked_logins: MonitoringRepository.listAccess({
-            from: fromIso,
+          // Errors per cada 1.000 peticions, amb una decimal.
+          error_rate: requests > 0 ? Math.round(((errors * 1_000) / requests) * 10) / 10 : 0,
+          unmatched: byRoute.find((row) => row.route === "<unmatched>")?.count ?? 0,
+          open_issues: MonitoringRepository.countIssues("open"),
+          active_users: MonitoringRepository.countActiveUsers(from, today),
+          failed_logins: MonitoringRepository.countAccess({ from: periodStart, result: "fail" }),
+          blocked_logins: MonitoringRepository.countAccess({
+            from: periodStart,
             result: "blocked",
-            limit: COUNT_LIMIT,
-          }).length,
+          }),
         },
-        daily: dailySeries(stats, today, days),
-        routes: routeSummary(stats),
+        daily: dailySeries(byDay, today, days),
+        routes,
         users,
-        accesses: MonitoringRepository.listAccess({ limit: 20 }),
       };
 
       return reply.headers(NO_STORE).send(body);
@@ -257,7 +187,7 @@ export function registerMonitoringRoutes(
 
       const body: MonitoringIssueList = {
         issues: MonitoringRepository.listIssues(options),
-        open: MonitoringRepository.listIssues({ status: "open", limit: 1_000 }).length,
+        open: MonitoringRepository.countIssues("open"),
       };
 
       return reply.headers(NO_STORE).send(body);
@@ -358,11 +288,7 @@ export function registerMonitoringRoutes(
         options.username = username;
       }
 
-      const body: MonitoringAccessList = {
-        events: MonitoringRepository.listAccess(options),
-      };
-
-      return reply.headers(NO_STORE).send(body);
+      return reply.headers(NO_STORE).send(MonitoringRepository.listAccess(options));
     },
   );
 }
