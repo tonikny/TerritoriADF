@@ -22,9 +22,9 @@ const systemClock: Clock = {
  * token d'una ADF, que sí que pot fallar.
  */
 const telegramNotifier: Notifier = {
-  async notifyAdmins(text) {
+  async notifyAdmins(text, options) {
     try {
-      await sendTelegramMessage(text);
+      await sendTelegramMessage(text, options);
     } catch (err) {
       log.error({ err }, "Error enviant una notificació a l'administració");
     }

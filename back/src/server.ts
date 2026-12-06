@@ -2,7 +2,9 @@ import { getDatabase } from "./db/index.js";
 import { buildApp } from "./app.js";
 import { config } from "./utils/config.js";
 import { logger } from "./utils/logger.js";
+import { flushStats } from "./plugins/metrics.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
+import { telegramConfigured } from "./utils/telegram.js";
 
 /**
  * Punt d'entrada del procés: construeix l'app (`buildApp()`) amb la BD del
@@ -10,6 +12,24 @@ import { startMqttService, stopMqttService } from "./services/mqtt.js";
  * resta (plugins, rutes, autorització) viu a `app.ts` i als mòduls de `routes/`,
  * de manera que un test pot importar `buildApp()` sense obrir cap port.
  */
+/**
+ * Errors que arriben fora d'una petició: només s'hi registren, perquè no hi ha
+ * ni ruta ni `requestId` per creuar-los. Amb un `listener` l'excepció no atura
+ * el procés, així que el segon handler ho fa explícitament.
+ */
+process.on("unhandledRejection", (reason) => {
+  logger
+    .child({ module: "process", operation: "unhandledRejection" })
+    .error({ err: reason }, "Promesa rebutjada sense gestionar");
+});
+
+process.on("uncaughtException", (error) => {
+  logger
+    .child({ module: "process", operation: "uncaughtException" })
+    .fatal({ err: error }, "Excepció no capturada");
+  process.exit(1);
+});
+
 const start = async (): Promise<void> => {
   const database = getDatabase();
   const app = await buildApp({ database });
@@ -20,6 +40,16 @@ const start = async (): Promise<void> => {
       port: config.PORT,
     });
     app.log.child({ operation: "startup" }).info({ port: config.PORT }, "API running");
+
+    // Un desplegament sense bot tindria alertes i digest muts: es diu a
+    // l'arrencada (i el panell ho ensenya) en lloc de callar.
+    if (!telegramConfigured()) {
+      app.log
+        .child({ operation: "startup" })
+        .warn(
+          "Alertes i digest del monitoratge desactivats: falten TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID",
+        );
+    }
 
     startMqttService().catch((err: Error) => {
       app.log
@@ -46,6 +76,8 @@ const start = async (): Promise<void> => {
       /* noop */
     }
     stopMqttService();
+    // Últim abocament de les mètriques: l'interval de 60 s pot no haver arribat.
+    flushStats();
     try {
       database.close();
     } catch {

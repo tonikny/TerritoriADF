@@ -68,10 +68,17 @@ services:
       # Amb user: no hi ha HOME escrivible; npm necessita un cache.
       HOME: /tmp
       npm_config_cache: /tmp/.npm
+      # Sèrie de capacitat del host: el camí és el mateix dins i fora del
+      # contenidor; el muntatge de sota és de només lectura.
+      MONITOR_STATE_DIR: /var/lib/territoriadf-monitor
     env_file:
       - ./back/.env
     volumes:
       - ./back/data:/app/data
+      # `capacity-sample.sh` l'escriu al host (cron cada 5 min); el backend només
+      # la llegeix. Si la carpeta encara no hi és, Docker la crea buida i les
+      # regles del host queden inactives (no és un error).
+      - ${MONITOR_STATE_DIR:-/var/lib/territoriadf-monitor}:/var/lib/territoriadf-monitor:ro
     networks:
       - territoriadf-net
     logging:

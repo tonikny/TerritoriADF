@@ -19,7 +19,7 @@ export function CollapsibleSection({
   title: string;
   /** Icona monocroma opcional davant del títol. */
   icon?: ReactNode;
-  count?: number;
+  count?: number | undefined;
   defaultOpen?: boolean;
   open?: boolean;
   onToggle?: () => void;

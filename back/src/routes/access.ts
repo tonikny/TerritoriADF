@@ -12,6 +12,7 @@ import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
 import type { ErrorCode } from "../errors.js";
 import { setSessionCookie } from "../plugins/auth.js";
+import { recordAccess } from "../services/accessLog.js";
 import { findAccessToken } from "../services/accessTokens.js";
 import { passwordProblem } from "../utils/password.js";
 import { toPublicUser } from "./auth.js";
@@ -143,6 +144,13 @@ export function registerAccessRoutes(app: FastifyInstance): void {
         adf_id: publicUser.adf_id,
         role: publicUser.role,
         tv: newVersion,
+      });
+
+      recordAccess(request, {
+        kind: "access_link",
+        result: "ok",
+        userId: user.id,
+        username: user.username,
       });
 
       request.log

@@ -10,6 +10,7 @@ import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { permissionsFor } from "../permissions.js";
 import { clearSessionCookie, setSessionCookie } from "../plugins/auth.js";
 import { requireAuth } from "../plugins/authorize.js";
+import { recordAccess } from "../services/accessLog.js";
 import { loginBlock, registerLoginFailure, resetLoginFailures } from "../services/loginThrottle.js";
 import { passwordProblem } from "../utils/password.js";
 
@@ -88,6 +89,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       // Fre de força bruta: es mira abans de tocar bcrypt per no gastar CPU amb atacs.
       const blocked = loginBlock(username, request.ip);
       if (blocked) {
+        recordAccess(request, { kind: "login", result: "blocked", username });
         request.log
           .child({ module: "auth", operation: "login" })
           .warn({ username }, "Login bloquejat per massa intents");
@@ -107,6 +109,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
 
         if (!user || !ok) {
           registerLoginFailure(username, request.ip);
+          // Si l'usuari existeix, es desa: així la fila diu a qui anaven els intents.
+          recordAccess(request, {
+            kind: "login",
+            result: "fail",
+            username,
+            userId: user?.id ?? null,
+          });
           return reply
             .code(401)
             .send({ error: "Usuari o contrasenya incorrectes", code: "INVALID_CREDENTIALS" });
@@ -121,6 +130,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           adf_id: publicUser.adf_id,
           role: publicUser.role,
           tv: user.token_version ?? 0,
+        });
+
+        recordAccess(request, {
+          kind: "login",
+          result: "ok",
+          userId: publicUser.id,
+          username: publicUser.username,
         });
 
         const body: SessionResponse = { user: publicUser };
@@ -140,6 +156,15 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     { schema: { tags: ["auth"], summary: "Tanca la sessió", security: [] } },
     async (request, reply) => {
       clearSessionCookie(request, reply);
+      // Sense sessió no hi ha res a auditar: un logout anònim no és cap accés.
+      if (request.authUser) {
+        recordAccess(request, {
+          kind: "logout",
+          result: "ok",
+          userId: request.authUser.id,
+          username: request.authUser.username,
+        });
+      }
       return reply.send({ success: true });
     },
   );
@@ -207,6 +232,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         adf_id: user.adf_id,
         role: user.role ?? "voluntari",
         tv: newVersion,
+      });
+
+      recordAccess(request, {
+        kind: "password_change",
+        result: "ok",
+        userId: user.id,
+        username: user.username,
       });
 
       request.log

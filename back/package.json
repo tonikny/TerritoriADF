@@ -23,6 +23,7 @@
     "db:export-osm": "tsx src/scripts/exportAllToOsm.ts",
     "mqtt:cleanup": "tsx src/scripts/cleanupMqtt.ts",
     "telegram:selftest": "tsx src/scripts/telegramSelftest.ts",
+    "monitoring:selftest": "tsx src/scripts/monitoringSelftest.ts",
     "telegram:rewebhook": "tsx src/scripts/reRegisterTelegramWebhooks.ts",
     "telegram:rewebhook:prod": "node dist/scripts/reRegisterTelegramWebhooks.js"
   },

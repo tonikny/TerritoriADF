@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
+import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+
 import { registerAccessRoutes } from "./access.js";
 import { registerAdfBoundaryRoutes } from "./adfBoundaries.js";
 import { registerAdfDetailRoutes } from "./adfDetail.js";
@@ -10,6 +12,7 @@ import { registerBoundaryRoutes } from "./boundary.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerHidrantRoutes } from "./hidrants.js";
 import { registerIncidenciaRoutes } from "./incidencies.js";
+import { registerMonitoringRoutes } from "./monitoring.js";
 import { registerOsmRoutes } from "./osm.js";
 import { registerOverpassRoutes } from "./overpass.js";
 import { registerRoutingRoutes } from "./route.js";
@@ -26,7 +29,7 @@ import { registerUserRoutes } from "./users.js";
  * Cada mòdul declara les seves rutes amb esquema Zod i, al costat del handler,
  * els `preHandler` que li toquen (sessió, permís i abast d'ADF).
  */
-export function registerRoutes(app: FastifyInstance): void {
+export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = defaultDeps): void {
   registerHealthRoutes(app);
   registerAppConfigRoutes(app);
   registerAuthRoutes(app);
@@ -46,4 +49,5 @@ export function registerRoutes(app: FastifyInstance): void {
   registerOsmRoutes(app);
   registerHidrantRoutes(app);
   registerIncidenciaRoutes(app);
+  registerMonitoringRoutes(app, deps);
 }
