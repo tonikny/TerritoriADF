@@ -9,6 +9,7 @@ import { registerAdfRoutes } from "./adfs.js";
 import { registerAppConfigRoutes } from "./appConfig.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerBoundaryRoutes } from "./boundary.js";
+import { registerClientErrorRoutes } from "./clientErrors.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerHidrantRoutes } from "./hidrants.js";
 import { registerIncidenciaRoutes } from "./incidencies.js";
@@ -32,6 +33,7 @@ import { registerUserRoutes } from "./users.js";
 export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = defaultDeps): void {
   registerHealthRoutes(app);
   registerAppConfigRoutes(app);
+  registerClientErrorRoutes(app);
   registerAuthRoutes(app);
   registerAccessRoutes(app);
   registerAdfDetailRoutes(app);
