@@ -129,9 +129,10 @@ function isNoise(value: unknown): boolean {
 }
 
 /**
- * Enganxa els tres canals del navegador. Es crida una sola vegada, abans de
- * muntar React (`main.tsx`). Si algun dia l'arrel té un ErrorBoundary, els
- * errors de render hi entren amb `reportClientError("boundary", error)`.
+ * Enganxa els dos canals del navegador (`error` i `unhandledrejection`). Es
+ * crida una sola vegada, abans de muntar React (`main.tsx`). El tercer tipus,
+ * els errors de render, no arriba mai aquí: els envia `AppErrorBoundary` des de
+ * `componentDidCatch` amb `reportClientError("boundary", error)`.
  */
 export function installClientErrorReporting(): void {
   window.addEventListener("error", (event) => {

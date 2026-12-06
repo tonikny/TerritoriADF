@@ -1,5 +1,7 @@
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath, URL } from "node:url";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import mkcert from "vite-plugin-mkcert";
 import tailwindcss from "@tailwindcss/vite";
@@ -20,6 +22,51 @@ const emptyTileOnError = {
   handlerDidError: async () => new Response(null, { status: 204 }),
 };
 
+/** Tots els fitxers d'un directori, recursivament. */
+function listFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? listFiles(path) : [path];
+  });
+}
+
+/**
+ * Els `.map` del build no han de publicar el codi font.
+ *
+ * `sourcesContent` és la part més grossa del mapa i el navegador no la fa
+ * servir mai; el backend només necessita `sources` i `mappings` per traduir les
+ * piles (`back/src/services/sourceMaps.ts`). S'esborra quan el bundle ja és a
+ * `dist`, abans que res surti cap a la imatge. Un mapa que no es pot llegir fa
+ * fallar el build: val més aturar-lo que publicar el codi sense voler.
+ */
+function stripSourceMapSources(): Plugin {
+  let outDir = "";
+
+  return {
+    name: "territoriadf:strip-sourcemap-sources",
+    apply: "build",
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      if (!outDir || !existsSync(outDir)) {
+        return;
+      }
+      for (const file of listFiles(outDir)) {
+        if (!file.endsWith(".map")) {
+          continue;
+        }
+        const map = JSON.parse(readFileSync(file, "utf8")) as { sourcesContent?: unknown };
+        if (!("sourcesContent" in map)) {
+          continue;
+        }
+        delete map.sourcesContent;
+        writeFileSync(file, JSON.stringify(map));
+      }
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   /**
    * mkcert només fa falta al servidor de dev (HTTPS local per provar la PWA al
@@ -34,6 +81,7 @@ export default defineConfig(({ command, mode }) => {
       react(),
       ...devCerts,
       tailwindcss(),
+      stripSourceMapSources(),
       VitePWA({
         // El registre es fa des de React amb useRegisterSW (virtual:pwa-register/react).
         injectRegister: null,
@@ -249,7 +297,8 @@ export default defineConfig(({ command, mode }) => {
       // `hidden`: el `.map` es genera (el backend el llegeix per traduir les
       // piles de `/api/client-errors`, vegeu `back/src/services/sourceMaps.ts`)
       // però cap fitxer no el referencia, així que el navegador no el baixa sol
-      // ni el service worker el precacheja.
+      // ni el service worker el precacheja. I `stripSourceMapSources()` n'esborra
+      // el codi font: el mapa és públic per URL, la traducció no.
       sourcemap: "hidden",
       rolldownOptions: {
         output: {

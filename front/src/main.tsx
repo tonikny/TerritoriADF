@@ -11,6 +11,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { getFontScale, setFontScale } from "./utils/fontScale";
 import { resolveEngine } from "./map/core/engineSelection";
 import { ENGINE_LOADERS } from "./map/engines/registry";
+import { AppErrorBoundary } from "./shared/errors/AppErrorBoundary";
 import { installClientErrorReporting } from "./shared/errors/clientErrorReporter";
 
 setFontScale(getFontScale());
@@ -33,6 +34,8 @@ installClientErrorReporting();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </React.StrictMode>,
 );
