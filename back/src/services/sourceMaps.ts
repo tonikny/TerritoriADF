@@ -41,6 +41,12 @@ const V8_FRAME =
  * El `\S+?` de la URL és mandrós a propòsit: amb la columna opcional, un `\S+`
  * voraç s'empassaria el `:1` del final i prendria la columna com a línia
  * (`…index-abc.js:1` + `:87344`).
+ *
+ * Aquesta és la forma estricta, perquè d'aquí en surt la URL del mapa. Les de
+ * `monitoring.ts` (`topFrameOf`) i `front/src/shared/errors/clientErrorReporter.ts`
+ * (`firstFrameOf`) són laxes a propòsit: allà només cal reconèixer quina línia
+ * és el marc, i la de monitoring també accepta camins font ja traduïts. Si
+ * canvia la forma que escriu un navegador, cal tocar les tres.
  */
 const GECKO_FRAME = /^(?<fn>.*)@(?<url>https?:\/\/\S+?):(?<line>\d+)(?::(?<column>\d+))?\s*$/;
 

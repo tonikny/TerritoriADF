@@ -83,6 +83,11 @@ export function normalizeFrame(frame: string): string {
 /**
  * Marc de Gecko: `fn@ubicació:línia[:columna]`, amb el nom opcional. La
  * ubicació pot ser una URL del bundle o un camí font ja traduït.
+ *
+ * És la versió laxa de `GECKO_FRAME` de `sourceMaps.ts`, que exigeix URL
+ * absoluta perquè d'allà en surt el mapa que es demana, i fa parella amb la de
+ * `firstFrameOf` (`front/src/shared/errors/clientErrorReporter.ts`). Si canvia
+ * la forma que escriu un navegador, cal tocar les tres.
  */
 const GECKO_FRAME = /^[^@\n]*@[^@\s]+:\d+(?::\d+)?$/;
 

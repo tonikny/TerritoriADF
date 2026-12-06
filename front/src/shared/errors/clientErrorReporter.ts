@@ -68,7 +68,14 @@ export function buildClientErrorPayload(
 /** Marc de V8: `    at fn (url:línia:columna)` o `    at url:línia:columna`. */
 const V8_FRAME = /^at\s/;
 
-/** Marc de Gecko i WebKit: `fn@url:línia:columna`, amb el nom opcional. */
+/**
+ * Marc de Gecko i WebKit: `fn@url:línia:columna`, amb el nom opcional.
+ *
+ * És la versió laxa de les de `back/src/services/sourceMaps.ts` (allà la URL ha
+ * de ser absoluta, perquè se'n deriva el mapa) i de `topFrameOf`
+ * (`back/src/services/monitoring.ts`): aquí només cal saber quina línia és el
+ * marc. Si canvia la forma que escriu un navegador, cal tocar les tres.
+ */
 const GECKO_FRAME = /@\S+:\d+(?::\d+)?$/;
 
 /**

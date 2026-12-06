@@ -25,6 +25,19 @@ const MAP = JSON.stringify({
   sourcesContent: ["export function Mapa() {}"],
 });
 
+/**
+ * El mateix mapa sense `sourcesContent`: és la forma que surt del build de
+ * producció (`stripSourceMapSources()`), i la que es desa a la memòria cau.
+ * `loadMap` esborra aquest camp igualment, però el test fixa el contracte: la
+ * traducció no en depèn.
+ */
+const MAP_WITHOUT_SOURCES = JSON.stringify({
+  version: 3,
+  sources: ["src/features/map/MapView.tsx"],
+  names: [],
+  mappings: "AAAA",
+});
+
 const HOSTS = ["territori.example"];
 
 describe("URLs acceptades", () => {
@@ -166,6 +179,18 @@ describe("traducció de la pila", () => {
 
     expect(text.split("\n")[1]).toBe("    at Mapa (src/features/map/MapView.tsx:1:1)");
     expect(text.split("\n")[2]).toBe("altre@src/features/map/MapView.tsx:1:1");
+  });
+
+  it("tradueix encara que el mapa no porti `sourcesContent`", async () => {
+    resetSourceMapCache();
+    const stack = "Error: boom\n    at Mapa (https://territori.example/assets/index-abc.js:1:10)";
+
+    const text = await symbolicateStack(stack, {
+      hosts: HOSTS,
+      fetchMap: async () => MAP_WITHOUT_SOURCES,
+    });
+
+    expect(text.split("\n")[1]).toBe("    at Mapa (src/features/map/MapView.tsx:1:1)");
   });
 
   it("un mapa trencat no perd la pila original", async () => {
