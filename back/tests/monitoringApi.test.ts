@@ -62,6 +62,7 @@ function seedIssue(
 ) {
   return MonitoringRepository.recordIssue({
     fingerprint: "INTERNAL_ERROR|GET|/api/hidrants/:id",
+    origin: "server",
     code: "INTERNAL_ERROR",
     method: "GET",
     route: "/api/hidrants/:id",

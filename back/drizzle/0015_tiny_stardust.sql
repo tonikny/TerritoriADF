@@ -1,0 +1,1 @@
+ALTER TABLE `monitoring_issues` ADD `origin` text DEFAULT 'server' NOT NULL;

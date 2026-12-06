@@ -246,7 +246,11 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     build: {
-      sourcemap: false,
+      // `hidden`: el `.map` es genera (el backend el llegeix per traduir les
+      // piles de `/api/client-errors`, vegeu `back/src/services/sourceMaps.ts`)
+      // però cap fitxer no el referencia, així que el navegador no el baixa sol
+      // ni el service worker el precacheja.
+      sourcemap: "hidden",
       rolldownOptions: {
         output: {
           // La llibreria del motor és un bundle precompilat de ~1,1 MB que no

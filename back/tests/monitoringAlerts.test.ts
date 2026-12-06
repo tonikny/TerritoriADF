@@ -44,6 +44,8 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     mqttDown: false,
     newIssues5m: 0,
     newIssueOccurrences5m: 0,
+    newClientIssues5m: 0,
+    newClientIssueOccurrences5m: 0,
     silencedUntil: null,
     host: null,
     ...overrides,
@@ -181,6 +183,24 @@ describe("regles d'avís", () => {
 
     const restart = evaluate(snapshot({ minutesSinceTick: null }), {});
     expect(restart.messages).toHaveLength(0);
+  });
+
+  it("té una regla pròpia per als errors del navegador", () => {
+    // Un sol tick no sona: dos minuts seguits amb un error nou sí.
+    const first = evaluate(snapshot({ newClientIssues5m: 1, newClientIssueOccurrences5m: 2 }), {});
+    expect(first.messages).toHaveLength(0);
+
+    const second = evaluate(
+      snapshot({ newClientIssues5m: 1, newClientIssueOccurrences5m: 3 }),
+      first.states,
+    );
+    expect(second.messages.map((message) => message.key)).toEqual(["client_errors"]);
+    expect(second.messages[0]?.text).toContain("Errors al navegador");
+    expect(second.messages[0]?.text).toContain("3 ocurrències");
+
+    // L'allau del backend no els compta: són dues regles diferents.
+    const backend = evaluate(snapshot({ newIssues5m: 5, newIssueOccurrences5m: 9 }), {});
+    expect(backend.messages.map((message) => message.key)).toEqual(["issues_burst"]);
   });
 
   it("agrupa un allau d'errors nous en un sol missatge", () => {

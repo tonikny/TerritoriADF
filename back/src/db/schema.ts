@@ -12,6 +12,7 @@ import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
 import {
   ACCESS_EVENT_KINDS,
   ACCESS_EVENT_RESULTS,
+  MONITORING_ISSUE_ORIGINS,
   MONITORING_ISSUE_STATUSES,
 } from "@territoriadf/contracts/monitoring";
 import type { AdfBbox, AdfBoundaryFeature, AdfCenter } from "@territoriadf/contracts/adfs";
@@ -250,6 +251,11 @@ export const monitoringIssues = sqliteTable(
     // `top_frame` només entra al fingerprint quan el codi és `INTERNAL_ERROR`:
     // amb `code|mètode|ruta` sol, dos errors diferents serien una fila.
     fingerprint: text("fingerprint").notNull(),
+    // Qui ha llançat l'error: el backend o el navegador (`/api/client-errors`).
+    // És el que permet filtrar-los i donar-los una regla d'alerta pròpia.
+    origin: text("origin", { enum: [...MONITORING_ISSUE_ORIGINS] })
+      .notNull()
+      .default("server"),
     code: text("code").notNull(),
     method: text("method").notNull(),
     route: text("route").notNull(),

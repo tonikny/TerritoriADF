@@ -12,6 +12,7 @@ import type {
   AccessEventResult,
   MonitoringEvent,
   MonitoringIssue,
+  MonitoringIssueOrigin,
   MonitoringIssueStatus,
   RequestStat,
   UserActivityDay,
@@ -33,6 +34,7 @@ const DEFAULT_LIMIT = 50;
 /** Dades d'una ocurrència d'error que arriba de la captura. */
 export interface NewMonitoringIssue {
   fingerprint: string;
+  origin: MonitoringIssueOrigin;
   code: string;
   method: string;
   route: string;
@@ -103,6 +105,7 @@ export const MonitoringRepository = {
         .insert(monitoringIssues)
         .values({
           fingerprint: input.fingerprint,
+          origin: input.origin,
           code: input.code,
           method: input.method,
           route: input.route,
@@ -272,15 +275,21 @@ export const MonitoringRepository = {
   /**
    * Fingerprints nous des de `from` i les ocurrències que han sumat. És el que
    * alimenta la regla d'agrupació: a partir de cinc en cinc minuts, un sol avís.
+   *
+   * Per defecte només compta els del backend: els del navegador tenen la seva
+   * regla (`client_errors`) i no han de disparar la dels > 500 de l'API.
    */
-  issuesSince(from: string): { total: number; occurrences: number } {
+  issuesSince(
+    from: string,
+    origin: MonitoringIssueOrigin = "server",
+  ): { total: number; occurrences: number } {
     const row = db
       .select({
         total: sql<number>`count(*)`,
         occurrences: sql<number>`coalesce(sum(${monitoringIssues.count}), 0)`,
       })
       .from(monitoringIssues)
-      .where(gte(monitoringIssues.first_seen, from))
+      .where(and(gte(monitoringIssues.first_seen, from), eq(monitoringIssues.origin, origin)))
       .get();
 
     return { total: row?.total ?? 0, occurrences: row?.occurrences ?? 0 };

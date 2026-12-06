@@ -58,12 +58,30 @@ const fixtures = vi.hoisted(() => {
     issue: {
       id: 1,
       fingerprint: "INTERNAL_ERROR|GET|/api/hidrants/:id",
+      origin: "server" as const,
       code: "INTERNAL_ERROR",
       method: "GET",
       route: "/api/hidrants/:id",
       message: "boom",
       top_frame: "src/routes/hidrants.ts:10:3",
       count: 3,
+      first_seen: lastSeen,
+      last_seen: lastSeen,
+      status: "open",
+      resolved_at: null,
+      resolved_by: null,
+      last_alert_at: null,
+    },
+    clientIssue: {
+      id: 2,
+      fingerprint: "client|error|/mapa|at Mapa (src/features/map/MapView.tsx)",
+      origin: "client" as const,
+      code: "CLIENT_ERROR",
+      method: "PAGE",
+      route: "/mapa",
+      message: "Cannot read properties of undefined",
+      top_frame: "at Mapa (src/features/map/MapView.tsx)",
+      count: 2,
       first_seen: lastSeen,
       last_seen: lastSeen,
       status: "open",
@@ -112,7 +130,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 
 vi.mock("./useMonitoring", () => ({
   useMonitoringIssues: () => ({
-    data: { issues: [fixtures.issue], open: 1 },
+    data: { issues: [fixtures.issue, fixtures.clientIssue], open: 2 },
     isPending: false,
     error: null,
   }),
@@ -147,7 +165,8 @@ describe("MonitoringPanel", () => {
     openSection(/Errors/);
     expect(screen.getByText("GET /api/hidrants/:id")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Resoldre" }));
+    // Dues files (backend i navegador): la primera és la del backend.
+    fireEvent.click(screen.getAllByRole("button", { name: "Resoldre" })[0]!);
     expect(state.setStatus).toHaveBeenCalledWith({ id: 1, status: "resolved" });
   });
 
@@ -158,11 +177,19 @@ describe("MonitoringPanel", () => {
     expect(container.innerHTML).toBe("");
   });
 
+  it("els errors del navegador es distingeixen dels del backend", () => {
+    render(<MonitoringPanel />);
+    openSection(/Errors/);
+
+    expect(screen.getByText("/mapa")).toBeTruthy();
+    expect(screen.getByText(/Navegador · CLIENT_ERROR/)).toBeTruthy();
+  });
+
   it("«Veure» desplega les ocurrències amb la referència de la petició", () => {
     render(<MonitoringPanel />);
     openSection(/Errors/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Veure" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Veure" })[0]!);
 
     expect(screen.getByText("8f3c1a2b")).toBeTruthy();
     expect(screen.getByText("Error: boom")).toBeTruthy();

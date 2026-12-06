@@ -263,6 +263,7 @@ export function recordError(input: RecordErrorInput, deps: ServiceDeps = default
       route: input.request.route,
       topFrame,
     }),
+    origin: "server",
     code: input.code,
     method: input.request.method,
     route: input.request.route,

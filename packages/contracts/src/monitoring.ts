@@ -29,10 +29,20 @@ export interface MonitoringEventContext {
   content_type?: string;
 }
 
+/**
+ * Origen d'un error agrupat: el backend (`server`) o el navegador (`client`,
+ * `POST /api/client-errors`). El panell els pinta igual, però amb etiqueta.
+ */
+export const MONITORING_ISSUE_ORIGINS = ["server", "client"] as const;
+
+export type MonitoringIssueOrigin = (typeof MONITORING_ISSUE_ORIGINS)[number];
+
 /** Fila de `monitoring_issues`: un error agrupat pel fingerprint. */
 export interface MonitoringIssue {
   id: number;
   fingerprint: string;
+  /** `server` (backend) o `client` (navegador). */
+  origin: MonitoringIssueOrigin;
   code: string;
   method: string;
   route: string;

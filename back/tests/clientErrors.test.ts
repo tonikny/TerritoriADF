@@ -1,13 +1,16 @@
 /**
  * `POST /api/client-errors`: l'entrada dels errors del navegador.
  *
- * Prova el camí complet (guard d'origen, validació, fre per IP i 204) i les
- * peces pures que en sanejen el contingut. La ruta no toca la BD: el que cal
- * comprovar és que accepti el que ha d'acceptar i que no es deixi inflar.
+ * Prova el camí complet (guard d'origen, validació, fre per IP i 204), les
+ * peces pures que en sanejen el contingut i que l'error acabi a
+ * `monitoring_issues` amb origen `client`.
  */
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { db } from "../src/db/index.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
+import { monitoringEvents, monitoringIssues } from "../src/db/schema.js";
 import {
   createErrorBudget,
   sanitizeClientRoute,
@@ -24,6 +27,11 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
+});
+
+beforeEach(() => {
+  db.delete(monitoringEvents).run();
+  db.delete(monitoringIssues).run();
 });
 
 const valid = {
@@ -53,6 +61,25 @@ describe("POST /api/client-errors", () => {
 
     expect(response.statusCode).toBe(204);
     expect(response.body).toBe("");
+  });
+
+  it("el desa a monitoring_issues amb origen client i el requestId", async () => {
+    const response = await report(valid);
+
+    const [issue] = MonitoringRepository.listIssues();
+    expect(issue).toMatchObject({
+      origin: "client",
+      code: "CLIENT_ERROR",
+      method: "PAGE",
+      route: "/mapa",
+      count: 1,
+    });
+
+    const events = MonitoringRepository.listIssueEvents(issue!.id);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.request_id).toBe(String(response.headers["x-request-id"]));
+    expect(events[0]?.stack).toContain("MapPanel");
+    expect(events[0]?.status_code).toBe(0);
   });
 
   it("accepta un error sense pila ni versió", async () => {

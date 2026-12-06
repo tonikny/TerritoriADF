@@ -8,18 +8,21 @@ import {
   sanitizeClientStack,
   sanitizeClientText,
 } from "../services/clientErrors.js";
+import { recordClientError } from "../services/clientErrorIssues.js";
 
 /**
  * `POST /api/client-errors` — errors que només veu el navegador.
  *
  * És l'única ruta d'escriptura oberta sense sessió: els errors de la pantalla
  * de login també compten i el client no hi pot enviar credencials. Per això el
- * cos és petit i tancat (8 KB, camps acotats), hi ha un fre per IP de 20
- * peticions per minut i **no s'hi desa res a la BD**: de moment l'error queda
- * al log del backend amb el `requestId`, que és el que el correlaciona amb la
- * resta de la petició. El guard d'origen (`plugins/originGuard.ts`) ja rebutja
+ * cos és petit i tancat (4 KB, camps acotats) i hi ha un fre per IP de 20
+ * peticions per minut. El guard d'origen (`plugins/originGuard.ts`) ja rebutja
  * les mutacions d'un altre host, i la resposta és `204`: el client no n'ha de
  * fer res ni reintentar.
+ *
+ * L'error s'agrupa a `monitoring_issues` amb origen `client` i es veu al panell
+ * com qualsevol altre; el motor d'alertes té la seva regla (`client_errors`).
+ * Desar-lo no pot canviar mai la resposta: va dins d'un `try`.
  *
  * El text del client no es fa servir mai per decidir res: només s'imprimeix.
  */
@@ -85,6 +88,19 @@ export function registerClientErrorRoutes(app: FastifyInstance): void {
         },
         "Error al client",
       );
+
+      try {
+        await recordClientError({
+          kind: body.kind,
+          message: sanitizeClientText(body.message, 300),
+          stack: body.stack ? sanitizeClientStack(body.stack, MAX_STACK) : null,
+          route: sanitizeClientRoute(body.route),
+          requestId: String(request.id),
+        });
+      } catch (err) {
+        // Desar-lo és un extra: si la BD falla, la resposta és la mateixa.
+        request.log.error({ err }, "No s'ha pogut desar l'error del client");
+      }
 
       // 204 sense cos: el client no ha de fer res amb la resposta.
       return reply.code(204).send("");

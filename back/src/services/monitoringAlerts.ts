@@ -78,6 +78,9 @@ export interface AlertSnapshot {
   /** Fingerprints nous dels últims 5 min i les seves ocurrències. */
   newIssues5m: number;
   newIssueOccurrences5m: number;
+  /** El mateix, però dels errors del navegador (origen `client`). */
+  newClientIssues5m: number;
+  newClientIssueOccurrences5m: number;
   /** Silenci de desplegament: cap avís fins a aquest ISO. */
   silencedUntil: string | null;
   /** Sèrie de capacitat del host; `null` si no hi és (per exemple en desenvolupament). */
@@ -273,6 +276,25 @@ const RULES: readonly Rule[] = [
         `Valor: ${intText(count)} errors nous en 5 min, ${occurrencesText(s.newIssueOccurrences5m)}`,
         `Panell: ${escapeHtml(panelUrl())}`,
         "Què mirar: la llista d'errors oberts; l'últim desplegament explica la resta",
+      ].join("\n"),
+  },
+  {
+    // Regla pròpia dels errors del navegador: `issues_burst` només mira els del
+    // backend, perquè un front trencat i una API trencada no es diagnosticen
+    // igual. Dos ticks (dos minuts) perquè un error sol no soni, i la finestra
+    // dels P2 per no despertar ningú per una excepció de render.
+    key: "client_errors",
+    level: "P2",
+    ticks: 2,
+    high: 0.5,
+    low: 0.5,
+    value: (s) => s.newClientIssues5m,
+    fire: (count, s) =>
+      [
+        "🟠 P2 · Errors al navegador",
+        `Valor: ${intText(count)} ${count === 1 ? "error nou" : "errors nous"} al navegador en 5 min, ${occurrencesText(s.newClientIssueOccurrences5m)}`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: la llista d'errors del panell; si ve d'un desplegament, la pàgina o el chunk que s'ha trencat",
       ].join("\n"),
   },
   {
@@ -600,6 +622,7 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
   );
   const lastTick = MonitoringRepository.getMeta("last_tick_at");
   const issues = MonitoringRepository.issuesSince(isoAgo(now, 5 * 60_000));
+  const clientIssues = MonitoringRepository.issuesSince(isoAgo(now, 5 * 60_000), "client");
 
   return {
     now,
@@ -625,6 +648,8 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
     mqttDown: !mqttService.isAvailable(),
     newIssues5m: issues.total,
     newIssueOccurrences5m: issues.occurrences,
+    newClientIssues5m: clientIssues.total,
+    newClientIssueOccurrences5m: clientIssues.occurrences,
     silencedUntil: MonitoringRepository.getMeta(SILENCE_KEY),
     // Avui i els set dies anteriors: el lector en treu la finestra de 30 min i
     // la tendència del disc del cru, sense passar pel plegat setmanal.

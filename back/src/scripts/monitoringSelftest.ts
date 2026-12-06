@@ -24,6 +24,8 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     mqttDown: false,
     newIssues5m: 0,
     newIssueOccurrences5m: 0,
+    newClientIssues5m: 0,
+    newClientIssueOccurrences5m: 0,
     silencedUntil: null,
     host: null,
     ...overrides,
@@ -85,6 +87,19 @@ const burst = evaluate(snapshot({ newIssues5m: 5, newIssueOccurrences5m: 132 }),
 check(
   "cinc errors nous són un sol missatge",
   burst.messages.length === 1 && burst.messages[0]?.text.includes("132 ocurrències") === true,
+);
+
+const clientFirst = evaluate(
+  snapshot({ newClientIssues5m: 1, newClientIssueOccurrences5m: 2 }),
+  {},
+);
+const clientSecond = evaluate(
+  snapshot({ newClientIssues5m: 1, newClientIssueOccurrences5m: 3 }),
+  clientFirst.states,
+);
+check(
+  "els errors del navegador tenen regla pròpia, al segon tick",
+  clientFirst.messages.length === 0 && clientSecond.messages[0]?.key === "client_errors",
 );
 
 const oom = evaluate(

@@ -1,4 +1,7 @@
-import type { MonitoringIssueStatus } from "@territoriadf/contracts/monitoring";
+import type {
+  MonitoringIssueOrigin,
+  MonitoringIssueStatus,
+} from "@territoriadf/contracts/monitoring";
 import { useState } from "react";
 
 import { apiErrorMessage } from "@/shared/api/client";
@@ -15,8 +18,11 @@ const STATUS_OPTIONS: { value: MonitoringIssueStatus | "all"; label: string }[] 
   { value: "all", label: "Tots" },
 ];
 
-/** Les ocurrències d'un error, amb el `requestId` per creuar-lo amb el log. */
-function IssueEvents({ issueId }: { issueId: number }) {
+/**
+ * Les ocurrències d'un error, amb el `requestId` per creuar-lo amb el log. Un
+ * error del navegador no té codi de resposta: la pila és el que cal mirar.
+ */
+function IssueEvents({ issueId, origin }: { issueId: number; origin: MonitoringIssueOrigin }) {
   const events = useIssueEvents(issueId, true);
 
   if (events.isPending) {
@@ -33,7 +39,11 @@ function IssueEvents({ issueId }: { issueId: number }) {
     <ul className="mt-2 space-y-1.5 list-none p-0 m-0">
       {events.data.events.map((event) => (
         <li key={event.id} className="text-xs text-muted leading-snug">
-          <span className="text-ink font-semibold">{event.status_code}</span> · {agoText(event.at)}
+          <span className="text-ink font-semibold">
+            {origin === "client" ? "navegador" : event.status_code}
+          </span>
+          {" · "}
+          {agoText(event.at)}
           {event.request_id && (
             <>
               {" · ref. "}
@@ -52,8 +62,10 @@ function IssueEvents({ issueId }: { issueId: number }) {
 }
 
 /**
- * Errors ≥ 500 agrupats pel fingerprint. «Veure» desplega les ocurrències;
- * «Resoldre» les marca i, si el filtre és «Oberts», desapareix de la llista.
+ * Errors agrupats pel fingerprint: els ≥ 500 del backend i els que envia el
+ * navegador (`origin: client`, que surten amb l'etiqueta «Navegador» i la ruta
+ * de la SPA). «Veure» desplega les ocurrències; «Resoldre» les marca i, si el
+ * filtre és «Oberts», desapareix de la llista.
  */
 export function MonitoringErrors() {
   const [open, setOpen] = useState(false);
@@ -100,9 +112,10 @@ export function MonitoringErrors() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-ink font-semibold break-words">
-                    {issue.method} {issue.route}
+                    {issue.origin === "client" ? issue.route : `${issue.method} ${issue.route}`}
                   </div>
                   <div className="text-xs text-muted">
+                    {issue.origin === "client" && "Navegador · "}
                     {issue.code} · {issue.count}× · {agoText(issue.last_seen)}
                   </div>
                 </div>
@@ -130,7 +143,7 @@ export function MonitoringErrors() {
                   </button>
                 </div>
               </div>
-              {expanded === issue.id && <IssueEvents issueId={issue.id} />}
+              {expanded === issue.id && <IssueEvents issueId={issue.id} origin={issue.origin} />}
             </li>
           ))}
         </ul>

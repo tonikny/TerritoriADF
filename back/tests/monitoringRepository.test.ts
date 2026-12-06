@@ -30,6 +30,7 @@ const AT = "2026-12-04T10:00:00.000Z";
 
 const errorInput = {
   fingerprint: "INTERNAL_ERROR|GET|/api/hidrants",
+  origin: "server" as const,
   code: "INTERNAL_ERROR",
   method: "GET",
   route: "/api/hidrants",
