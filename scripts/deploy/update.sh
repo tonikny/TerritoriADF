@@ -491,7 +491,7 @@ update_boundaries() {
 # ---------------------------------------------------------------- nginx del host
 
 print_nginx_apply_hint() {
-  log_info "Per aplicar-lo com a root: sudo bash scripts/apply-nginx-site.sh"
+  log_info "Per aplicar-lo com a root (sessió su -): bash scripts/apply-nginx-site.sh"
 }
 
 check_nginx_site() {
