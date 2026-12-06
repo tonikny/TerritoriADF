@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 //
-// El refresc mentre la secció és oberta: cada bloc torna a demanar les seves
-// dades cada minut i, amb el bloc plegat, no es demana res. Es prova amb el
-// rellotge fals per no esperar seixanta segons de debò.
+// El refresc mentre la secció és oberta: els blocs oberts tornen a demanar les
+// seves dades cada minut i, amb el bloc plegat, no es demana res. Es prova amb
+// el rellotge fals per no esperar seixanta segons de debò.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -58,20 +58,7 @@ afterEach(() => {
 });
 
 describe("refresc del monitoratge", () => {
-  it("amb el resum obert torna a demanar cada minut", async () => {
-    renderHook(() => useMonitoringOverview(7, true), { wrapper: wrapperFor(createClient()) });
-
-    await advance(0);
-    expect(api.getOverview).toHaveBeenCalledTimes(1);
-
-    await advance(MONITORING_POLL_MS - 1_000);
-    expect(api.getOverview).toHaveBeenCalledTimes(1);
-
-    await advance(1_000);
-    expect(api.getOverview).toHaveBeenCalledTimes(2);
-  });
-
-  it("els tres blocs oberts refresquen les quatre consultes", async () => {
+  it("amb els blocs oberts torna a demanar tot cada minut, ni abans ni després", async () => {
     renderHook(
       () => ({
         overview: useMonitoringOverview(30, true),
@@ -83,8 +70,12 @@ describe("refresc del monitoratge", () => {
     );
 
     await advance(0);
-    await advance(MONITORING_POLL_MS + 1_000);
+    expect(api.getOverview).toHaveBeenCalledTimes(1);
 
+    await advance(MONITORING_POLL_MS - 1_000);
+    expect(api.getOverview).toHaveBeenCalledTimes(1);
+
+    await advance(1_000);
     expect(api.getOverview).toHaveBeenCalledTimes(2);
     expect(api.getIssues).toHaveBeenCalledTimes(2);
     expect(api.getIssueEvents).toHaveBeenCalledTimes(2);

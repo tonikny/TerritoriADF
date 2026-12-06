@@ -12,21 +12,18 @@ import { getAccess, getIssueEvents, getIssues, getOverview, setIssueStatus } fro
 /**
  * Cada quant es torna a demanar el bloc obert. El backend calcula el resum a
  * cada petició, però el buffer s'aboca a la BD cada 60 s: refrescar més sovint
- * no ensenyaria res de nou i només faria trànsit.
+ * no ensenyaria res de nou i només faria trànsit. Amb el bloc plegat la consulta
+ * ni s'observa (`enabled: false`), així que el temporitzador no arriba a córrer;
+ * i amb la pestanya amagada tampoc, perquè `refetchIntervalInBackground` és fals.
  */
 export const MONITORING_POLL_MS = 60_000;
-
-/** `refetchIntervalInBackground` queda fals: amb la pestanya amagada no es polla. */
-function pollMs(enabled: boolean): number | false {
-  return enabled ? MONITORING_POLL_MS : false;
-}
 
 export function useMonitoringOverview(days: 7 | 30, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.monitoringOverview(days),
     queryFn: ({ signal }) => getOverview(days, signal),
     enabled,
-    refetchInterval: pollMs(enabled),
+    refetchInterval: MONITORING_POLL_MS,
   });
 }
 
@@ -36,7 +33,7 @@ export function useMonitoringIssues(status: MonitoringIssueStatus | "all", enabl
     queryFn: ({ signal }) =>
       getIssues(status === "all" ? { limit: 50 } : { status, limit: 50 }, signal),
     enabled,
-    refetchInterval: pollMs(enabled),
+    refetchInterval: MONITORING_POLL_MS,
   });
 }
 
@@ -45,7 +42,7 @@ export function useIssueEvents(id: number, enabled: boolean) {
     queryKey: queryKeys.monitoringIssueEvents(id),
     queryFn: ({ signal }) => getIssueEvents(id, signal),
     enabled,
-    refetchInterval: pollMs(enabled),
+    refetchInterval: MONITORING_POLL_MS,
   });
 }
 
@@ -57,7 +54,7 @@ export function useMonitoringAccess(
     queryKey: queryKeys.monitoringAccess(filters.result ?? "all", filters.username ?? ""),
     queryFn: ({ signal }) => getAccess({ ...filters, limit: 50 }, signal),
     enabled,
-    refetchInterval: pollMs(enabled),
+    refetchInterval: MONITORING_POLL_MS,
   });
 }
 
