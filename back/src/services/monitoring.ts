@@ -81,21 +81,35 @@ export function normalizeFrame(frame: string): string {
 }
 
 /**
+ * Marc de Gecko: `fn@ubicació:línia[:columna]`, amb el nom opcional. La
+ * ubicació pot ser una URL del bundle o un camí font ja traduït.
+ */
+const GECKO_FRAME = /^[^@\n]*@[^@\s]+:\d+(?::\d+)?$/;
+
+/**
  * Primer marc de la pila fora de `node_modules`: el que apunta al codi propi,
- * sense la línia ni la columna.
+ * sense la línia ni la columna. Es miren primer les formes de V8 (`at …`) i
+ * només si no n'hi ha cap es busquen les de Gecko (`fn@…`): una pila de Node o
+ * de Chrome no s'ha de poder confondre amb una línia de missatge que porti una
+ * `@` i una posició al final.
  */
 export function topFrameOf(stack: string | undefined): string | null {
   if (!stack) {
     return null;
   }
-  for (const line of stack.split("\n")) {
-    const frame = line.trim();
-    if (!frame.startsWith("at ") || frame.includes("node_modules")) {
-      continue;
-    }
-    return truncate(normalizeFrame(frame), TOP_FRAME_MAX);
+
+  const lines = stack
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => !line.includes("node_modules"));
+
+  const v8 = lines.find((frame) => frame.startsWith("at "));
+  if (v8) {
+    return truncate(normalizeFrame(v8), TOP_FRAME_MAX);
   }
-  return null;
+
+  const gecko = lines.find((frame) => GECKO_FRAME.test(frame));
+  return gecko ? truncate(normalizeFrame(gecko), TOP_FRAME_MAX) : null;
 }
 
 /**

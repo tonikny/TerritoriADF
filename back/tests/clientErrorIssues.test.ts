@@ -106,6 +106,39 @@ describe("desar un error del navegador", () => {
     });
   });
 
+  it("els marcs de Gecko donen fingerprint propi i no cauen a `-`", async () => {
+    await recordClientError(
+      {
+        kind: "error",
+        message: "boom",
+        stack: "Mapa@src/features/map/MapView.tsx:1:2",
+        route: "/mapa",
+        requestId: "req-1",
+      },
+      deps,
+    );
+    await recordClientError(
+      {
+        kind: "error",
+        message: "boom",
+        stack: "Llista@src/features/hidrants/List.tsx:1:2",
+        route: "/mapa",
+        requestId: "req-2",
+      },
+      deps,
+    );
+
+    // Abans es quedaven tots a `top_frame: null`: una sola fila per ruta i tipus.
+    const issues = MonitoringRepository.listIssues();
+    expect(issues).toHaveLength(2);
+    expect(issues.map((issue) => issue.top_frame)).toEqual(
+      expect.arrayContaining([
+        "Mapa@src/features/map/MapView.tsx",
+        "Llista@src/features/hidrants/List.tsx",
+      ]),
+    );
+  });
+
   it("no compta per a les regles ni el digest del backend", async () => {
     await recordClientError(
       { kind: "boundary", message: "boom", stack: STACK, route: "/mapa", requestId: "r" },

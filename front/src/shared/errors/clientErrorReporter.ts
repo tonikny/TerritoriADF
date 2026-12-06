@@ -3,7 +3,7 @@
  *
  * Captura el que React i el navegador deixen escapar —excepcions, promeses
  * rebutjades i errors de l'ErrorBoundary— i ho envia una sola vegada per
- * combinació (tipus + missatge + primera línia de la pila). L'enviament no
+ * combinació (tipus + missatge + primer marc de la pila). L'enviament no
  * bloqueja mai: `sendBeacon` si hi és i `fetch` amb `keepalive` si no, sempre
  * amb el rebuig ignorat.
  *
@@ -65,10 +65,26 @@ export function buildClientErrorPayload(
   return payload;
 }
 
+/** Marc de V8: `    at fn (url:línia:columna)` o `    at url:línia:columna`. */
+const V8_FRAME = /^at\s/;
+
+/** Marc de Gecko i WebKit: `fn@url:línia:columna`, amb el nom opcional. */
+const GECKO_FRAME = /@\S+:\d+(?::\d+)?$/;
+
+/**
+ * Primer marc de la pila. No es pot agafar la segona línia a cegues: V8 hi posa
+ * la capçalera `Error: missatge` i el marc és a la segona, però Gecko (Firefox i
+ * Safari) no posa capçalera i el primer marc ja és la primera línia. Es busca
+ * la primera línia que sembli un marc i, si no n'hi ha cap, la primera.
+ */
+function firstFrameOf(stack: string | undefined): string {
+  const lines = (stack ?? "").split("\n").map((line) => line.trim());
+  return lines.find((line) => V8_FRAME.test(line) || GECKO_FRAME.test(line)) ?? lines[0] ?? "";
+}
+
 /** Clau d'agrupació: el mateix error en bucle és una entrada, no vint. */
 function keyOf(payload: ClientErrorPayload): string {
-  const frame = payload.stack?.split("\n")[1]?.trim() ?? "";
-  return `${payload.kind}|${payload.message}|${frame}`;
+  return `${payload.kind}|${payload.message}|${firstFrameOf(payload.stack)}`;
 }
 
 /** Envia el cos sense esperar resposta ni deixar que res trenqui la pàgina. */

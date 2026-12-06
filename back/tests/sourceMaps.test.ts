@@ -45,21 +45,46 @@ describe("URLs acceptades", () => {
     expect(mapUrlFor("no és una URL", HOSTS)).toBeNull();
   });
 
-  it("reconeix els marcs amb i sense nom de funció", () => {
+  it("reconeix els marcs de V8 amb i sense nom de funció", () => {
     expect(
       parseFrame("    at Mapa (https://territori.example/assets/index-abc.js:1:87344)"),
     ).toEqual({
+      style: "v8",
       fn: "Mapa",
       url: "https://territori.example/assets/index-abc.js",
       line: 1,
       column: 87344,
     });
     expect(parseFrame("    at https://territori.example/assets/index-abc.js:3:12")).toMatchObject({
+      style: "v8",
       fn: null,
       line: 3,
       column: 12,
     });
     expect(parseFrame("TypeError: boom")).toBeNull();
+  });
+
+  it("reconeix els marcs de Gecko, també anònims i sense columna", () => {
+    expect(parseFrame("Mapa@https://territori.example/assets/index-abc.js:1:87344")).toEqual({
+      style: "gecko",
+      fn: "Mapa",
+      url: "https://territori.example/assets/index-abc.js",
+      line: 1,
+      column: 87344,
+    });
+    expect(parseFrame("@https://territori.example/assets/index-abc.js:3:12")).toMatchObject({
+      style: "gecko",
+      fn: null,
+      line: 3,
+      column: 12,
+    });
+    // Noms que Gecko escriu tal qual, i columnes que Safari antic no dona.
+    expect(
+      parseFrame("Object.foo/<@https://territori.example/assets/index-abc.js:7"),
+    ).toMatchObject({ style: "gecko", fn: "Object.foo/<", line: 7, column: 0 });
+    // El que no és una URL nostra no s'ha de confondre amb un marc.
+    expect(parseFrame("@debugger eval code:1:1")).toBeNull();
+    expect(parseFrame("self-hosted")).toBeNull();
   });
 });
 
@@ -110,6 +135,37 @@ describe("traducció de la pila", () => {
       fetchMap: async () => null,
     });
     expect(down).toBe(stack);
+  });
+
+  it("reescriu els marcs de Gecko en el seu estil", async () => {
+    resetSourceMapCache();
+    const stack = [
+      "Mapa@https://territori.example/assets/index-abc.js:1:87344",
+      "@https://territori.example/assets/index-abc.js:1:20",
+      "lluny@https://altre.example/assets/lluny.js:1:2",
+    ].join("\n");
+
+    const text = await symbolicateStack(stack, { hosts: HOSTS, fetchMap: async () => MAP });
+
+    expect(text.split("\n")[0]).toBe("Mapa@src/features/map/MapView.tsx:1:1");
+    // Marc anònim: sense nom, però amb l'`@` de Gecko.
+    expect(text.split("\n")[1]).toBe("@src/features/map/MapView.tsx:1:1");
+    // D'un altre host no se'n demana res: el marc queda tal com ha arribat.
+    expect(text.split("\n")[2]).toBe("lluny@https://altre.example/assets/lluny.js:1:2");
+  });
+
+  it("en una pila barrejada cada marc conserva la seva forma", async () => {
+    resetSourceMapCache();
+    const stack = [
+      "TypeError: boom",
+      "    at Mapa (https://territori.example/assets/index-abc.js:1:10)",
+      "altre@https://territori.example/assets/index-abc.js:1:20",
+    ].join("\n");
+
+    const text = await symbolicateStack(stack, { hosts: HOSTS, fetchMap: async () => MAP });
+
+    expect(text.split("\n")[1]).toBe("    at Mapa (src/features/map/MapView.tsx:1:1)");
+    expect(text.split("\n")[2]).toBe("altre@src/features/map/MapView.tsx:1:1");
   });
 
   it("un mapa trencat no perd la pila original", async () => {

@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildClientErrorPayload } from "./clientErrorReporter";
+import {
+  buildClientErrorPayload,
+  reportClientError,
+  resetClientErrorReporting,
+} from "./clientErrorReporter";
 
 describe("buildClientErrorPayload", () => {
   it("construeix el cos amb el missatge, la pila i la ruta", () => {
@@ -38,5 +43,64 @@ describe("buildClientErrorPayload", () => {
     const payload = buildClientErrorPayload("error", error, "/mapa");
 
     expect(payload?.stack).toHaveLength(1_200);
+  });
+});
+
+describe("agrupació dels enviaments", () => {
+  const sendBeacon = vi.fn(() => true);
+
+  /** Error amb una pila escrita a mà: el motor no la generaria així. */
+  function errorWith(stack: string): Error {
+    const error = new Error("boom");
+    error.stack = stack;
+    return error;
+  }
+
+  beforeEach(() => {
+    resetClientErrorReporting();
+    sendBeacon.mockClear();
+    Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("a Firefox es fixa en el primer marc, no en el segon", () => {
+    // Gecko no encapçala la pila: aquí la primera línia ja és el marc.
+    reportClientError("error", errorWith("Mapa@https://h.test/assets/a.js:1:2"), "/mapa");
+    reportClientError("error", errorWith("Llista@https://h.test/assets/a.js:9:9"), "/mapa");
+
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
+
+  it("el mateix primer marc no es repeteix encara que canviï el segon", () => {
+    reportClientError(
+      "error",
+      errorWith("Mapa@https://h.test/assets/a.js:1:2\nA@https://h.test/assets/b.js:3:4"),
+      "/mapa",
+    );
+    reportClientError(
+      "error",
+      errorWith("Mapa@https://h.test/assets/a.js:1:2\nB@https://h.test/assets/c.js:5:6"),
+      "/mapa",
+    );
+
+    expect(sendBeacon).toHaveBeenCalledTimes(1);
+  });
+
+  it("a Chrome segueix valent el primer `at`, darrere la capçalera", () => {
+    reportClientError(
+      "error",
+      errorWith("Error: boom\n    at Mapa (https://h.test/assets/a.js:1:2)\n    at A (url:3:4)"),
+      "/mapa",
+    );
+    reportClientError(
+      "error",
+      errorWith("Error: boom\n    at Mapa (https://h.test/assets/a.js:1:2)\n    at B (url:5:6)"),
+      "/mapa",
+    );
+
+    expect(sendBeacon).toHaveBeenCalledTimes(1);
   });
 });

@@ -23,7 +23,13 @@ import {
 } from "../src/db/schema.js";
 import { InternalServerError } from "../src/errors.js";
 import type { Notifier } from "../src/ports.js";
-import { durationText, fingerprintOf, panelUrl, recordError } from "../src/services/monitoring.js";
+import {
+  durationText,
+  fingerprintOf,
+  panelUrl,
+  recordError,
+  topFrameOf,
+} from "../src/services/monitoring.js";
 import type { ErrorBody } from "./helpers/types.js";
 
 const AT = "2026-12-04T10:00:00.000Z";
@@ -236,6 +242,31 @@ describe("fingerprint estable entre desplegaments", () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]?.count).toBe(2);
     expect(issues[0]?.top_frame).toBe("at listarHidrants (/app/dist/routes/hidrants.js)");
+  });
+});
+
+describe("primer marc de la pila", () => {
+  it("reconeix els marcs de Gecko, que no comencen per `at`", () => {
+    const stack = [
+      "Mapa@https://territori.example/assets/index-abc.js:1:2",
+      "altre@https://territori.example/assets/index-abc.js:3:4",
+    ].join("\n");
+
+    expect(topFrameOf(stack)).toBe("Mapa@https://territori.example/assets/index-abc.js");
+  });
+
+  it("en una pila de V8 una línia de missatge amb `@` no passa davant del marc", () => {
+    const stack = [
+      "Error: no s'ha pogut contactar amb ops@example.com:443",
+      "    at listarHidrants (/app/dist/routes/hidrants.js:10:3)",
+    ].join("\n");
+
+    expect(topFrameOf(stack)).toBe("at listarHidrants (/app/dist/routes/hidrants.js)");
+  });
+
+  it("sense cap marc no inventa res", () => {
+    expect(topFrameOf("Error: només el missatge")).toBeNull();
+    expect(topFrameOf(undefined)).toBeNull();
   });
 });
 

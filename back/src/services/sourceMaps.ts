@@ -28,9 +28,21 @@ const FETCH_TIMEOUT_MS = 2_000;
  */
 const CACHE_LIMIT = 32;
 
-/** Marc d'una pila del navegador, amb o sense nom de funció. */
-const FRAME_LINE =
+/** Marc d'una pila de V8 (Node i Chrome), amb o sense nom de funció. */
+const V8_FRAME =
   /^\s*at\s+(?:(?<fn>.*?)\s+\()?(?<url>https?:\/\/[^\s()]+):(?<line>\d+):(?<column>\d+)\)?\s*$/;
+
+/**
+ * Marc de Gecko i WebKit: `fn@url:línia:columna`, sense `at` ni parèntesis.
+ * El nom pot ser buit (marc anònim, `@url:…`) i pot portar `Object.`, `/<` o el
+ * que sigui; el `.*` voraç el deixa sencer i la URL comença al darrer `@` que
+ * encara deixa una posició al final. La columna pot faltar (`@url:3`).
+ *
+ * El `\S+?` de la URL és mandrós a propòsit: amb la columna opcional, un `\S+`
+ * voraç s'empassaria el `:1` del final i prendria la columna com a línia
+ * (`…index-abc.js:1` + `:87344`).
+ */
+const GECKO_FRAME = /^(?<fn>.*)@(?<url>https?:\/\/\S+?):(?<line>\d+)(?::(?<column>\d+))?\s*$/;
 
 /** Baixa el text d'una URL; `null` si no hi ha xarxa, 404 o temps esgotat. */
 export type MapFetcher = (url: string) => Promise<string | null>;
@@ -43,7 +55,11 @@ export interface SymbolicateOptions {
   cache?: Map<string, TraceMap | null>;
 }
 
+/** Forma del marc: la que escriu el navegador, que es conserva al traduir-lo. */
+export type FrameStyle = "v8" | "gecko";
+
 export interface FrameLocation {
+  style: FrameStyle;
   fn: string | null;
   url: string;
   line: number;
@@ -62,19 +78,35 @@ export function allowedHosts(base: string): string[] {
   return host ? [host] : [];
 }
 
-/** Marc de pila amb URL absoluta; `null` per a qualsevol altra línia. */
+/**
+ * Marc de pila amb URL absoluta en qualsevol de les dues formes; `null` per a
+ * qualsevol altra línia. Els marcs que no són nostres (`@debugger eval code:1:1`,
+ * `self-hosted`, `resource://…`) no porten `http(s)://` i queden com a text.
+ */
 export function parseFrame(line: string): FrameLocation | null {
-  const match = FRAME_LINE.exec(line);
-  const groups = match?.groups;
-  if (!groups?.url || !groups.line || !groups.column) {
-    return null;
+  const v8 = V8_FRAME.exec(line);
+  if (v8?.groups?.url && v8.groups.line && v8.groups.column) {
+    return {
+      style: "v8",
+      fn: v8.groups.fn?.trim() || null,
+      url: v8.groups.url,
+      line: Number(v8.groups.line),
+      column: Number(v8.groups.column),
+    };
   }
-  return {
-    fn: groups.fn?.trim() || null,
-    url: groups.url,
-    line: Number(groups.line),
-    column: Number(groups.column),
-  };
+
+  const gecko = GECKO_FRAME.exec(line);
+  if (gecko?.groups?.url && gecko.groups.line) {
+    return {
+      style: "gecko",
+      fn: gecko.groups.fn?.trim() || null,
+      url: gecko.groups.url,
+      line: Number(gecko.groups.line),
+      column: Number(gecko.groups.column ?? 0),
+    };
+  }
+
+  return null;
 }
 
 /**
@@ -146,6 +178,17 @@ export function resetSourceMapCache(): void {
 }
 
 /**
+ * Reescriu el marc traduït en el seu propi estil —V8 (`    at fn (fitxer:línia:columna)`)
+ * o Gecko (`fn@fitxer:línia:columna`, amb `@` sol si és anònim)— perquè la pila
+ * desada sembli la que l'usuari veu a la consola del seu navegador.
+ */
+function formatFrame(input: { style: FrameStyle; name: string | null; location: string }): string {
+  return input.style === "gecko"
+    ? `${input.name ?? ""}@${input.location}`
+    : `    at ${input.name ? `${input.name} ` : ""}(${input.location})`;
+}
+
+/**
  * Tradueix els marcs d'una pila del navegador a les línies font. El que no es
  * pot resoldre queda tal com ha arribat: mai no es perd informació.
  */
@@ -178,10 +221,12 @@ export async function symbolicateStack(
       continue;
     }
 
-    const name = position.name ?? frame.fn;
     const column = position.column === null ? 0 : position.column + 1;
-    lines[index] =
-      `    at ${name ? `${name} ` : ""}(${position.source}:${position.line}:${column})`;
+    lines[index] = formatFrame({
+      style: frame.style,
+      name: position.name ?? frame.fn,
+      location: `${position.source}:${position.line}:${column}`,
+    });
   }
 
   return lines.slice(0, MAX_LINES).join("\n");
