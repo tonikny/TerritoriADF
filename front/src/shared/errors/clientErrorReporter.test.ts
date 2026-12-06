@@ -89,6 +89,24 @@ describe("agrupació dels enviaments", () => {
     expect(sendBeacon).toHaveBeenCalledTimes(1);
   });
 
+  it("amb un missatge que té `@` i `:port`, agrupa pel marc `at` i no per la capçalera", () => {
+    // Amb un sol `find` la capçalera passava pel filtre de Gecko i el marc de V8
+    // que ve després quedava fora de la clau d'agrupació.
+    const header = "Error: contacta amb ops@example.com:443";
+    reportClientError(
+      "error",
+      errorWith(`${header}\n    at Mapa (https://h.test/assets/a.js:1:2)`),
+      "/mapa",
+    );
+    reportClientError(
+      "error",
+      errorWith(`${header}\n    at Llista (https://h.test/assets/b.js:5:6)`),
+      "/mapa",
+    );
+
+    expect(sendBeacon).toHaveBeenCalledTimes(2);
+  });
+
   it("a Chrome segueix valent el primer `at`, darrere la capçalera", () => {
     reportClientError(
       "error",

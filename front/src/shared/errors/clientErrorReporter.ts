@@ -74,12 +74,17 @@ const GECKO_FRAME = /@\S+:\d+(?::\d+)?$/;
 /**
  * Primer marc de la pila. No es pot agafar la segona línia a cegues: V8 hi posa
  * la capçalera `Error: missatge` i el marc és a la segona, però Gecko (Firefox i
- * Safari) no posa capçalera i el primer marc ja és la primera línia. Es busca
- * la primera línia que sembli un marc i, si no n'hi ha cap, la primera.
+ * Safari) no posa capçalera i el primer marc ja és la primera línia. Per això es
+ * busca primer un marc de V8 i només després un de Gecko (el mateix ordre que
+ * `topFrameOf` del back): la capçalera pot acabar en `@` i `:port`
+ * (`Error: contacta amb ops@example.com:443`) i passaria pel de Gecko, que se
+ * quedaria el lloc del marc de debò. Si no n'hi ha cap, la primera línia.
  */
 function firstFrameOf(stack: string | undefined): string {
   const lines = (stack ?? "").split("\n").map((line) => line.trim());
-  return lines.find((line) => V8_FRAME.test(line) || GECKO_FRAME.test(line)) ?? lines[0] ?? "";
+  const frame =
+    lines.find((line) => V8_FRAME.test(line)) ?? lines.find((line) => GECKO_FRAME.test(line));
+  return frame ?? lines[0] ?? "";
 }
 
 /** Clau d'agrupació: el mateix error en bucle és una entrada, no vint. */
