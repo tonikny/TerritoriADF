@@ -2,8 +2,8 @@
 //
 // Dues funcions pures, sense BD ni configuració, perquè la política de l'ADR
 // 0019 es pugui provar sola: `truncateIp()` és el que fa el passi diari amb els
-// accessos de més de 30 dies, i `redactText()` el que s'aplica abans de desar
-// el missatge d'un error.
+// accessos de més de 30 dies (la IP i l'agent només viuen 30 dies), i
+// `redactText()` el que s'aplica abans de desar el missatge d'un error.
 
 /** Ja minimitzada (o desconeguda): no s'hi torna a passar. */
 const ALREADY_REDACTED = /^(?:\[ip\]|.*\/(?:24|64))$/;
