@@ -28,6 +28,8 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     newClientIssueOccurrences5m: 0,
     silencedUntil: null,
     host: null,
+    // Sèrie acabada de mostrejar: el self-test prova les regles, no la sèrie.
+    hostSampleAgeMs: 10 * 60_000,
     ...overrides,
   };
 }

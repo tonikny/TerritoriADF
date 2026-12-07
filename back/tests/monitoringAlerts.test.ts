@@ -48,6 +48,9 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     newClientIssueOccurrences5m: 0,
     silencedUntil: null,
     host: null,
+    // Per defecte, una sèrie que acaba de donar senyal: les proves de la resta
+    // de regles no han de fer sonar les de la sèrie (M-10).
+    hostSampleAgeMs: 10 * 60_000,
     ...overrides,
   };
 }
@@ -332,6 +335,36 @@ describe("cooldown a la BD", () => {
     );
     expect(sent).toHaveLength(0);
     expect(MonitoringRepository.getMeta("alerts_state")).toBeNull();
+  });
+});
+
+describe("sèrie del host (M-10)", () => {
+  const HOUR = 60 * 60_000;
+
+  it("avisa quan l'última mostra té més de sis hores", () => {
+    const { messages } = evaluate(snapshot({ hostSampleAgeMs: 7 * HOUR }), {});
+
+    expect(messages.map((message) => message.key)).toEqual(["host_series_stale"]);
+    expect(messages[0]?.level).toBe("P2");
+    expect(messages[0]?.text).toContain("7 h");
+  });
+
+  it("amb més de 24 h passa a dir que la sèrie no hi és", () => {
+    const { messages } = evaluate(snapshot({ hostSampleAgeMs: 25 * HOUR }), {});
+
+    expect(messages.map((message) => message.key)).toEqual(["host_series_missing"]);
+  });
+
+  it("amb una mostra de fa deu minuts no diu res", () => {
+    expect(evaluate(snapshot({ hostSampleAgeMs: 10 * 60_000 }), {}).messages).toEqual([]);
+  });
+
+  it("un cop avisada, la regla no torna a sonar mentre la sèrie no es recupera", () => {
+    const first = evaluate(snapshot({ hostSampleAgeMs: 7 * HOUR }), {});
+    const second = evaluate(snapshot({ hostSampleAgeMs: 8 * HOUR }), first.states);
+
+    expect(first.messages).toHaveLength(1);
+    expect(second.messages).toEqual([]);
   });
 });
 

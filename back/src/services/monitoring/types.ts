@@ -33,6 +33,11 @@ export interface AlertSnapshot {
   silencedUntil: string | null;
   /** Sèrie de capacitat del host; `null` si no hi és (per exemple en desenvolupament). */
   host: HostSnapshot | null;
+  /**
+   * Edat de l'última mostra del host (qualsevol dia llegit); `null` si no n'hi ha
+   * cap. És el senyal de si el cron de capacitat s'ha aturat o no ha existit mai.
+   */
+  hostSampleAgeMs: number | null;
 }
 
 /** Estat d'una regla. Es desa a `monitoring_meta` perquè sobrevisqui un reinici. */

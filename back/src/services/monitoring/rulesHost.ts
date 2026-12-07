@@ -5,6 +5,16 @@ import { panelUrl } from "../monitoring.js";
 import { escapeHtml, intText } from "./text.js";
 import type { Rule } from "./types.js";
 
+/** Una mostra de fa més d'això vol dir que el cron de capacitat s'ha aturat. */
+const SERIES_STALE_MS = 6 * 60 * 60_000;
+
+/** Sense cap mostra en aquest temps, la sèrie no hi és (no és que vagi tard). */
+const SERIES_MISSING_MS = 24 * 60 * 60_000;
+
+function hoursText(ms: number): string {
+  return `${Math.max(1, Math.round(ms / 3_600_000))} h`;
+}
+
 export const HOST_RULES: readonly Rule[] = [
   {
     key: "host_oom",
@@ -90,6 +100,46 @@ export const HOST_RULES: readonly Rule[] = [
         `Muntatge: ${escapeHtml(s.host?.disk?.mount ?? "—")} al ${(s.host?.disk?.usedPct ?? 0).toFixed(1).replace(".", ",")} %`,
         `Panell: ${escapeHtml(panelUrl())}`,
         "Què mirar: el docker system df i els logs; abans de comprar disc, poda",
+      ].join("\n"),
+  },
+  {
+    // Si el cron s'atura, la resta de regles del host callen (`host` és `null`):
+    // aquesta és l'única que ho diu, i amb un marge de 6 h perquè un reinici o
+    // un graó del cron no soni.
+    key: "host_series_stale",
+    level: "P2",
+    ticks: 1,
+    high: 0.5,
+    low: 0.5,
+    value: (s) =>
+      s.hostSampleAgeMs !== null &&
+      s.hostSampleAgeMs > SERIES_STALE_MS &&
+      s.hostSampleAgeMs <= SERIES_MISSING_MS
+        ? 1
+        : 0,
+    fire: (_value, s) =>
+      [
+        "🟠 P2 · La sèrie del host s'ha aturat",
+        `Valor: última mostra fa ${hoursText(s.hostSampleAgeMs ?? 0)} (llindar 6 h)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: el cron de `capacity-sample.sh` al host i el muntatge de `MONITOR_STATE_DIR`",
+      ].join("\n"),
+  },
+  {
+    // Sense cap mostra no hi ha res a vigilar: pot ser una instal·lació sense la
+    // sèrie muntada o un cron que fa dies que no corre. Es diu, i no s'inventa.
+    key: "host_series_missing",
+    level: "P2",
+    ticks: 1,
+    high: 0.5,
+    low: 0.5,
+    value: (s) => (s.hostSampleAgeMs === null || s.hostSampleAgeMs > SERIES_MISSING_MS ? 1 : 0),
+    fire: () =>
+      [
+        "🟠 P2 · La sèrie del host no hi és",
+        "Valor: cap mostra en 24 h a `MONITOR_STATE_DIR`",
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: si la sèrie està muntada al contenidor i si el cron escriu; en desenvolupament és normal",
       ].join("\n"),
   },
 ];

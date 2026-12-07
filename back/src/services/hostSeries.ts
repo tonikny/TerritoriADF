@@ -204,16 +204,8 @@ export function readHostSnapshot(stateDir: string, days: readonly string[]): Hos
 /** Estat de la sèrie per al panell: muntada i al dia, aturada o absent. */
 export type HostSeriesState = "ok" | "stale" | "missing";
 
-/**
- * Estat de la sèrie a partir de les mostres dels dies indicats: `ok` si l'última
- * és recent, `stale` si n'hi ha però el cron s'ha aturat, i `missing` si no n'hi
- * ha cap. Una sèrie aturada no ha de fer sonar les regles amb dades d'ahir.
- */
-export function hostSeriesState(
-  stateDir: string,
-  days: readonly string[],
-  nowIso: string,
-): HostSeriesState {
+/** Instant de l'última mostra dels dies indicats; `null` si no n'hi ha cap. */
+export function latestHostSampleAt(stateDir: string, days: readonly string[]): string | null {
   let latest: string | null = null;
   let latestEpoch = Number.NEGATIVE_INFINITY;
   for (const day of days) {
@@ -226,6 +218,20 @@ export function hostSeriesState(
       }
     }
   }
+  return latest;
+}
+
+/**
+ * Estat de la sèrie a partir de les mostres dels dies indicats: `ok` si l'última
+ * és recent, `stale` si n'hi ha però el cron s'ha aturat, i `missing` si no n'hi
+ * ha cap. Una sèrie aturada no ha de fer sonar les regles amb dades d'ahir.
+ */
+export function hostSeriesState(
+  stateDir: string,
+  days: readonly string[],
+  nowIso: string,
+): HostSeriesState {
+  const latest = latestHostSampleAt(stateDir, days);
   if (latest === null) {
     return "missing";
   }

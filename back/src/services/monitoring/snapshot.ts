@@ -3,7 +3,7 @@ import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js"
 import { MonitoringRepository } from "../../db/repositories/monitoringRepository.js";
 import { config } from "../../utils/config.js";
 import { defaultDeps, type ServiceDeps } from "../deps.js";
-import { HOST_RAW_DAYS, readHostSnapshot } from "../hostSeries.js";
+import { HOST_RAW_DAYS, latestHostSampleAt, readHostSnapshot } from "../hostSeries.js";
 import { mqttService } from "../mqtt.js";
 import { p95FromBuckets, recentTotals } from "../requestWindow.js";
 import { minutesSinceTick, SILENCE_KEY } from "./alerts.js";
@@ -26,6 +26,11 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
   const lastTick = MonitoringRepository.getMeta("last_tick_at");
   const issues = MonitoringRepository.issuesSince(isoAgo(now, 5 * 60_000));
   const clientIssues = MonitoringRepository.issuesSince(isoAgo(now, 5 * 60_000), "client");
+  // Avui i els set dies anteriors: el lector en treu la finestra de 30 min i la
+  // tendència del disc del cru, sense passar pel plegat setmanal.
+  const hostDays = Array.from({ length: HOST_RAW_DAYS }, (_, index) => daysBefore(today, index));
+  const latestHostAt = latestHostSampleAt(config.MONITOR_STATE_DIR, hostDays);
+  const latestHostEpoch = latestHostAt === null ? Number.NaN : Date.parse(latestHostAt);
 
   return {
     now,
@@ -54,11 +59,7 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
     newClientIssues5m: clientIssues.total,
     newClientIssueOccurrences5m: clientIssues.occurrences,
     silencedUntil: MonitoringRepository.getMeta(SILENCE_KEY),
-    // Avui i els set dies anteriors: el lector en treu la finestra de 30 min i
-    // la tendència del disc del cru, sense passar pel plegat setmanal.
-    host: readHostSnapshot(
-      config.MONITOR_STATE_DIR,
-      Array.from({ length: HOST_RAW_DAYS }, (_, index) => daysBefore(today, index)),
-    ),
+    hostSampleAgeMs: Number.isFinite(latestHostEpoch) ? Date.parse(now) - latestHostEpoch : null,
+    host: readHostSnapshot(config.MONITOR_STATE_DIR, hostDays),
   };
 }
