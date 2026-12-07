@@ -269,6 +269,12 @@ export const monitoringIssues = sqliteTable(
       .default("open"),
     resolved_at: text("resolved_at"),
     resolved_by: text("resolved_by"), // id d'usuari (l'admin global), nullable
+    // Reobertura automàtica (ADR 0026): només `resolved` torna a `open`. Qui
+    // ignora es queda una foto del comptador (`dismissed_count`) perquè el panell
+    // pugui dir quantes ocurrències han arribat després.
+    reopened_at: text("reopened_at"),
+    reopen_count: integer("reopen_count").notNull().default(0),
+    dismissed_count: integer("dismissed_count").notNull().default(0),
     // Últim avís de Telegram d'aquest fingerprint: és a la BD perquè el
     // cooldown sobrevisqui un reinici.
     last_alert_at: text("last_alert_at"),

@@ -360,6 +360,33 @@ describe("digest", () => {
     expect(sent).toHaveLength(0);
   });
 
+  it("compta els ignorats que han rebut ocurrències", () => {
+    const { issue } = MonitoringRepository.recordIssue({
+      fingerprint: "CONFLICT|POST|/api/x",
+      origin: "server",
+      code: "CONFLICT",
+      method: "POST",
+      route: "/api/x",
+      message: null,
+      top_frame: null,
+      at: AT,
+    });
+    MonitoringRepository.setIssueStatus(issue.id, "ignored", { at: AT, resolvedBy: null });
+    // Una ocurrència després d'ignorar: no canvia d'estat però no s'amaga.
+    MonitoringRepository.recordIssue({
+      fingerprint: "CONFLICT|POST|/api/x",
+      origin: "server",
+      code: "CONFLICT",
+      method: "POST",
+      route: "/api/x",
+      message: null,
+      top_frame: null,
+      at: AT,
+    });
+
+    expect(digestText(AT)).toContain("1 nous en ignorats");
+  });
+
   it("diu «sense dades» quan no hi ha cap fila del dia", () => {
     const text = digestText(AT);
 

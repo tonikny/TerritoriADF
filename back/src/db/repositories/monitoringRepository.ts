@@ -91,9 +91,11 @@ export const MonitoringRepository = {
         .get() as MonitoringIssue | undefined;
 
       if (existing) {
-        // Un error resolt o ignorat que torna a aparèixer es reobre: el fet que
-        // s'hagi tornat a veure vol dir que el problema no estava tancat.
-        const reopen = existing.status !== "open";
+        // ADR 0026: `resolved` es reobre —el problema no ho estava—, però
+        // `ignored` no: ignorar vol dir «soroll o cas esperat», i un estat que
+        // es desfà sol cada dia no estalvia res. Les ocurrències d'un ignorat
+        // es veuen per `count > dismissed_count`.
+        const reopen = existing.status === "resolved";
         const issue = tx
           .update(monitoringIssues)
           .set({
@@ -101,7 +103,15 @@ export const MonitoringRepository = {
             last_seen: input.at,
             message: input.message,
             top_frame: input.top_frame,
-            ...(reopen ? { status: "open", resolved_at: null, resolved_by: null } : {}),
+            ...(reopen
+              ? {
+                  status: "open",
+                  resolved_at: null,
+                  resolved_by: null,
+                  reopened_at: input.at,
+                  reopen_count: sql`${monitoringIssues.reopen_count} + 1`,
+                }
+              : {}),
           })
           .where(eq(monitoringIssues.id, existing.id))
           .returning()
@@ -191,6 +201,9 @@ export const MonitoringRepository = {
         status,
         resolved_at: resolved ? options.at : null,
         resolved_by: resolved ? options.resolvedBy : null,
+        // Foto del comptador en ignorar: el que arribi després són les «noves»
+        // que el panell ensenya i el digest compta (ADR 0026).
+        ...(status === "ignored" ? { dismissed_count: sql`${monitoringIssues.count}` } : {}),
       })
       .where(eq(monitoringIssues.id, id))
       .returning()
@@ -321,6 +334,25 @@ export const MonitoringRepository = {
       .select({ total: sql<number>`count(*)` })
       .from(monitoringIssues)
       .where(status ? eq(monitoringIssues.status, status) : undefined)
+      .get();
+
+    return row?.total ?? 0;
+  },
+
+  /**
+   * Errors ignorats que han rebut ocurrències des que es van ignorar: el digest
+   * els compta a part perquè no desapareguin del tot (ADR 0026).
+   */
+  countIgnoredWithNews(): number {
+    const row = db
+      .select({ total: sql<number>`count(*)` })
+      .from(monitoringIssues)
+      .where(
+        and(
+          eq(monitoringIssues.status, "ignored"),
+          sql`${monitoringIssues.count} > ${monitoringIssues.dismissed_count}`,
+        ),
+      )
       .get();
 
     return row?.total ?? 0;

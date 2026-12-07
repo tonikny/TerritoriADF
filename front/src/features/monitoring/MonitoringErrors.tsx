@@ -65,7 +65,8 @@ function IssueEvents({ issueId, origin }: { issueId: number; origin: MonitoringI
  * Errors agrupats pel fingerprint: els ≥ 500 del backend i els que envia el
  * navegador (`origin: client`, que surten amb l'etiqueta «Navegador» i la ruta
  * de la SPA). «Veure» desplega les ocurrències; «Resoldre» les marca i, si el
- * filtre és «Oberts», desapareix de la llista.
+ * filtre és «Oberts», desapareix de la llista. «Ignorar» és permanent (ADR
+ * 0026): un ignorat no es reobre sol, i el que li arribi es veu com a «N noves».
  */
 export function MonitoringErrors() {
   const [open, setOpen] = useState(false);
@@ -118,6 +119,11 @@ export function MonitoringErrors() {
                     {issue.origin === "client" && "Navegador · "}
                     {issue.code} · {issue.count}× · {agoText(issue.last_seen)}
                   </div>
+                  {issue.status === "ignored" && issue.count > issue.dismissed_count && (
+                    <div className="text-xs text-alert">
+                      {issue.count - issue.dismissed_count} noves des que es va ignorar
+                    </div>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-1">
                   <button
@@ -128,19 +134,21 @@ export function MonitoringErrors() {
                   >
                     {expanded === issue.id ? "Amaga" : "Veure"}
                   </button>
-                  <button
-                    type="button"
-                    className={secondaryRowClass}
-                    disabled={mutation.isPending}
-                    onClick={() =>
-                      mutation.mutate({
-                        id: issue.id,
-                        status: "ignored",
-                      })
-                    }
-                  >
-                    Ignorar
-                  </button>
+                  {issue.status !== "ignored" && (
+                    <button
+                      type="button"
+                      className={secondaryRowClass}
+                      disabled={mutation.isPending}
+                      onClick={() =>
+                        mutation.mutate({
+                          id: issue.id,
+                          status: "ignored",
+                        })
+                      }
+                    >
+                      Ignorar
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={secondaryRowClass}

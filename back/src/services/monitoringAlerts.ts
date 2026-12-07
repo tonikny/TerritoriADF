@@ -768,6 +768,9 @@ export function digestText(now: string): string {
   const newIssues = MonitoringRepository.issuesSince(`${yesterday}T00:00:00.000Z`).total;
   const resolved = MonitoringRepository.countIssuesResolvedSince(`${yesterday}T00:00:00.000Z`);
   const openIssues = MonitoringRepository.countIssues("open");
+  // Els ignorats que han rebut ocurrències no surten a «nous» (no canvien
+  // d'estat), però callar-los deixaria una regressió amagada (ADR 0026).
+  const ignoredNews = MonitoringRepository.countIgnoredWithNews();
   const osm = osmCounts();
   const staleErrors = HidrantsRepository.countSyncStatusOlderThan("ERROR", from24h);
   const dbBytes = databaseBytes();
@@ -793,7 +796,7 @@ export function digestText(now: string): string {
           .join(" · ")}`
       : "Top rutes: sense dades",
     `Accessos 24 h: ${intText(ok)} ok, ${intText(fail)} fallits, ${intText(blocked)} bloquejats`,
-    `Errors: ${intText(newIssues)} nous, ${intText(resolved)} resolts · ${intText(openIssues)} oberts`,
+    `Errors: ${intText(newIssues)} nous, ${intText(resolved)} resolts · ${intText(openIssues)} oberts${ignoredNews > 0 ? ` · ${intText(ignoredNews)} nous en ignorats` : ""}`,
     `OSM: ${intText(osm.PENDING_CREATE ?? 0)} per crear, ${intText(osm.PENDING_UPDATE ?? 0)} per actualitzar, ${intText(osm.PENDING_DELETE ?? 0)} per esborrar, ${intText(osm.ERROR ?? 0)} en error (${intText(staleErrors)} fa > 24 h), ${intText(osm.CONFLICT ?? 0)} conflictes`,
     `MQTT: ${mqttService.isAvailable() ? "connectat" : "desconnectat"} · ${intText(mqttService.getPositions().size)} usuaris amb posició`,
     dbBytes === null

@@ -74,6 +74,9 @@ const fixtures = vi.hoisted(() => {
       resolved_at: null,
       resolved_by: null,
       last_alert_at: null,
+      reopened_at: null,
+      reopen_count: 0,
+      dismissed_count: 0,
     },
     clientIssue: {
       id: 2,
@@ -91,6 +94,29 @@ const fixtures = vi.hoisted(() => {
       resolved_at: null,
       resolved_by: null,
       last_alert_at: null,
+      reopened_at: null,
+      reopen_count: 0,
+      dismissed_count: 0,
+    },
+    ignoredIssue: {
+      id: 3,
+      fingerprint: "CONFLICT|POST|/api/client-errors",
+      origin: "server" as const,
+      code: "CONFLICT",
+      method: "POST",
+      route: "/api/client-errors",
+      message: null,
+      top_frame: null,
+      count: 5,
+      first_seen: lastSeen,
+      last_seen: lastSeen,
+      status: "ignored",
+      resolved_at: lastSeen,
+      resolved_by: "u1",
+      last_alert_at: null,
+      reopened_at: null,
+      reopen_count: 0,
+      dismissed_count: 3,
     },
     events: [
       {
@@ -133,7 +159,7 @@ vi.mock("@/contexts/AuthContext", () => ({
 
 vi.mock("./useMonitoring", () => ({
   useMonitoringIssues: () => ({
-    data: { issues: [fixtures.issue, fixtures.clientIssue], open: 2 },
+    data: { issues: [fixtures.issue, fixtures.clientIssue, fixtures.ignoredIssue], open: 2 },
     isPending: false,
     error: null,
   }),
@@ -186,6 +212,17 @@ describe("MonitoringPanel", () => {
 
     expect(screen.getByText("/mapa")).toBeTruthy();
     expect(screen.getByText(/Navegador · CLIENT_ERROR/)).toBeTruthy();
+  });
+
+  it("un error ignorat no ofereix «Ignorar» i diu quantes ocurrències han arribat", () => {
+    render(<MonitoringPanel />);
+    openSection(/Errors/);
+
+    // 5 ocurrències i 3 en el moment d'ignorar: dues de noves.
+    expect(screen.getByText("POST /api/client-errors")).toBeTruthy();
+    expect(screen.getByText(/2 noves des que es va ignorar/)).toBeTruthy();
+    // El botó «Ignorar» només surt a les files que no estan ignorades.
+    expect(screen.getAllByRole("button", { name: "Ignorar" })).toHaveLength(2);
   });
 
   it("«Veure» desplega les ocurrències amb la referència de la petició", () => {

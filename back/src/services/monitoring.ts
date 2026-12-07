@@ -138,6 +138,25 @@ export function fingerprintOf(input: {
   return input.code === "INTERNAL_ERROR" && frame ? `${base}|${frame}` : base;
 }
 
+/** `3/11`: dia i mes, per al «primera vegada» de l'avís. */
+const SHORT_DATE = new Intl.DateTimeFormat("ca-ES", {
+  timeZone: "Europe/Madrid",
+  day: "numeric",
+  month: "numeric",
+});
+
+/** `22:14 (fa 5 min)`: quan va tornar, amb la distància si el rellotge la sap. */
+function reopenTextOf(iso: string, at: string): string {
+  const elapsed = elapsedMs(iso, at);
+  const time = timeOf(iso);
+  return escapeHtml(elapsed === null ? time : `${time} (fa ${durationText(elapsed)})`);
+}
+
+function shortDateOf(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? escapeHtml(iso) : SHORT_DATE.format(date);
+}
+
 function timeOf(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? iso : TIME_FORMAT.format(date);
@@ -254,11 +273,18 @@ export function alertText(options: {
     since === null
       ? timeOf(issue.first_seen)
       : `${timeOf(issue.first_seen)} (fa ${durationText(since)})`;
+  // Un error que torna porta dues dates (ADR 0026): des de quan ha tornat —la
+  // última reobertura automàtica— i quan es va veure per primera vegada, que és
+  // el que diu si és una recaiguda o un error vell que s'havia resolt.
+  const historyText =
+    reappeared && issue.reopened_at !== null
+      ? `Torna des de: ${reopenTextOf(issue.reopened_at, at)} · primera vegada ${shortDateOf(issue.first_seen)} · ${occurrencesText(issue.count)}`
+      : `Des de: ${escapeHtml(sinceText)} · ${occurrencesText(issue.count)}`;
 
   return [
     reappeared ? "🔴 P1 · L'error torna a l'API" : "🔴 P1 · Error nou a l'API",
     `Ruta: ${escapeHtml(issue.method)} ${escapeHtml(issue.route)} (${escapeHtml(issue.code)})`,
-    `Des de: ${escapeHtml(sinceText)} · ${occurrencesText(issue.count)}`,
+    historyText,
     `Ref: ${escapeHtml(requestId.slice(0, 8))}`,
     `Panell: ${escapeHtml(panelUrl())}`,
     `Què mirar: el stack de ${escapeHtml(issue.code)} i l'últim desplegament`,

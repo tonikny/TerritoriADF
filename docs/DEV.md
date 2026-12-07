@@ -615,7 +615,7 @@ Quatre rutes de lectura i dues d'escriptura sobre el que el backend ja desa: err
 | `GET`   | `/api/monitoring/overview?days=7`                           | Comptadors (amb `p95_ms` de lectura), sèrie diària (7 o 30 dies), top 10 de rutes i d'usuaris, i `monitor` (`back/src/routes/monitoring.ts`)                                                                       |
 | `GET`   | `/api/monitoring/issues?status=&limit=`                     | Errors agrupats per fingerprint, `last_seen` descendent; `open` compta els oberts independentment del filtre                                                                                                       |
 | `GET`   | `/api/monitoring/issues/:id/events?limit=`                  | Últimes ocurrències d'un error amb `request_id`, pila i context; 404 si no existeix                                                                                                                                |
-| `PATCH` | `/api/monitoring/issues/:id`                                | `{ status }` amb `open`, `resolved` o `ignored`; desa `resolved_at` i qui ho ha fet                                                                                                                                |
+| `PATCH` | `/api/monitoring/issues/:id`                                | `{ status }` amb `open`, `resolved` o `ignored`; desa `resolved_at` i qui ho ha fet, i en ignorar la foto del comptador (`dismissed_count`)                                                                        |
 | `GET`   | `/api/monitoring/access?from=&to=&result=&username=&limit=` | Accessos amb filtre per resultat (`ok`, `fail`, `blocked`), usuari i dia (format `YYYY-MM-DD`)                                                                                                                     |
 | `POST`  | `/api/client-errors`                                        | Errors del navegador (`kind`, `message`, `stack?`, `route?`, `app_version?`): 204 abans de traduir la pila, línia `debug` al log i fila a `monitoring_issues` amb origen `client`; 20 per minut i IP; sense sessió |
 
@@ -623,11 +623,17 @@ Els errors agrupats tenen tres estats: `open` (obert, cal actuar-hi), `resolved`
 (resolt: l'operador considera que ja no cal actuar-hi) i `ignored` (ignorat: es considera
 soroll o un cas esperat, sense acció). La diferència entre `resolved` i `ignored` és
 intencional: `resolved` diu «ho he mirat i ja està», `ignored` diu «no cal mirar-ho».
-Un error `resolved` o `ignored` que torna a aparèixer es reobre automàticament
-(estat `open`, i s'esborra la resolució anterior), perquè la reaparició vol dir
-que el problema no estava tancat. Al panell, el filtre «Mostra» tria entre oberts,
-resolts, ignorats i tots; «Ignorar» posa l'error en `ignored` i el botó del costat
-alterna `open` ↔ `resolved` («Resoldre» / «Reobrir»).
+Un error `resolved` que torna a aparèixer es reobre automàticament (estat `open`,
+s'esborra la resolució i s'apunta `reopened_at` i `reopen_count`), perquè la
+reaparició vol dir que el problema no estava tancat. Un error `ignored` **no** es
+reobre: ignorar diu «això és soroll o un cas esperat» i un estat que es desfà sol
+cada dia no estalvia res (ADR 0026). El que sí que es veu és el comptador: en
+ignorar es desa `dismissed_count` amb el `count` del moment, i el panell i el
+digest diuen quantes ocurrències han arribat des de llavors («2 noves des que es
+va ignorar», «1 nous en ignorats»). Al panell, el filtre «Mostra» tria entre
+oberts, resolts, ignorats i tots; «Ignorar» només surt quan l'error no està
+ignorat i el botó del costat alterna `open` ↔ `resolved` («Resoldre» /
+«Reobrir»).
 
 Els accessos (`access_events`) desen qui ha entrat, quan i amb quin resultat, mai la contrasenya, i són l'única taula amb dades personals en volum: la política és a l'ADR 0019 (`local-doc/decisions/0019-dades-personals-del-monitoratge.md`). La fila viu 90 dies, però la IP sencera i el `user_agent` només 30: el passi diari de retenció trunca la IP a la seva xarxa (`/24` o `/64`) i esborra l'agent. Els missatges d'error es redacten (`back/src/utils/privacy.ts`) i el d'un `INTERNAL_ERROR` no es desa. En esborrar un usuari des de Configuració → Usuaris, les seves files d'accessos i d'activitat s'esborren i els errors queden sense usuari.
 

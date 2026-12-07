@@ -7,6 +7,7 @@
  * `InternalServerError` del domini. El `Notifier` i el `Clock` són falsos
  * (`{ services }`), així que cap test surt a la xarxa ni espera el rellotge.
  */
+import type { MonitoringIssue } from "@territoriadf/contracts/monitoring";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
@@ -24,6 +25,7 @@ import {
 import { InternalServerError } from "../src/errors.js";
 import type { Notifier } from "../src/ports.js";
 import {
+  alertText,
   durationText,
   fingerprintOf,
   panelUrl,
@@ -278,6 +280,56 @@ describe("el missatge que es desa (ADR 0019)", () => {
     expect(issue?.message).toContain("[correu]");
     expect(issue?.message).toContain("[ip]");
     expect(issue?.message).toContain("token=[REDACTED]");
+  });
+});
+
+describe("el text de l'avís (ADR 0026)", () => {
+  const issue: MonitoringIssue = {
+    id: 1,
+    fingerprint: "INTERNAL_ERROR|GET|/api/hidrants",
+    origin: "server",
+    code: "INTERNAL_ERROR",
+    method: "GET",
+    route: "/api/hidrants",
+    message: null,
+    top_frame: null,
+    count: 12,
+    first_seen: "2026-11-03T10:00:00.000Z",
+    last_seen: "2026-12-04T10:00:00.000Z",
+    status: "open",
+    resolved_at: null,
+    resolved_by: null,
+    last_alert_at: null,
+    reopened_at: "2026-12-03T22:14:00.000Z",
+    reopen_count: 1,
+    dismissed_count: 0,
+  };
+
+  it("un error que torna diu des de quan ha tornat i quan va començar", () => {
+    const text = alertText({
+      issue,
+      requestId: "8f3c1a2b-1234",
+      reappeared: true,
+      at: "2026-12-04T10:00:00.000Z",
+    });
+
+    expect(text).toContain("L'error torna a l'API");
+    expect(text).toContain("Torna des de:");
+    expect(text).toContain("primera vegada 3/11");
+    expect(text).toContain("12 ocurrències");
+  });
+
+  it("un error nou conserva el «Des de» de sempre", () => {
+    const text = alertText({
+      issue: { ...issue, reopened_at: null, reopen_count: 0, count: 1 },
+      requestId: "8f3c1a2b-1234",
+      reappeared: false,
+      at: "2026-12-04T10:00:00.000Z",
+    });
+
+    expect(text).toContain("Error nou a l'API");
+    expect(text).toContain("Des de:");
+    expect(text).not.toContain("primera vegada");
   });
 });
 

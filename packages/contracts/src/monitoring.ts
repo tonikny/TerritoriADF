@@ -55,6 +55,12 @@ export interface MonitoringIssue {
   resolved_at: string | null;
   resolved_by: string | null;
   last_alert_at: string | null;
+  /** Última reobertura automàtica (ADR 0026); `null` si no n'hi ha hagut cap. */
+  reopened_at: string | null;
+  /** Vegades que un error `resolved` ha tornat i s'ha reobert sol. */
+  reopen_count: number;
+  /** `count` en el moment d'ignorar: el que hi hagi de més són ocurrències noves. */
+  dismissed_count: number;
 }
 
 /** Fila de `monitoring_events`: una ocurrència completa d'un error agrupat. */

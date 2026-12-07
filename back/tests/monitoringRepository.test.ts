@@ -176,11 +176,13 @@ describe("errors agrupats", () => {
     expect(recurred.issue.resolved_at).toBeNull();
     expect(recurred.issue.resolved_by).toBeNull();
     expect(recurred.issue.count).toBe(2);
+    expect(recurred.issue.reopened_at).toBe(AT);
+    expect(recurred.issue.reopen_count).toBe(1);
     expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(1);
     expect(MonitoringRepository.listIssues({ status: "resolved" })).toHaveLength(0);
   });
 
-  it("reobri automàticament un error ignorat quan recidiva", () => {
+  it("un error ignorat no es reobre quan recidiva, però compta les noves", () => {
     const { issue } = MonitoringRepository.recordIssue(errorInput);
 
     // El marca com a ignorat.
@@ -192,13 +194,15 @@ describe("errors agrupats", () => {
     // El mateix fingerprint torna a aparèixer.
     const recurred = MonitoringRepository.recordIssue(errorInput);
 
-    // També es reobre: el que es va donar per soroll ha resultat ser un problema.
-    expect(recurred.issue.status).toBe("open");
-    expect(recurred.issue.resolved_at).toBeNull();
-    expect(recurred.issue.resolved_by).toBeNull();
+    // ADR 0026: ignorar és permanent; la foto del comptador és el que diu que
+    // hi ha una ocurrència nova.
+    expect(recurred.issue.status).toBe("ignored");
     expect(recurred.issue.count).toBe(2);
-    expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(1);
-    expect(MonitoringRepository.listIssues({ status: "ignored" })).toHaveLength(0);
+    expect(recurred.issue.dismissed_count).toBe(1);
+    expect(recurred.issue.reopened_at).toBeNull();
+    expect(recurred.issue.reopen_count).toBe(0);
+    expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(0);
+    expect(MonitoringRepository.countIgnoredWithNews()).toBe(1);
   });
 });
 
