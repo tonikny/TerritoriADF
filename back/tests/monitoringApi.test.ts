@@ -26,6 +26,7 @@ import {
   userActivityDaily,
 } from "../src/db/schema.js";
 import { dayOf, resetStats, subtractDays } from "../src/plugins/metrics.js";
+import { config } from "../src/utils/config.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import { ADMIN_ID, COORD_278_ID, resetWorld } from "./helpers/db.js";
 
@@ -210,6 +211,9 @@ describe("overview", () => {
         last_at: `${today}T10:00:00.000Z`,
       },
     ]);
+
+    // Salut del monitor: la IP del registre només és la del client amb `TRUST_PROXY`.
+    expect(body.monitor.proxy_trusted).toBe(config.TRUST_PROXY);
   });
 
   it("accepta la finestra de 30 dies", async () => {

@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 
 import { sqlite } from "../db/index.js";
 import { mqttService } from "../services/mqtt.js";
+import { config } from "../utils/config.js";
 import { logger } from "../utils/logger.js";
 
 /**
@@ -17,7 +18,9 @@ import { logger } from "../utils/logger.js";
  * apunta a `/readyz`: així un contenidor amb l'esquema pendent no es declara sa.
  *
  * MQTT és opcional (el backend funciona sense broker), així que el seu estat
- * s'informa però no fa fallar la preparació.
+ * s'informa però no fa fallar la preparació. `TRUST_PROXY` també s'informa i
+ * tampoc no la fa fallar: un desplegament sense la variable no ha d'aturar-se
+ * sol, però el panell i la checklist han de poder veure que hi falta.
  */
 
 const log = logger.child({ module: "health", operation: "readyz" });
@@ -115,6 +118,21 @@ function mqttCheck(): Check {
     : { status: "down", optional: true, detail: "broker MQTT no connectat" };
 }
 
+/**
+ * Amb `TRUST_PROXY` desactivat, `request.ip` és la del proxy: el registre
+ * d'accessos desa una IP que no és del client i els frens per IP compten per a
+ * tota la instal·lació. Es diu, però no es bloqueja la preparació.
+ */
+function proxyCheck(): Check {
+  return config.TRUST_PROXY
+    ? { status: "ok", optional: true }
+    : {
+        status: "down",
+        optional: true,
+        detail: "TRUST_PROXY desactivat: darrere d'un proxy, request.ip és la del proxy",
+      };
+}
+
 export function registerHealthRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
@@ -143,6 +161,7 @@ export function registerHealthRoutes(app: FastifyInstance): void {
         database: databaseCheck(),
         migrations: migrationsCheck(),
         mqtt: mqttCheck(),
+        proxy: proxyCheck(),
       };
 
       const ready = checks.database.status === "ok" && checks.migrations.status === "ok";

@@ -862,6 +862,7 @@ export function monitorHealth(deps: ServiceDeps = defaultDeps): {
   alerts_enabled: boolean;
   silenced_until: string | null;
   host_series: HostSeriesState;
+  proxy_trusted: boolean;
 } {
   const now = deps.clock.nowIso();
   const today = dayOf(now);
@@ -873,5 +874,9 @@ export function monitorHealth(deps: ServiceDeps = defaultDeps): {
     silenced_until: MonitoringRepository.getMeta(SILENCE_KEY),
     // Amb el dia anterior n'hi ha prou per distingir «no muntada» d'«aturada».
     host_series: hostSeriesState(config.MONITOR_STATE_DIR, [today, daysBefore(today, 1)], now),
+    // Sense `TRUST_PROXY` darrere d'un proxy, `request.ip` és la del proxy: el
+    // registre d'accessos desa una IP que no és del client i els frens per IP
+    // (login, Telegram i errors del navegador) compten per a tota la instal·lació.
+    proxy_trusted: config.TRUST_PROXY,
   };
 }

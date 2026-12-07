@@ -85,6 +85,14 @@ export function MonitoringSummary() {
               </p>
             )}
 
+            {!data.monitor.proxy_trusted && (
+              <p className="text-xs text-warn m-0">
+                IP del proxy: sense <code>TRUST_PROXY</code>, els accessos apunten a la IP del proxy
+                i no a la del client, i els frens per IP (login, Telegram i errors del navegador)
+                compten per a tota la instal·lació.
+              </p>
+            )}
+
             {data.monitor.host_series === "stale" && (
               <p className="text-xs text-warn m-0">
                 Sèrie del host aturada: l'última mostra fa més de 15 min, i les alertes de capacitat

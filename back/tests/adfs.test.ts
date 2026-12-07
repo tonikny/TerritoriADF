@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { config } from "../src/utils/config.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { ErrorBody } from "./helpers/types.js";
 import { ADF_278, resetWorld } from "./helpers/db.js";
@@ -143,11 +144,33 @@ describe("endpoints de plataforma", () => {
     expect(response.statusCode).toBe(200);
     const body = response.json<{
       status: string;
-      checks: { database: { status: string }; migrations: { status: string } };
+      checks: {
+        database: { status: string };
+        migrations: { status: string };
+        proxy: { status: string; optional?: boolean };
+      };
     }>();
     expect(body.status).toBe("ok");
     expect(body.checks.database.status).toBe("ok");
     expect(body.checks.migrations.status).toBe("ok");
+    // El check de `TRUST_PROXY` és informatiu: mai fa fallar la preparació.
+    expect(body.checks.proxy.optional).toBe(true);
+    expect(body.checks.proxy.status).toBe(config.TRUST_PROXY ? "ok" : "down");
+  });
+
+  it("GET /readyz informa de TRUST_PROXY sense fer fallar la preparació", async () => {
+    const previous = config.TRUST_PROXY;
+    config.TRUST_PROXY = true;
+
+    try {
+      const response = await app.inject({ method: "GET", url: "/readyz" });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json<{ checks: { proxy: { status: string } } }>();
+      expect(body.checks.proxy.status).toBe("ok");
+    } finally {
+      config.TRUST_PROXY = previous;
+    }
   });
 
   it("retorna 405 si el path existeix amb un altre mètode", async () => {

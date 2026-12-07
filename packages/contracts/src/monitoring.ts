@@ -178,6 +178,12 @@ export interface MonitoringMonitorHealth {
    * `stale` o `missing`, les regles del host no s'avaluen.
    */
   host_series: "ok" | "stale" | "missing";
+  /**
+   * `true` si el backend llegeix la IP real del client (`TRUST_PROXY`). Sense
+   * ell, darrere d'un proxy tots els accessos porten la IP del proxy i els
+   * frens per IP passen a comptar per a tota la instal·lació.
+   */
+  proxy_trusted: boolean;
 }
 
 /** Resposta de `GET /api/monitoring/overview?days=7|30`. */

@@ -53,6 +53,7 @@ const fixtures = vi.hoisted(() => {
         alerts_enabled: true,
         silenced_until: null,
         host_series: "ok",
+        proxy_trusted: true,
       },
     },
     issue: {
@@ -223,6 +224,15 @@ describe("MonitoringPanel", () => {
     openSection(/Resum/);
 
     expect(screen.getByText(/Sèrie del host aturada/)).toBeTruthy();
+  });
+
+  it("sense TRUST_PROXY, el resum avisa que la IP no és la del client", () => {
+    fixtures.overview.monitor.proxy_trusted = false;
+
+    render(<MonitoringPanel />);
+    openSection(/Resum/);
+
+    expect(screen.getByText(/IP del proxy/)).toBeTruthy();
   });
 
   it("els accessos es poden filtrar i ensenyen el resultat", () => {
