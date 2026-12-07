@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { AccessEvent, RequestStat } from "@territoriadf/contracts/monitoring";
@@ -203,6 +204,26 @@ describe("errors agrupats", () => {
     expect(recurred.issue.reopen_count).toBe(0);
     expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(0);
     expect(MonitoringRepository.countIgnoredWithNews()).toBe(1);
+  });
+});
+
+describe("índexs", () => {
+  /** El pla d'una consulta, com una sola línia per poder-hi buscar el nom. */
+  const planOf = (query: ReturnType<typeof sql>): string =>
+    (db.all(query) as { detail: string }[]).map((row) => row.detail).join("\n");
+
+  it("el filtre per estat i el recompte per resultat fan servir els índexs", () => {
+    expect(
+      planOf(
+        sql`EXPLAIN QUERY PLAN SELECT id FROM monitoring_issues WHERE status = 'open' ORDER BY last_seen DESC LIMIT 50`,
+      ),
+    ).toContain("idx_monitoring_issues_status_last_seen");
+
+    expect(
+      planOf(
+        sql`EXPLAIN QUERY PLAN SELECT count(*) FROM access_events WHERE result = 'fail' AND at >= '2026-12-01'`,
+      ),
+    ).toContain("idx_access_events_result_at");
   });
 });
 

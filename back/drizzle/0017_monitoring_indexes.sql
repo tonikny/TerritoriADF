@@ -1,0 +1,2 @@
+CREATE INDEX `idx_access_events_result_at` ON `access_events` (`result`,`at`);--> statement-breakpoint
+CREATE INDEX `idx_monitoring_issues_status_last_seen` ON `monitoring_issues` (`status`,`last_seen`);

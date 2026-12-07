@@ -282,6 +282,8 @@ export const monitoringIssues = sqliteTable(
   (t) => ({
     fingerprintUnq: unique().on(t.fingerprint),
     lastSeenIdx: index("idx_monitoring_issues_last_seen").on(t.last_seen),
+    // El panell filtra per estat i ordena per `last_seen` (ADR 0025, M-08).
+    statusLastSeenIdx: index("idx_monitoring_issues_status_last_seen").on(t.status, t.last_seen),
   }),
 );
 
@@ -307,7 +309,7 @@ export const monitoringEvents = sqliteTable(
 );
 
 /**
- * Qui ha entrat i amb quin resultat (retenció: 180 dies). Sense `id` a propòsit:
+ * Qui ha entrat i amb quin resultat (retenció: 90 dies, ADR 0019). Sense `id` a propòsit:
  * és un registre d'append, ningú no l'actualitza per fila; el resultat del fre
  * de força bruta també es desa i no es reescriu.
  */
@@ -326,6 +328,8 @@ export const accessEvents = sqliteTable(
   (t) => ({
     atIdx: index("idx_access_events_at").on(t.at),
     userAtIdx: index("idx_access_events_user_at").on(t.user_id, t.at),
+    // El resum compta per resultat en una finestra de temps (ADR 0025, M-08).
+    resultAtIdx: index("idx_access_events_result_at").on(t.result, t.at),
   }),
 );
 
