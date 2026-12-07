@@ -55,4 +55,31 @@ export default tseslint.config(
       "@typescript-eslint/no-unsafe-return": "error",
     },
   },
+  // V6-05: el creixement té fre. Es compten les línies de codi (sense buides
+  // ni comentaris), i el límit és el dels mòduls del monitoratge. La llista de
+  // sota és el deute que queda: només pot minvar.
+  {
+    files: ["src/**/*.ts"],
+
+    rules: {
+      "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+    },
+  },
+
+  // Deute de mida (V6-05): fitxers que encara no s'han partit, amb les línies
+  // de codi que tenien quan es va activar la regla. La llista només pot minvar:
+  // en partir-ne un, treu-lo, i no hi afegeixis res de nou.
+  {
+    files: [
+      "src/db/repositories/hidrantsRepository.ts", // 391
+      "src/db/schema.ts", // 307
+      "src/routes/osm.ts", // 364
+      "src/routes/telegram.ts", // 317
+      "src/services/osmPushSync.ts", // 404
+    ],
+
+    rules: {
+      "max-lines": "off",
+    },
+  },
 );

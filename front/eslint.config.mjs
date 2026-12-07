@@ -217,4 +217,15 @@ export default tseslint.config(
 
   ...LAYER_BOUNDARIES,
   ...FEATURE_BOUNDARIES,
+  // V6-05: el creixement té fre. Es compten les línies de codi (sense buides
+  // ni comentaris); el límit del front és una mica més alt perquè els
+  // components porten JSX. La llista de sota és el deute que queda: només pot
+  // minvar.
+  {
+    files: ["src/**/*.{ts,tsx}"],
+
+    rules: {
+      "max-lines": ["error", { max: 320, skipBlankLines: true, skipComments: true }],
+    },
+  },
 );
