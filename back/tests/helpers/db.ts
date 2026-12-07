@@ -5,6 +5,7 @@ import { db } from "../../src/db/index.js";
 import {
   accessTokens,
   adfs,
+  auditLog,
   hidrants,
   incidencia_events,
   incidencies,
@@ -52,6 +53,7 @@ export const ADF_279 = 279;
  * de `resetWorld()`.
  */
 function clearTables(): void {
+  db.delete(auditLog).run();
   db.delete(incidencia_events).run();
   db.delete(incidencies).run();
   db.delete(accessTokens).run();

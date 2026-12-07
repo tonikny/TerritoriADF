@@ -6,6 +6,7 @@ import type { OsmPullSyncResult } from "@territoriadf/contracts/osm";
 
 import { HidrantsService } from "../services/hidrantsService.js";
 import { BadRequestError } from "../errors.js";
+import { audit } from "../services/audit.js";
 import {
   ADF_FROM_QUERY_OR_BODY,
   requireAdfScope,
@@ -116,6 +117,12 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       const msg = force
         ? `Forçat des d'OSM: ${result.total} hidrants.`
         : `Sincronitzats ${result.total} hidrants d'OSM. ${result.skipped > 0 ? `${result.skipped} locals mantinguts.` : ""}${result.conflicts > 0 ? `${result.conflicts} conflictes nous.` : ""}`;
+      audit(request, {
+        action: "hidrant.sync",
+        entity: "hidrant",
+        adfId,
+        summary: `Sincronització ${force ? "forçada" : "normal"}: ${result.total} hidrants, ${result.skipped} mantinguts, ${result.conflicts} conflictes`,
+      });
       const body: OsmPullSyncResult = { success: true, message: msg, ...result };
       return reply.send(body);
     },
@@ -141,6 +148,13 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
       const adfId = adfIdFrom(request.query.adf, request.body.adf_id);
       const { lat, lon, ui_fields, service_tags } = request.body;
       const result = HidrantsService.createLocal(adfId, lat, lon, ui_fields, service_tags);
+      audit(request, {
+        action: "hidrant.create",
+        entity: "hidrant",
+        entityId: result.id,
+        adfId,
+        summary: `Hidrant creat a ${lat.toFixed(5)}, ${lon.toFixed(5)} (${result.sync_status})`,
+      });
       return reply.code(201).send(result);
     },
   );
@@ -169,7 +183,19 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         throw new BadRequestError("Falta l'ID de l'hidrant", "HIDRANT_ID_MISSING");
       }
       const { lat, lon, ui_fields, service_tags } = request.body;
+      const fields = [
+        lat !== undefined || lon !== undefined ? "posició" : null,
+        ui_fields !== undefined ? "camps del formulari" : null,
+        service_tags !== undefined ? "observacions" : null,
+      ].filter((field) => field !== null);
       const result = HidrantsService.updateLocal(id, adfId, lat, lon, ui_fields, service_tags);
+      audit(request, {
+        action: "hidrant.update",
+        entity: "hidrant",
+        entityId: id,
+        adfId,
+        summary: `Hidrant actualitzat: ${fields.length > 0 ? fields.join(", ") : "sense canvis"} (${result.sync_status})`,
+      });
       return reply.send(result);
     },
   );
@@ -192,7 +218,15 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
     },
     async (request, reply) => {
       const adfId = adfIdFrom(request.query.adf);
-      return reply.send(HidrantsService.deleteLocal(request.params.id, adfId));
+      const result = HidrantsService.deleteLocal(request.params.id, adfId);
+      audit(request, {
+        action: "hidrant.delete",
+        entity: "hidrant",
+        entityId: request.params.id,
+        adfId,
+        summary: "Hidrant esborrat o marcat per esborrar",
+      });
+      return reply.send(result);
     },
   );
 }

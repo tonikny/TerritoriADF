@@ -1,0 +1,57 @@
+// Registre d'auditoria (ADR 0022): només s'hi afegeixen files i, quan toca, se
+// n'esborren les caducades. Cap actualització: el que va passar, va passar.
+import { and, desc, eq, lt } from "drizzle-orm";
+
+import { db } from "../index.js";
+import { auditLog } from "../schema.js";
+
+export type AuditEntity = "hidrant" | "incidencia" | "usuari" | "adf" | "telegram_bot";
+
+/** Una fila a punt d'escriure; l'id el posa la BD. */
+export interface AuditInsert {
+  at: string;
+  actor_id: string;
+  effective_actor_id: string | null;
+  action: string;
+  entity: AuditEntity;
+  entity_id: string | null;
+  adf_id: number | null;
+  summary: string;
+}
+
+export interface AuditRow extends AuditInsert {
+  id: number;
+}
+
+export interface AuditQuery {
+  limit?: number;
+  entity?: AuditEntity;
+  adfId?: number;
+}
+
+export const AuditRepository = {
+  insert(row: AuditInsert): void {
+    db.insert(auditLog).values(row).run();
+  },
+
+  /** Últimes accions, amb l'abast ADF que demani qui llegeix (null = global). */
+  list(query: AuditQuery = {}): AuditRow[] {
+    const where = and(
+      query.entity === undefined ? undefined : eq(auditLog.entity, query.entity),
+      query.adfId === undefined ? undefined : eq(auditLog.adf_id, query.adfId),
+    );
+
+    return db
+      .select()
+      .from(auditLog)
+      .where(where)
+      .orderBy(desc(auditLog.at), desc(auditLog.id))
+      .limit(query.limit ?? 100)
+      .all();
+  },
+
+  /** Retenció: esborra el que és més vell que la data de tall. */
+  purgeBefore(iso: string): number {
+    return db.delete(auditLog).where(lt(auditLog.at, iso)).run().changes;
+  },
+};

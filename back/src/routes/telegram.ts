@@ -14,6 +14,7 @@ import {
   TelegramLinksRepository,
 } from "../db/repositories/telegramRepository.js";
 import { requireAdfScope, requireAuth, requirePermission } from "../plugins/authorize.js";
+import { audit } from "../services/audit.js";
 import {
   deleteWebhook,
   getMe,
@@ -215,6 +216,14 @@ export function registerTelegramRoutes(app: FastifyInstance): void {
       // Invalida sol·licituds de vinculació pendents del bot
       TelegramLinksRepository.deleteByBotId(botId);
 
+      audit(request, {
+        action: existing ? "telegram_bot.update" : "telegram_bot.create",
+        entity: "telegram_bot",
+        entityId: botId,
+        adfId,
+        summary: `Bot @${botInfo.username} ${existing ? "revalidat" : "configurat"} (${newEstat})`,
+      });
+
       const body: TelegramStatusResponse = {
         status: newEstat,
         bot_username: botInfo.username,
@@ -253,6 +262,13 @@ export function registerTelegramRoutes(app: FastifyInstance): void {
         }
         TelegramLinksRepository.deleteByBotId(bot.id);
         TelegramBotsRepository.delete(bot.id);
+        audit(request, {
+          action: "telegram_bot.delete",
+          entity: "telegram_bot",
+          entityId: bot.id,
+          adfId,
+          summary: `Bot @${bot.bot_username} desvinculat`,
+        });
       }
       return reply.send({ ok: true });
     },

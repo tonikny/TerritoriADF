@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AdfsRepository, type AdfInsert, type AdfRow } from "../db/repositories/adfsRepository.js";
 import { BadRequestError } from "../errors.js";
 import { requireAuth, requirePermission } from "../plugins/authorize.js";
+import { audit } from "../services/audit.js";
 import { adfIdParamsSchema, adfIdSchema } from "../utils/identifiers.js";
 import type { Adf } from "@territoriadf/contracts/adfs";
 
@@ -139,6 +140,14 @@ export function registerAdfRoutes(app: FastifyInstance): void {
         osm_relations: parseRelations(osm_relations),
       });
 
+      audit(request, {
+        action: "adf.create",
+        entity: "adf",
+        entityId: adfId,
+        adfId,
+        summary: `ADF ${adfId} «${nom}» creada`,
+      });
+
       const row = AdfsRepository.findById(adfId)!;
       return reply.code(201).send(serializeAdf(row));
     },
@@ -181,6 +190,17 @@ export function registerAdfRoutes(app: FastifyInstance): void {
       }
 
       AdfsRepository.update(adfId, updates);
+      const changes = [
+        updates.nom !== undefined ? `nom «${updates.nom}»` : null,
+        updates.osm_relations !== undefined ? "relacions OSM" : null,
+      ].filter((change) => change !== null);
+      audit(request, {
+        action: "adf.update",
+        entity: "adf",
+        entityId: adfId,
+        adfId,
+        summary: `ADF ${adfId}: ${changes.length > 0 ? changes.join(", ") : "sense canvis"}`,
+      });
 
       const row = AdfsRepository.findById(adfId)!;
       return reply.send(serializeAdf(row));
@@ -219,6 +239,14 @@ export function registerAdfRoutes(app: FastifyInstance): void {
         });
       }
 
+      const target = AdfsRepository.findById(adfId);
+      audit(request, {
+        action: "adf.delete",
+        entity: "adf",
+        entityId: adfId,
+        adfId,
+        summary: `ADF ${adfId} «${target?.nom ?? "?"}» esborrada`,
+      });
       AdfsRepository.delete(adfId);
       return reply.send({ success: true });
     },

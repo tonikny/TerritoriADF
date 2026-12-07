@@ -118,7 +118,11 @@ La resta del sistema visual (paleta, escala de text, ràdios, elevació, capes i
 - **Digest.** A les 09:30 locals, un cop per dia (`last_digest_on`), amb `disable_notification`: ahir (peticions, 5xx, taxa, p95 de lectura —el mateix del panell—, lentes; si no hi ha cap fila de `request_stats`, diu «sense dades» en lloc de zeros), top 3 rutes, accessos de 24 h, errors nous/resolts/oberts, backlog d'OSM, MQTT, mida de la BD i creixement, i l'últim tick. Els dilluns porta a més el resum setmanal dins del mateix missatge. `Notifier.notifyAdmins(text, { silent })` i `sendTelegramMessage(text, { silent })` són el que fa possible que només les alertes sonin.
 - **Encara no hi ha**: alertes d'uptime, Sentry/GlitchTip ni replicació de SQLite (Litestream). El backup sí que és en calent: `sqlite3 .backup` sobre la BD en marxa, sense aturar el contenidor, i la BD comprimida s'envia a Telegram si cap als 50 MB del bot (ADR 0011, `local-doc/decisions/0011-backups-i-rpo.md`).
 
-### 2.5 Ports dels serveis: notificacions i rellotge
+### 2.5 Auditoria de les accions
+
+`audit_log` és l'historial de qui ha canviat què (ADR 0022, `local-doc/decisions/0022-auditoria-daccions.md`): una fila per mutació amb `at`, `actor_id` (id de sessió, no el nom), `effective_actor_id` (permisos simulats amb «veure com»), `action`, `entity`, `entity_id`, `adf_id` i un `summary` d'una línia sense cossos ni tokens. L'escriu un sol servei, `back/src/services/audit.ts`, cridat des de les rutes de mutació després de desar el canvi —hidrants, incidències, usuaris, ADFs i bots de Telegram—; els repositoris no hi escriuen perquè no saben qui és l'actor. `actor_id` i `adf_id` no tenen clau forana a posta: esborrar l'usuari o l'ADF no ha de fer desaparèixer el rastre, i la lectura es filtra per ADF a la consulta (`back/src/db/repositories/auditRepository.ts`). La retenció és de 400 dies i la fa el passi diari del monitoratge. Si l'escriptura falla, la mutació no es desfà: queda un error al log. Encara no hi ha ruta HTTP de lectura; el repositori ja exposa `list({ adfId, entity })` per quan el panell la necessiti.
+
+### 2.6 Ports dels serveis: notificacions i rellotge
 
 Els serveis no importen l'adaptador de Telegram ni llegeixen el rellotge del sistema directament. Reben unes dependències (`ServiceDeps`, a `back/src/services/deps.ts`) amb la implementació de producció per defecte, i els ports són a `back/src/ports.ts`:
 

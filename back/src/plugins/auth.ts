@@ -19,6 +19,8 @@ declare module "fastify" {
   interface FastifyRequest {
     /** Usuari de la sessió per a aquesta petició; `null` si la petició és anònima. */
     authUser: SessionUser | null;
+    /** Cert si el rol o l'ADF efectius venen de «veure com» (ADR 0008). */
+    viewAs: boolean;
   }
 }
 
@@ -124,9 +126,11 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
   });
 
   app.decorateRequest("authUser", null);
+  app.decorateRequest("viewAs", false);
 
   app.addHook("onRequest", async (request) => {
     request.authUser = null;
+    request.viewAs = false;
 
     try {
       await request.jwtVerify();
@@ -154,6 +158,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
           ? Number(rawViewAdf.trim())
           : null;
       user = { ...user, role: viewRole, adf_id: viewAdfId };
+      request.viewAs = true;
     }
 
     request.authUser = user;

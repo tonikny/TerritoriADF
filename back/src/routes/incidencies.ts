@@ -11,6 +11,7 @@ import {
 
 import { IncidenciesService } from "../services/incidenciesService.js";
 import { BadRequestError } from "../errors.js";
+import { audit } from "../services/audit.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ADF_FROM_QUERY_OR_BODY,
@@ -158,6 +159,13 @@ export function registerIncidenciaRoutes(app: FastifyInstance): void {
         clientBaseUrl: appBaseUrl(request),
       });
 
+      audit(request, {
+        action: "incidencia.create",
+        entity: "incidencia",
+        entityId: result.id,
+        adfId: result.adf_id,
+        summary: `Incidència «${result.titol}» creada (${result.prioritat}, ${result.visibilitat})`,
+      });
       return reply.code(201).send(result);
     },
   );
@@ -183,6 +191,12 @@ export function registerIncidenciaRoutes(app: FastifyInstance): void {
         request.body.dades,
         appBaseUrl(request),
       );
+      audit(request, {
+        action: "incidencia.event",
+        entity: "incidencia",
+        entityId: request.params.id,
+        summary: `Esdeveniment ${request.body.tipus_event} afegit`,
+      });
       return reply.code(201).send(result);
     },
   );

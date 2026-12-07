@@ -23,6 +23,7 @@ import {
   ACCESS_TTL_RESET_MS,
   issueAccessToken,
 } from "../services/accessTokens.js";
+import { audit } from "../services/audit.js";
 import { createMqttUser, deleteMqttUser, mqttNameFor } from "../services/mqtt.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import { decrypt } from "../utils/crypto.js";
@@ -175,6 +176,13 @@ export function registerUserRoutes(app: FastifyInstance): void {
       if (!row) {
         throw new Error(`Usuari ${id} no trobat després de crear-lo`);
       }
+      audit(request, {
+        action: "usuari.create",
+        entity: "usuari",
+        entityId: id,
+        adfId,
+        summary: `Usuari ${username} (${role}) creat`,
+      });
       const created: CreatedUser = {
         ...row,
         ...accessPayload(request, id, ACCESS_TTL_NEW_USER_MS),
@@ -231,6 +239,21 @@ export function registerUserRoutes(app: FastifyInstance): void {
       if (username !== undefined && username !== target.username) {
         await propagateMqttRename(targetId, username);
       }
+
+      const changes = [
+        username !== undefined && username !== target.username
+          ? `nom ${target.username} → ${username}`
+          : null,
+        role !== undefined && role !== target.role ? `rol ${target.role} → ${role}` : null,
+      ].filter((change) => change !== null);
+      audit(request, {
+        action: "usuari.update",
+        entity: "usuari",
+        entityId: targetId,
+        adfId: updates.adf_id ?? target.adf_id,
+        summary: `Usuari ${target.username}: ${changes.length > 0 ? changes.join(", ") : "sense canvis"}`,
+      });
+
       const row = UsersRepository.findPublicById(targetId);
       return reply.send(row);
     },
@@ -260,6 +283,13 @@ export function registerUserRoutes(app: FastifyInstance): void {
       // `incidencia_events.usuari_id` queda a NULL. Només cal llegir la identitat
       // MQTT abans d'esborrar per netejar-la també a DynSec.
       const mqttUsername = UsersRepository.deleteReturningMqttUsername(targetId);
+      audit(request, {
+        action: "usuari.delete",
+        entity: "usuari",
+        entityId: targetId,
+        adfId: target.adf_id,
+        summary: `Usuari ${target.username} esborrat`,
+      });
 
       // Supressió de les traces del monitoratge (ADR 0019): qui ha entrat i quant
       // ha fet marxa amb l'usuari; els errors del sistema es queden sense amo.
@@ -301,6 +331,13 @@ export function registerUserRoutes(app: FastifyInstance): void {
         username: target.username,
         ...accessPayload(request, target.id, ACCESS_TTL_RESET_MS),
       };
+      audit(request, {
+        action: "usuari.access_link",
+        entity: "usuari",
+        entityId: targetId,
+        adfId: target.adf_id,
+        summary: `Enllaç d'accés generat per a ${target.username}`,
+      });
       return reply.send(link);
     },
   );
