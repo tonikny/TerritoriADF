@@ -135,6 +135,19 @@ export function MonitoringErrors() {
                     onClick={() =>
                       mutation.mutate({
                         id: issue.id,
+                        status: "ignored",
+                      })
+                    }
+                  >
+                    Ignorar
+                  </button>
+                  <button
+                    type="button"
+                    className={secondaryRowClass}
+                    disabled={mutation.isPending}
+                    onClick={() =>
+                      mutation.mutate({
+                        id: issue.id,
                         status: issue.status === "open" ? "resolved" : "open",
                       })
                     }

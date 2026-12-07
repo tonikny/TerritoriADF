@@ -1,12 +1,5 @@
 import { and, desc, eq, gte, lt, lte, sql, type SQL } from "drizzle-orm";
 
-/**
- * Rutes que no entren al p95 de lectura: el monitoratge, l'autenticació, el SSE
- * i les dues pseudo-rutes dels 404 (`<unmatched>`) i del sostre del buffer
- * (`<other>`), que són bots i no ús de l'API.
- */
-const NON_READING_ROUTES = ["/api/tracking/stream", "<unmatched>", "<other>"];
-
 import type {
   AccessEvent,
   AccessEventResult,
@@ -27,6 +20,14 @@ import {
   requestStats,
   userActivityDaily,
 } from "../schema.js";
+
+/**
+ * Rutes que no entren al p95 de lectura, a més del monitoratge i l'autenticació
+ * (filtrats amb `NOT LIKE` a `readingStats`): el SSE i les dues pseudo-rutes dels
+ * 404 (`<unmatched>`) i del sostre del buffer (`<other>`), que són bots i no ús
+ * de l'API.
+ */
+const NON_READING_ROUTES = ["/api/tracking/stream", "<unmatched>", "<other>"];
 
 /** Mida per defecte d'una llista del panell (i de la ruta de l'API). */
 const DEFAULT_LIMIT = 50;
@@ -86,6 +87,9 @@ export const MonitoringRepository = {
         .get() as MonitoringIssue | undefined;
 
       if (existing) {
+        // Un error resolt o ignorat que torna a aparèixer es reobre: el fet que
+        // s'hagi tornat a veure vol dir que el problema no estava tancat.
+        const reopen = existing.status !== "open";
         const issue = tx
           .update(monitoringIssues)
           .set({
@@ -93,6 +97,7 @@ export const MonitoringRepository = {
             last_seen: input.at,
             message: input.message,
             top_frame: input.top_frame,
+            ...(reopen ? { status: "open", resolved_at: null, resolved_by: null } : {}),
           })
           .where(eq(monitoringIssues.id, existing.id))
           .returning()

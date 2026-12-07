@@ -158,6 +158,48 @@ describe("errors agrupats", () => {
     expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(1);
     expect(MonitoringRepository.listIssues({ status: "resolved" })).toHaveLength(0);
   });
+
+  it("reobri automàticament un error resolt quan recidiva", () => {
+    const { issue } = MonitoringRepository.recordIssue(errorInput);
+
+    // El marca com a resolt.
+    MonitoringRepository.setIssueStatus(issue.id, "resolved", {
+      at: "2026-12-04T11:00:00.000Z",
+      resolvedBy: "user-admin",
+    });
+
+    // El mateix fingerprint torna a aparèixer.
+    const recurred = MonitoringRepository.recordIssue(errorInput);
+
+    // La reaparició el reobre i esborra la resolució anterior.
+    expect(recurred.issue.status).toBe("open");
+    expect(recurred.issue.resolved_at).toBeNull();
+    expect(recurred.issue.resolved_by).toBeNull();
+    expect(recurred.issue.count).toBe(2);
+    expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(1);
+    expect(MonitoringRepository.listIssues({ status: "resolved" })).toHaveLength(0);
+  });
+
+  it("reobri automàticament un error ignorat quan recidiva", () => {
+    const { issue } = MonitoringRepository.recordIssue(errorInput);
+
+    // El marca com a ignorat.
+    MonitoringRepository.setIssueStatus(issue.id, "ignored", {
+      at: "2026-12-04T11:00:00.000Z",
+      resolvedBy: "user-admin",
+    });
+
+    // El mateix fingerprint torna a aparèixer.
+    const recurred = MonitoringRepository.recordIssue(errorInput);
+
+    // També es reobre: el que es va donar per soroll ha resultat ser un problema.
+    expect(recurred.issue.status).toBe("open");
+    expect(recurred.issue.resolved_at).toBeNull();
+    expect(recurred.issue.resolved_by).toBeNull();
+    expect(recurred.issue.count).toBe(2);
+    expect(MonitoringRepository.listIssues({ status: "open" })).toHaveLength(1);
+    expect(MonitoringRepository.listIssues({ status: "ignored" })).toHaveLength(0);
+  });
 });
 
 describe("accessos", () => {
@@ -247,7 +289,12 @@ describe("resum de peticions", () => {
       { day: "2026-12-04", user_id: "user-amb-hora", requests: 1, last_at: AT },
     ]);
     MonitoringRepository.upsertActivity([
-      { day: "2026-12-04", user_id: "user-amb-hora", requests: 1, last_at: null },
+      {
+        day: "2026-12-04",
+        user_id: "user-amb-hora",
+        requests: 1,
+        last_at: null,
+      },
     ]);
 
     expect(MonitoringRepository.listActivity()[0]?.last_at).toBe(AT);
