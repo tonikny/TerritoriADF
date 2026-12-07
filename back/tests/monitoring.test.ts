@@ -283,6 +283,25 @@ describe("el missatge que es desa (ADR 0019)", () => {
   });
 });
 
+describe("els avisos i l'estat ignorat (ADR 0026)", () => {
+  it("un error ignorat no avisa encara que torni", async () => {
+    await app.inject({ method: "GET", url: "/api/prova-domini/1" });
+    expect(sent).toHaveLength(1);
+
+    const issue = MonitoringRepository.listIssues()[0];
+    MonitoringRepository.setIssueStatus(issue?.id ?? 0, "ignored", { at: now, resolvedBy: null });
+
+    // Dos dies després, passada de sobres la finestra de reaparició.
+    now = "2026-12-06T10:00:00.000Z";
+    await app.inject({ method: "GET", url: "/api/prova-domini/1" });
+
+    // No hi ha segon avís: el comptador és l'únic senyal.
+    expect(sent).toHaveLength(1);
+    expect(MonitoringRepository.listIssues()[0]?.count).toBe(2);
+    expect(MonitoringRepository.listIssues()[0]?.status).toBe("ignored");
+  });
+});
+
 describe("el text de l'avís (ADR 0026)", () => {
   const issue: MonitoringIssue = {
     id: 1,

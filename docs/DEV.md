@@ -630,7 +630,9 @@ reobre: ignorar diu «això és soroll o un cas esperat» i un estat que es desf
 cada dia no estalvia res (ADR 0026). El que sí que es veu és el comptador: en
 ignorar es desa `dismissed_count` amb el `count` del moment, i el panell i el
 digest diuen quantes ocurrències han arribat des de llavors («2 noves des que es
-va ignorar», «1 nous en ignorats»). Al panell, el filtre «Mostra» tria entre
+va ignorar», «1 nous en ignorats»). Un error ignorat tampoc no dispara cap avís
+de Telegram: el senyal és el panell i el digest, i el P1 només torna si algú
+reobre l'error a mà. Al panell, el filtre «Mostra» tria entre
 oberts, resolts, ignorats i tots; «Ignorar» només surt quan l'error no està
 ignorat i el botó del costat alterna `open` ↔ `resolved` («Resoldre» /
 «Reobrir»).

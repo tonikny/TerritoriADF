@@ -184,6 +184,8 @@ export function shouldAlert(options: {
   at: string;
   previousLastSeen: string | null;
   lastAlertAt: string | null;
+  /** Estat del fingerprint abans d'aquesta ocurrència; `null` si és nou. */
+  previousStatus?: MonitoringIssue["status"] | null;
 }): boolean {
   const sinceAlert = options.lastAlertAt ? elapsedMs(options.lastAlertAt, options.at) : null;
   if (sinceAlert !== null && sinceAlert < ALERT_COOLDOWN_MS) {
@@ -191,6 +193,11 @@ export function shouldAlert(options: {
   }
   if (options.created) {
     return true;
+  }
+  // ADR 0026: un error ignorat no sona per molt que torni —el comptador i el
+  // digest ja el fan visible—; si es vol el P1, es reobre a mà.
+  if (options.previousStatus === "ignored") {
+    return false;
   }
   const quiet = options.previousLastSeen ? elapsedMs(options.previousLastSeen, options.at) : null;
   return quiet !== null && quiet >= REAPPEARANCE_MS;
@@ -340,6 +347,7 @@ export function recordError(input: RecordErrorInput, deps: ServiceDeps = default
     at,
     previousLastSeen: previous?.last_seen ?? null,
     lastAlertAt: previous?.last_alert_at ?? null,
+    previousStatus: previous?.status ?? null,
   });
   if (!alert) {
     return;
