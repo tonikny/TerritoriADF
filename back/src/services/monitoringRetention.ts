@@ -1,0 +1,60 @@
+// Retenció diària del monitoratge. Viu fora del plugin de mètriques perquè el
+// plugin només ha de comptar peticions; el que caduca (i el que s'ha de
+// minimitzar) té la seva pròpia hora i la seva pròpia política (ADR 0019).
+import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
+import { logger } from "../utils/logger.js";
+import { defaultDeps, type ServiceDeps } from "./deps.js";
+import { dayOf, subtractDays } from "./monitoring/dates.js";
+
+const log = logger.child({ module: "monitoring", operation: "retention" });
+
+/**
+ * Dies que es guarden les dades de cada taula (ADR 0019 i `docs/ARCHITECTURE.md` §2.4).
+ * Els accessos són dades personals: 90 dies, i la IP sencera només 30.
+ */
+const RETENTION_DAYS = { events: 30, access: 90, summaries: 400 } as const;
+
+/** Als 30 dies, la IP es trunca (/24 o /64) i l'agent s'esborra. */
+const MINIMIZE_DAYS = 30;
+
+/** Hora local a partir de la qual es pot fer la retenció (després dels backups de les 04:00). */
+const RETENTION_MINUTE_OF_DAY = 4 * 60 + 15;
+
+/** Hora local en format `HH:mm` de 24 hores. */
+const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Madrid",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/**
+ * Retenció: un cop al dia, a partir de les 04:15 locals (després dels backups de les 04:00).
+ * Els errors agrupats (`monitoring_issues`) no s'esborren mai. Retorna si ha
+ * corregut, que és el que comproven els tests.
+ */
+export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
+  const now = deps.clock.nowIso();
+  const today = dayOf(now);
+
+  const last = MonitoringRepository.getMeta("last_retention_at");
+  if (last && dayOf(last) === today) {
+    return false;
+  }
+  const [hour, minute] = TIME_FORMAT.format(new Date(now)).split(":").map(Number);
+  if ((hour ?? 0) * 60 + (minute ?? 0) < RETENTION_MINUTE_OF_DAY) {
+    return false;
+  }
+
+  const result = MonitoringRepository.applyRetention({
+    now,
+    eventsBefore: `${subtractDays(today, RETENTION_DAYS.events)}T00:00:00.000Z`,
+    accessBefore: `${subtractDays(today, RETENTION_DAYS.access)}T00:00:00.000Z`,
+    statsBefore: subtractDays(today, RETENTION_DAYS.summaries),
+    activityBefore: subtractDays(today, RETENTION_DAYS.summaries),
+    minimizeBefore: `${subtractDays(today, MINIMIZE_DAYS)}T00:00:00.000Z`,
+  });
+
+  log.info(result, "Retenció del monitoratge aplicada");
+  return true;
+}

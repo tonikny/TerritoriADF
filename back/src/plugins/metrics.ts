@@ -3,6 +3,11 @@ import type { FastifyInstance } from "fastify";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { dayOf, subtractDays } from "../services/monitoring/dates.js";
+import { runRetentionIfDue } from "../services/monitoringRetention.js";
+
+/** La retenció viu a `services/monitoringRetention.ts`; es reexporta per als qui la criden des d'ací. */
+export { runRetentionIfDue };
 import {
   buildSnapshot,
   recordDatabaseSize,
@@ -41,37 +46,8 @@ const SLOW_MS = 1000;
 /** Interval del flush i de la retenció. */
 const TICK_MS = 60_000;
 
-/**
- * Dies que es guarden les dades de cada taula (ADR 0019 i `docs/ARCHITECTURE.md` §2.4).
- * Els accessos són dades personals: 90 dies, i la IP sencera només 30.
- */
-const RETENTION_DAYS = { events: 30, access: 90, summaries: 400 } as const;
-
-/** Als 30 dies, la IP es trunca (/24 o /64) i l'agent s'esborra. */
-const MINIMIZE_DAYS = 30;
-
-/** Hora local a partir de la qual es pot fer la retenció (després dels backups de les 04:00). */
-const RETENTION_MINUTE_OF_DAY = 4 * 60 + 15;
-
-/** `day` és la clau de totes les taules de resum: hora local, no UTC. */
-const DAY_FORMAT = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Europe/Madrid",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Madrid",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-
-/** `YYYY-MM-DD` en hora d'Europa/Madrid. */
-export function dayOf(iso: string): string {
-  return DAY_FORMAT.format(new Date(iso));
-}
+/** `YYYY-MM-DD` en hora d'Europa/Madrid (a `services/monitoring/dates.ts`). */
+export { dayOf, subtractDays };
 
 /** Si la plantilla de ruta queda fora del recompte. */
 export function isExcludedRoute(route: string): boolean {
@@ -237,44 +213,6 @@ export function resetStats(): void {
   statsBuffer.clear();
   activityBuffer.clear();
   resetWindow();
-}
-
-/** Data `YYYY-MM-DD` de fa `days` dies (sobre el calendari, no sobre mil·lisegons). */
-export function subtractDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() - days);
-  return date.toISOString().slice(0, 10);
-}
-
-/**
- * Retenció: un cop al dia, a partir de les 04:15 locals (després dels backups de les 04:00).
- * Els errors agrupats (`monitoring_issues`) no s'esborren mai. Retorna si ha
- * corregut, que és el que comproven els tests.
- */
-export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
-  const now = deps.clock.nowIso();
-  const today = dayOf(now);
-
-  const last = MonitoringRepository.getMeta("last_retention_at");
-  if (last && dayOf(last) === today) {
-    return false;
-  }
-  const [hour, minute] = TIME_FORMAT.format(new Date(now)).split(":").map(Number);
-  if ((hour ?? 0) * 60 + (minute ?? 0) < RETENTION_MINUTE_OF_DAY) {
-    return false;
-  }
-
-  const result = MonitoringRepository.applyRetention({
-    now,
-    eventsBefore: `${subtractDays(today, RETENTION_DAYS.events)}T00:00:00.000Z`,
-    accessBefore: `${subtractDays(today, RETENTION_DAYS.access)}T00:00:00.000Z`,
-    statsBefore: subtractDays(today, RETENTION_DAYS.summaries),
-    activityBefore: subtractDays(today, RETENTION_DAYS.summaries),
-    minimizeBefore: `${subtractDays(today, MINIMIZE_DAYS)}T00:00:00.000Z`,
-  });
-
-  log.info(result, "Retenció del monitoratge aplicada");
-  return true;
 }
 
 /**
