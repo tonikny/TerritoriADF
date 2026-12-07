@@ -11,6 +11,7 @@ import type { MonitoringEventContext, MonitoringIssue } from "@territoriadf/cont
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import type { ErrorCode } from "../errors.js";
 import { config } from "../utils/config.js";
+import { redactText } from "../utils/privacy.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 
 /** Un event complet per fingerprint cada 5 min; la resta només incrementen `count`. */
@@ -193,10 +194,11 @@ function eventContext(request: ErrorOccurrence): MonitoringEventContext {
 }
 
 function errorMessageOf(error: unknown): string {
-  if (error instanceof Error) {
-    return truncate(error.message, MESSAGE_MAX);
-  }
-  return truncate(typeof error === "string" ? error : String(error), MESSAGE_MAX);
+  const raw =
+    error instanceof Error ? error.message : typeof error === "string" ? error : String(error);
+  // El missatge el pot escriure l'entrada d'un usuari (un nom, un correu, una
+  // URL amb token): es redacta abans de desar-lo (ADR 0019).
+  return redactText(raw, MESSAGE_MAX);
 }
 
 function stackHeadOf(stack: string | undefined): string | null {
@@ -286,7 +288,9 @@ export function recordError(input: RecordErrorInput, deps: ServiceDeps = default
     code: input.code,
     method: input.request.method,
     route: input.request.route,
-    message: errorMessageOf(input.error),
+    // D'un `INTERNAL_ERROR` no se'n desa el missatge: hi ha el codi i el primer
+    // marc, i el text lliure és el pitjor lloc per a una dada personal (ADR 0019).
+    message: input.code === "INTERNAL_ERROR" ? null : errorMessageOf(input.error),
     top_frame: topFrame,
     at,
   });

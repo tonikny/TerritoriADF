@@ -6,6 +6,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
+import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { MqttUsersRepository } from "../db/repositories/mqttUsersRepository.js";
 import { UsersRepository, type UserUpdate } from "../db/repositories/usersRepository.js";
 import { BadRequestError } from "../errors.js";
@@ -259,6 +260,12 @@ export function registerUserRoutes(app: FastifyInstance): void {
       // `incidencia_events.usuari_id` queda a NULL. Només cal llegir la identitat
       // MQTT abans d'esborrar per netejar-la també a DynSec.
       const mqttUsername = UsersRepository.deleteReturningMqttUsername(targetId);
+
+      // Supressió de les traces del monitoratge (ADR 0019): qui ha entrat i quant
+      // ha fet marxa amb l'usuari; els errors del sistema es queden sense amo.
+      const purged = MonitoringRepository.purgeUser(targetId);
+      request.log.info({ userId: targetId, ...purged }, "Traces del monitoratge esborrades");
+
       if (mqttUsername) {
         try {
           await deleteMqttUser(mqttUsername);

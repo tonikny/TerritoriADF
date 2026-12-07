@@ -41,8 +41,14 @@ const SLOW_MS = 1000;
 /** Interval del flush i de la retenció. */
 const TICK_MS = 60_000;
 
-/** Dies que es guarden les dades de cada taula (vegeu `docs/ARCHITECTURE.md` §2.4). */
-const RETENTION_DAYS = { events: 30, access: 180, summaries: 400 } as const;
+/**
+ * Dies que es guarden les dades de cada taula (ADR 0019 i `docs/ARCHITECTURE.md` §2.4).
+ * Els accessos són dades personals: 90 dies, i la IP sencera només 30.
+ */
+const RETENTION_DAYS = { events: 30, access: 90, summaries: 400 } as const;
+
+/** Als 30 dies, la IP es trunca (/24 o /64) i l'agent s'esborra. */
+const MINIMIZE_DAYS = 30;
 
 /** Hora local a partir de la qual es pot fer la retenció (després dels backups de les 04:00). */
 const RETENTION_MINUTE_OF_DAY = 4 * 60 + 15;
@@ -264,6 +270,7 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
     accessBefore: `${subtractDays(today, RETENTION_DAYS.access)}T00:00:00.000Z`,
     statsBefore: subtractDays(today, RETENTION_DAYS.summaries),
     activityBefore: subtractDays(today, RETENTION_DAYS.summaries),
+    minimizeBefore: `${subtractDays(today, MINIMIZE_DAYS)}T00:00:00.000Z`,
   });
 
   log.info(result, "Retenció del monitoratge aplicada");

@@ -245,6 +245,42 @@ describe("fingerprint estable entre desplegaments", () => {
   });
 });
 
+describe("el missatge que es desa (ADR 0019)", () => {
+  beforeEach(clearMonitoring);
+
+  it("no desa el missatge d'un INTERNAL_ERROR", () => {
+    recordError(
+      {
+        request: { requestId: "prova-msg", method: "GET", route: "/api/hidrants", userId: null },
+        code: "INTERNAL_ERROR",
+        statusCode: 500,
+        error: new Error("anna@example.org: no pot ser"),
+      },
+      { notifier, clock },
+    );
+
+    const [issue] = MonitoringRepository.listIssues();
+    expect(issue?.message).toBeNull();
+  });
+
+  it("redacta el missatge de la resta de codis", () => {
+    recordError(
+      {
+        request: { requestId: "prova-msg", method: "GET", route: "/api/hidrants", userId: null },
+        code: "CONFLICT",
+        statusCode: 409,
+        error: new Error("Falla anna@example.org des de 203.0.113.45 amb token=abc123"),
+      },
+      { notifier, clock },
+    );
+
+    const [issue] = MonitoringRepository.listIssues();
+    expect(issue?.message).toContain("[correu]");
+    expect(issue?.message).toContain("[ip]");
+    expect(issue?.message).toContain("token=[REDACTED]");
+  });
+});
+
 describe("primer marc de la pila", () => {
   it("reconeix els marcs de Gecko, que no comencen per `at`", () => {
     const stack = [

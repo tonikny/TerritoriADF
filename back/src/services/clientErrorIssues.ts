@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { config } from "../utils/config.js";
 import { logger } from "../utils/logger.js";
+import { redactText } from "../utils/privacy.js";
 import type { ClientErrorKind } from "./clientErrors.js";
 import { enqueueClientErrorJob } from "./clientErrorQueue.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
@@ -97,7 +98,9 @@ export async function recordClientError(
     code: CLIENT_CODES[input.kind],
     method: CLIENT_METHOD,
     route,
-    message: input.message,
+    // El text ve del navegador i pot portar el que l'usuari ha escrit: s'hi
+    // apliquen les mateixes regles de redacció que al costat del servidor.
+    message: redactText(input.message, 300),
     top_frame: topFrame,
     at,
   });

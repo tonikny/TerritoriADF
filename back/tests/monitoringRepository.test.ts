@@ -202,6 +202,42 @@ describe("errors agrupats", () => {
   });
 });
 
+describe("supressió d'un usuari", () => {
+  it("esborra els accessos i l'activitat i deixa els errors sense amo", () => {
+    const { issue } = MonitoringRepository.recordIssue(errorInput);
+    MonitoringRepository.addEvent({
+      id: "event-user",
+      issue_id: issue.id,
+      at: AT,
+      request_id: "req-1",
+      user_id: "user-admin",
+      status_code: 500,
+      stack: null,
+      context: {},
+    });
+    MonitoringRepository.recordAccess(accessEvent());
+    MonitoringRepository.recordAccess(
+      accessEvent({ user_id: null, username: "278/999", result: "fail" }),
+    );
+    MonitoringRepository.upsertActivity([
+      { day: "2026-12-04", user_id: "user-admin", requests: 3, last_at: AT },
+    ]);
+
+    expect(MonitoringRepository.purgeUser("user-admin")).toEqual({
+      access: 1,
+      activity: 1,
+      events: 1,
+    });
+
+    // L'intent fallit amb el seu nom no és seu (`user_id` nul): es queda.
+    expect(MonitoringRepository.listAccess().map((row) => row.username)).toEqual(["278/999"]);
+    expect(MonitoringRepository.listActivity()).toHaveLength(0);
+    expect(MonitoringRepository.listIssueEvents(issue.id)[0]?.user_id).toBeNull();
+    // L'error és evidència del sistema i no marxa amb l'usuari.
+    expect(MonitoringRepository.listIssues()).toHaveLength(1);
+  });
+});
+
 describe("accessos", () => {
   it("filtra per resultat i per usuari", () => {
     MonitoringRepository.recordAccess(accessEvent());
@@ -313,6 +349,35 @@ describe("monitoring_meta", () => {
 });
 
 describe("retenció", () => {
+  it("minimitza la IP i l'agent dels accessos de més de 30 dies", () => {
+    MonitoringRepository.recordAccess(accessEvent({ at: "2026-10-01T00:00:00.000Z" }));
+    MonitoringRepository.recordAccess(
+      accessEvent({ at: "2026-12-01T00:00:00.000Z", ip: "198.51.100.9" }),
+    );
+
+    const options = {
+      now: "2026-12-04T04:15:00.000Z",
+      eventsBefore: "2026-11-04T00:00:00.000Z",
+      accessBefore: "2026-09-05T00:00:00.000Z",
+      statsBefore: "2025-10-30",
+      activityBefore: "2025-10-30",
+      minimizeBefore: "2026-11-04T00:00:00.000Z",
+    };
+
+    expect(MonitoringRepository.applyRetention(options).minimized).toBe(1);
+
+    const rows = MonitoringRepository.listAccess();
+    const vintage = rows.find((row) => row.at === "2026-10-01T00:00:00.000Z");
+    const recent = rows.find((row) => row.at === "2026-12-01T00:00:00.000Z");
+    expect(vintage?.ip).toBe("203.0.113.0/24");
+    expect(vintage?.user_agent).toBeNull();
+    expect(recent?.ip).toBe("198.51.100.9");
+    expect(recent?.user_agent).toBe("vitest");
+
+    // Idempotent: la segona passada no torna a tocar el que ja està minimitzat.
+    expect(MonitoringRepository.applyRetention(options).minimized).toBe(0);
+  });
+
   it("esborra el que ha caducat, conserva el fresc i no toca els errors", () => {
     const { issue } = MonitoringRepository.recordIssue(errorInput);
     MonitoringRepository.addEvent({
@@ -350,9 +415,11 @@ describe("retenció", () => {
       accessBefore: "2026-06-07T00:00:00.000Z",
       statsBefore: "2025-10-30",
       activityBefore: "2025-10-30",
+      minimizeBefore: "2026-11-04T00:00:00.000Z",
     });
 
-    expect(removed).toEqual({ events: 1, access: 1, stats: 1, activity: 0 });
+    // El vell s'esborra abans que la minimització hi passi.
+    expect(removed).toEqual({ events: 1, access: 1, minimized: 0, stats: 1, activity: 0 });
     expect(MonitoringRepository.listIssueEvents(issue.id).map((event) => event.id)).toEqual([
       "event-fresc",
     ]);

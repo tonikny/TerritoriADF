@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { db } from "../src/db/index.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { users } from "../src/db/schema.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { ErrorBody } from "./helpers/types.js";
@@ -242,6 +243,18 @@ describe("PUT /api/users/:id: abast i rols", () => {
 
 describe("DELETE /api/users/:id", () => {
   it("un coordinador esborra un voluntari de la seva ADF", async () => {
+    // Traces del monitoratge de l'usuari: marxen amb ell (ADR 0019).
+    MonitoringRepository.recordAccess({
+      at: "2026-12-04T09:00:00.000Z",
+      kind: "login",
+      result: "ok",
+      user_id: VOL_278_ID,
+      username: "278/002",
+      ip: "203.0.113.9",
+      user_agent: "vitest",
+      request_id: null,
+    });
+
     const response = await app.inject({
       method: "DELETE",
       url: `/api/users/${VOL_278_ID}`,
@@ -250,6 +263,9 @@ describe("DELETE /api/users/:id", () => {
 
     expect(response.statusCode).toBe(200);
     expect(db.select().from(users).where(eq(users.id, VOL_278_ID)).get()).toBeUndefined();
+    expect(
+      MonitoringRepository.listAccess().filter((row) => row.user_id === VOL_278_ID),
+    ).toHaveLength(0);
   });
 
   it("un coordinador no pot esborrar-se a si mateix", async () => {
