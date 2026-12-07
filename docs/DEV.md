@@ -608,7 +608,7 @@ La decisió i la llista de comprovacions són a l'ADR 0017 (`local-doc/decisions
 
 ### 10.13 Monitoratge intern (API)
 
-Cinc rutes de lectura sobre el que el backend ja desa: errors ≥ 500 agrupats, accessos i resum de peticions. Totes exigeixen sessió i el permís `view_monitoring` (només l'admin el té) i responen amb `Cache-Control: no-store`, perquè porten noms d'usuari, IPs i piles d'error.
+Quatre rutes de lectura i dues d'escriptura sobre el que el backend ja desa: errors ≥ 500 agrupats, accessos i resum de peticions. Totes exigeixen sessió i el permís `view_monitoring` (només l'admin el té) i responen amb `Cache-Control: no-store`, perquè porten noms d'usuari, IPs i piles d'error.
 
 | Mètode  | Ruta                                                        | Què fa                                                                                                                                                                                   |
 | ------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -618,6 +618,16 @@ Cinc rutes de lectura sobre el que el backend ja desa: errors ≥ 500 agrupats, 
 | `PATCH` | `/api/monitoring/issues/:id`                                | `{ status }` amb `open`, `resolved` o `ignored`; desa `resolved_at` i qui ho ha fet                                                                                                      |
 | `GET`   | `/api/monitoring/access?from=&to=&result=&username=&limit=` | Accessos amb filtre per resultat (`ok`, `fail`, `blocked`), usuari i dia (format `YYYY-MM-DD`)                                                                                           |
 | `POST`  | `/api/client-errors`                                        | Errors del navegador (`kind`, `message`, `stack?`, `route?`, `app_version?`): 204, línia `warn` al log i fila a `monitoring_issues` amb origen `client`; 20 per minut i IP; sense sessió |
+
+Els errors agrupats tenen tres estats: `open` (obert, cal actuar-hi), `resolved`
+(resolt: l'operador considera que ja no cal actuar-hi) i `ignored` (ignorat: es considera
+soroll o un cas esperat, sense acció). La diferència entre `resolved` i `ignored` és
+intencional: `resolved` diu «ho he mirat i ja està», `ignored` diu «no cal mirar-ho».
+Un error `resolved` o `ignored` que torna a aparèixer es reobre automàticament
+(estat `open`, i s'esborra la resolució anterior), perquè la reaparició vol dir
+que el problema no estava tancat. Al panell, el filtre «Mostra» tria entre oberts,
+resolts, ignorats i tots; «Ignorar» posa l'error en `ignored` i el botó del costat
+alterna `open` ↔ `resolved` («Resoldre» / «Reobrir»).
 
 Els tipus de resposta són a `packages/contracts/src/monitoring.ts` (`MonitoringOverview`, `MonitoringIssueList`, `MonitoringIssueEvents`); `/api/monitoring/access` retorna un `AccessEvent[]`. Les sumes del resum les fa SQLite (`GROUP BY`), així que la ruta no es porta les files de tots els dies i rutes; `failed_logins` i `blocked_logins` són un `COUNT` del període. Els accessos no són al resum: tenen la seva pròpia ruta. L'`overview` retorna també `counters.p95_ms` (el p95 aproximat dels buckets de les rutes de lectura) i `monitor` (`last_tick_at`, `last_digest_on`, `last_retention_at`, `alerts_enabled`, `silenced_until` i `host_series`), que és el que permet veure al panell si el propi monitoratge està desant, si les alertes poden arribar i si la sèrie del host és al dia (`ok`), aturada (`stale`) o absent (`missing`).
 
