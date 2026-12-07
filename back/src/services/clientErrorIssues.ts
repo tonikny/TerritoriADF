@@ -9,7 +9,9 @@ import { randomUUID } from "node:crypto";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { config } from "../utils/config.js";
+import { logger } from "../utils/logger.js";
 import type { ClientErrorKind } from "./clientErrors.js";
+import { enqueueClientErrorJob } from "./clientErrorQueue.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { shouldRecordEvent, topFrameOf } from "./monitoring.js";
 import { allowedHosts, symbolicateStack } from "./sourceMaps.js";
@@ -35,6 +37,14 @@ export interface NewClientError {
   stack: string | null;
   route: string | null;
   requestId: string;
+}
+
+export interface RecordClientErrorOptions {
+  /**
+   * `false` desa la pila tal com ha arribat, sense demanar cap mapa. És el camí
+   * de la cua plena: val més una pila minificada que una fila perduda.
+   */
+  symbolicate?: boolean;
 }
 
 /**
@@ -70,10 +80,15 @@ async function readableStack(stack: string): Promise<string> {
 export async function recordClientError(
   input: NewClientError,
   deps: ServiceDeps = defaultDeps,
+  options: RecordClientErrorOptions = {},
 ): Promise<void> {
   const at = deps.clock.nowIso();
   const route = input.route ?? UNKNOWN_ROUTE;
-  const stack = input.stack ? await readableStack(input.stack) : null;
+  const stack = input.stack
+    ? options.symbolicate === false
+      ? input.stack.slice(0, CLIENT_STACK_MAX)
+      : await readableStack(input.stack)
+    : null;
   const topFrame = topFrameOf(stack ?? undefined);
 
   const { issue } = MonitoringRepository.recordIssue({
@@ -102,4 +117,32 @@ export async function recordClientError(
       context: {},
     });
   }
+}
+
+/**
+ * Encaixa l'error a la cua i torna de seguida: el 204 no espera la traducció de
+ * la pila. Si la cua és plena, el desa sense traduir (barat i sense perdre la
+ * fila) i torna `false`, perquè qui crida ho pugui deixar al log.
+ */
+export function enqueueClientError(
+  input: NewClientError,
+  deps: ServiceDeps = defaultDeps,
+): boolean {
+  const queued = enqueueClientErrorJob(async () => {
+    try {
+      await recordClientError(input, deps);
+    } catch (err) {
+      // Desar l'error és un extra: si falla, la resposta ja s'ha enviat.
+      logger.warn({ err, kind: input.kind }, "No s'ha pogut desar l'error del navegador");
+    }
+  });
+
+  if (queued) {
+    return true;
+  }
+
+  void recordClientError(input, deps, { symbolicate: false }).catch((err: unknown) => {
+    logger.warn({ err, kind: input.kind }, "No s'ha pogut desar l'error del navegador");
+  });
+  return false;
 }

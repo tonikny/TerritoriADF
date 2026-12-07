@@ -8,7 +8,7 @@ import {
   sanitizeClientStack,
   sanitizeClientText,
 } from "../services/clientErrors.js";
-import { recordClientError } from "../services/clientErrorIssues.js";
+import { enqueueClientError } from "../services/clientErrorIssues.js";
 
 /**
  * `POST /api/client-errors` — errors que només veu el navegador.
@@ -19,6 +19,10 @@ import { recordClientError } from "../services/clientErrorIssues.js";
  * peticions per minut. El guard d'origen (`plugins/originGuard.ts`) ja rebutja
  * les mutacions d'un altre host, i la resposta és `204`: el client no n'ha de
  * fer res ni reintentar.
+ *
+ * La simbolització (fins a tres mapes, 2 s cadascun) **no** es fa dins de la
+ * petició: s'encua a `services/clientErrorQueue.ts` i la resposta surt abans.
+ * Si la cua és plena, l'error es desa amb la pila crua.
  *
  * L'error s'agrupa a `monitoring_issues` amb origen `client` i es veu al panell
  * com qualsevol altre; el motor d'alertes té la seva regla (`client_errors`).
@@ -76,7 +80,9 @@ export function registerClientErrorRoutes(app: FastifyInstance): void {
       }
 
       const body = request.body;
-      request.log.warn(
+      // Un `debug` per error: la resposta 204 i l'event ja porten el `requestId`,
+      // i una línia `warn` per cada error d'un bucle omplia el log.
+      request.log.debug(
         {
           client_error: {
             kind: body.kind,
@@ -89,17 +95,19 @@ export function registerClientErrorRoutes(app: FastifyInstance): void {
         "Error al client",
       );
 
-      try {
-        await recordClientError({
-          kind: body.kind,
-          message: sanitizeClientText(body.message, 300),
-          stack: body.stack ? sanitizeClientStack(body.stack, MAX_STACK) : null,
-          route: sanitizeClientRoute(body.route),
-          requestId: String(request.id),
-        });
-      } catch (err) {
-        // Desar-lo és un extra: si la BD falla, la resposta és la mateixa.
-        request.log.error({ err }, "No s'ha pogut desar l'error del client");
+      const queued = enqueueClientError({
+        kind: body.kind,
+        message: sanitizeClientText(body.message, 300),
+        stack: body.stack ? sanitizeClientStack(body.stack, MAX_STACK) : null,
+        route: sanitizeClientRoute(body.route),
+        requestId: String(request.id),
+      });
+
+      if (!queued) {
+        request.log.warn(
+          { route: sanitizeClientRoute(body.route) },
+          "Cua d'errors del navegador plena: desat sense traduir",
+        );
       }
 
       // 204 sense cos: el client no ha de fer res amb la resposta.

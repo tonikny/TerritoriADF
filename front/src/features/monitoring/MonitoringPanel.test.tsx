@@ -23,6 +23,7 @@ const fixtures = vi.hoisted(() => {
       to: "2026-12-04",
       counters: {
         requests: 120,
+        api_requests: 118,
         errors: 3,
         slow: 1,
         error_rate: 25,
@@ -206,6 +207,8 @@ describe("MonitoringPanel", () => {
     expect(screen.getByText("p95 de lectura")).toBeTruthy();
     expect(screen.getByText("180 ms")).toBeTruthy();
     expect(screen.getByText("GET /api/hidrants")).toBeTruthy();
+    // La taxa porta la seva base: les peticions d'API, no tot el tràfic.
+    expect(screen.getByText(/118 peticions d'API/)).toBeTruthy();
   });
 
   it("sense bot, el resum diu que les alertes estan desactivades", () => {

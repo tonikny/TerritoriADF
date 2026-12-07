@@ -68,6 +68,21 @@ describe("desar un error del navegador", () => {
     });
   });
 
+  it("sense simbolització desa la pila tal com ha arribat", async () => {
+    const raw = "TypeError: boom\n    at f (http://localhost/assets/index-abc.js:1:2)";
+
+    await recordClientError(
+      { kind: "error", message: "boom", stack: raw, route: "/mapa", requestId: "req-raw" },
+      deps,
+      { symbolicate: false },
+    );
+
+    const [issue] = MonitoringRepository.listIssues();
+    const [event] = MonitoringRepository.listIssueEvents(issue!.id);
+    // És el camí de la cua plena: val més la pila minificada que cap fila.
+    expect(event?.stack).toBe(raw);
+  });
+
   it("agrupa la repetició i no desa un event cada cop", async () => {
     const input = {
       kind: "error" as const,

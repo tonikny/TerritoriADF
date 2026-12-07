@@ -72,6 +72,11 @@ export function MonitoringSummary() {
             </div>
 
             <div className="text-xs text-muted leading-snug">
+              La taxa d'errors és sobre {data.counters.api_requests} peticions d'API; les{" "}
+              {data.counters.unmatched} a rutes inexistents queden fora.
+            </div>
+
+            <div className="text-xs text-muted leading-snug">
               Últim tick: {agoText(data.monitor.last_tick_at)} · Últim digest:{" "}
               {data.monitor.last_digest_on ?? "encara no"}
               {data.monitor.silenced_until &&

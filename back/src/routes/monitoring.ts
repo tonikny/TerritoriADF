@@ -116,10 +116,18 @@ export function registerMonitoringRoutes(
       let requests = 0;
       let errors = 0;
       let slow = 0;
+      // La taxa d'errors es calcula sobre les peticions d'API: les rutes que no
+      // existeixen (`<unmatched>`) i el sostre del buffer (`<other>`) són bots i
+      // soroll, i un escàner amb mil URL falses amagaria la taxa. Es queden a
+      // `requests` i a `unmatched`, però no al denominador.
+      let apiRequests = 0;
       for (const row of byRoute) {
         requests += row.count;
         errors += row.errors;
         slow += row.slow;
+        if (row.route !== "<unmatched>" && row.route !== "<other>") {
+          apiRequests += row.count;
+        }
       }
 
       const routes: MonitoringRouteSummary[] = byRoute.slice(0, 10).map((row) => ({
@@ -147,10 +155,11 @@ export function registerMonitoringRoutes(
         to: today,
         counters: {
           requests,
+          api_requests: apiRequests,
           errors,
           slow,
-          // Errors per cada 1.000 peticions, amb una decimal.
-          error_rate: requests > 0 ? Math.round(((errors * 1_000) / requests) * 10) / 10 : 0,
+          // Errors per cada 1.000 peticions d'API, amb una decimal.
+          error_rate: apiRequests > 0 ? Math.round(((errors * 1_000) / apiRequests) * 10) / 10 : 0,
           p95_ms: p95FromBuckets(
             [reading.ms_le_50, reading.ms_le_100, reading.ms_le_300, reading.ms_le_1000],
             reading.count,

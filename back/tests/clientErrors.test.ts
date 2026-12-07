@@ -6,7 +6,7 @@
  * `monitoring_issues` amb origen `client`.
  */
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "../src/db/index.js";
 import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
@@ -17,6 +17,7 @@ import {
   sanitizeClientStack,
   sanitizeClientText,
 } from "../src/services/clientErrors.js";
+import { clientErrorQueueBusy, drainClientErrorQueue } from "../src/services/clientErrorQueue.js";
 import { createTestApp } from "./helpers/app.js";
 
 let app: FastifyInstance;
@@ -29,7 +30,10 @@ afterAll(async () => {
   await app.close();
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  // La captura va en cua: si un test anterior n'ha deixat una a mitges, escriuria
+  // després d'esborrar les taules i contaminaria el següent.
+  await drainClientErrorQueue();
   db.delete(monitoringEvents).run();
   db.delete(monitoringIssues).run();
 });
@@ -63,8 +67,41 @@ describe("POST /api/client-errors", () => {
     expect(response.body).toBe("");
   });
 
+  it("respon 204 sense esperar la traducció de la pila", async () => {
+    let releaseFetch!: (value: Response) => void;
+    // Un mapa que no arriba: la feina queda aturada dins la cua, com amb un host
+    // lent. La petició, en canvi, ha de tornar igualment.
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise<Response>((resolve) => {
+          releaseFetch = resolve;
+        }),
+    );
+
+    try {
+      const response = await report({
+        ...valid,
+        stack: "TypeError: x\n    at f (http://localhost/assets/index-abc.js:1:2)",
+      });
+
+      expect(response.statusCode).toBe(204);
+      // El que és lent encara no ha acabat i la fila no s'ha escrit: el handler
+      // no queda retingut esperant mapes.
+      expect(clientErrorQueueBusy()).toBe(true);
+      expect(MonitoringRepository.listIssues()).toHaveLength(0);
+
+      releaseFetch(new Response("", { status: 404 }));
+      await drainClientErrorQueue();
+
+      expect(MonitoringRepository.listIssues()).toHaveLength(1);
+    } finally {
+      fetchSpy.mockRestore();
+    }
+  });
+
   it("el desa a monitoring_issues amb origen client i el requestId", async () => {
     const response = await report(valid);
+    await drainClientErrorQueue();
 
     const [issue] = MonitoringRepository.listIssues();
     expect(issue).toMatchObject({

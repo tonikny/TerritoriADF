@@ -183,10 +183,12 @@ describe("overview", () => {
 
     expect(body.counters).toMatchObject({
       requests: 20,
+      api_requests: 16,
       errors: 2,
       slow: 1,
       unmatched: 4,
-      error_rate: 100,
+      // 2 errors sobre 16 peticions d'API: el `<unmatched>` no compta.
+      error_rate: 125,
       open_issues: 1,
       active_users: 1,
       failed_logins: 1,
@@ -226,6 +228,27 @@ describe("overview", () => {
     const body = response.json<MonitoringOverview>();
     expect(body.days).toBe(30);
     expect(body.daily).toHaveLength(30);
+  });
+
+  it("no dilueix la taxa d'errors amb els 404 dels bots", async () => {
+    const today = dayOf(new Date().toISOString());
+
+    MonitoringRepository.upsertStats([
+      stat(today, { count: 2, errors: 1 }),
+      stat(today, { route: "<unmatched>", count: 100 }),
+    ]);
+
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/monitoring/overview?days=7",
+      headers: { cookie: adminCookie },
+    });
+
+    const body = response.json<MonitoringOverview>();
+    expect(body.counters.requests).toBe(102);
+    expect(body.counters.api_requests).toBe(2);
+    // 1 error sobre 2 peticions d'API és 500 ‰, no 9,8 ‰ sobre les 102.
+    expect(body.counters.error_rate).toBe(500);
   });
 });
 

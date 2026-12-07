@@ -114,10 +114,17 @@ export interface UserActivityDay {
 
 /** Comptadors del període que es pinten al panell. */
 export interface MonitoringOverviewCounters {
+  /** Totes les peticions del període, bots i 404 inclosos. */
   requests: number;
+  /**
+   * Peticions a rutes reals del període: la base de `error_rate`. Fora les
+   * rutes que no existeixen (`<unmatched>`) i el sostre del buffer (`<other>`),
+   * que són bots i no ús de l'API.
+   */
+  api_requests: number;
   errors: number;
   slow: number;
-  /** Errors per cada 1.000 peticions, amb una decimal. */
+  /** Errors per cada 1.000 peticions d'API, amb una decimal. */
   error_rate: number;
   /** p95 aproximat de les rutes de lectura del període; `null` sense prou mostra. */
   p95_ms: number | null;
