@@ -52,16 +52,18 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 26,
-          branches: 20,
-          functions: 25,
-          lines: 26,
+          statements: 31,
+          branches: 25,
+          functions: 30,
+          lines: 31,
           // Formularis i pantalles: no es poden quedar enrere respecte del total.
+          // Les funcions queden un punt per sota perquè la cobertura real és
+          // 32,93 %: el llindar és el terra, no el desig.
           "src/features/**": {
-            statements: 30,
-            branches: 24,
-            functions: 28,
-            lines: 30,
+            statements: 35,
+            branches: 28,
+            functions: 32,
+            lines: 35,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
