@@ -66,6 +66,44 @@ describe("runMigrations", () => {
   });
 });
 
+describe("taules STRICT (0019)", () => {
+  /** Taules de l'aplicació; la de Drizzle (`__drizzle_migrations`) queda fora. */
+  function appTables(handle: DatabaseHandle): Array<{ name: string; sql: string }> {
+    return handle.sqlite
+      .prepare(
+        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\_\\_%' ESCAPE '\\'",
+      )
+      .all() as Array<{ name: string; sql: string }>;
+  }
+
+  it("totes les taules de l'aplicació són STRICT i la integritat es manté", () => {
+    const { handle } = open();
+
+    runMigrations(handle);
+
+    const tables = appTables(handle);
+    expect(tables.map((table) => table.name)).toHaveLength(16);
+    expect(
+      tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
+    ).toEqual([]);
+    expect(handle.sqlite.pragma("foreign_key_check")).toEqual([]);
+    expect(handle.sqlite.pragma("integrity_check", { simple: true })).toBe("ok");
+  });
+
+  it("rebutja un valor del tipus equivocat", () => {
+    const { handle } = open();
+    runMigrations(handle);
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO adfs (id, nom, osm_relations) VALUES ('no-sóc-un-número', 'ADF', '[]')",
+        )
+        .run(),
+    ).toThrow(/datatype mismatch|cannot store/i);
+  });
+});
+
 describe("inTransaction", () => {
   it("desfà les escriptures si la funció llança", () => {
     const { handle } = open();

@@ -84,6 +84,8 @@ La taula `hidrants` (`back/src/db/schema.ts`) separa tres tipus de dades:
 
 `sync_status` és `NOT NULL DEFAULT 'SYNCED'`: les consultes amb `NOT IN` i `!=` descarten les files `NULL` en silenci, i un hidrant sense estat desapareixeria del mapa, del panell OSM i del push alhora.
 
+Totes les taules de l'aplicació són `STRICT` (migració `0019_strict_tables`): SQLite rebutja un valor del tipus equivocat en lloc de convertir-lo, així que un `"null"` de text no pot acabar en una columna d'enter. Com que no es pot alterar una taula a `STRICT`, la migració les reconstrueix (CREATE + còpia + DROP + RENAME) amb les claus foranes desactivades pel migrador, i deixa un `PRAGMA foreign_key_check` abans i després; `database.test.ts` comprova que totes ho són, que no hi ha òrfens i que un valor del tipus equivocat falla.
+
 ### 2.2 Columnes JSON
 
 Les columnes que guarden JSON (`adfs.osm_relations`, `bbox`, `center` i `boundary_geojson`; `hidrants.osm_tags`, `service_tags`, `private_tags`, `sync_error` i `remote_osm_tags`; `incidencia_events.dades`) es declaren a `back/src/db/schema.ts` amb `text(..., { mode: "json" }).$type<...>()`. Drizzle fa `JSON.stringify` en escriure i `JSON.parse` en llegir, i el tipus és el del contracte compartit (`string[]`, `AdfBbox`, `HidrantOsmTags`, `IncidenciaEventDades`...). El tipus SQL continua sent `TEXT`: la migració `0013_json_columns` només normalitza les dades existents.

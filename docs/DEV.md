@@ -166,6 +166,8 @@ Font canònica: `package.json:5` i `back/package.json`. Agrupats per tema.
 
 Per paquet: `front/` (`dev`, `build`, `preview`, `test`, `lint`, `typecheck`), `back/` (`db:migrate`, `db:generate`, `dev`, `build`, `lint`, `typecheck`, `mqtt:cleanup`). `create:user`, `telegram:selftest`, `monitoring:selftest` i `db:*` només existeixen a `back/`: des de l'arrel, `npm run <script> -w back -- ...`.
 
+Les migracions de `back/drizzle/` deixen **totes** les taules en `STRICT` (la `0019_strict_tables` les reconstrueix: CREATE + còpia + DROP + RENAME, amb `foreign_key_check` abans i després). `npm run db:migrate -w back` és idempotent i aplica el que falti; en producció les migracions les aplica l'arrencada del contenidor, no calen a mà.
+
 ---
 
 ## 6. Arquitectura (resum)
