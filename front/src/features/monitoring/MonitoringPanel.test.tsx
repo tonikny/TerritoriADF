@@ -24,6 +24,7 @@ const fixtures = vi.hoisted(() => {
       counters: {
         requests: 120,
         api_requests: 118,
+        api_errors: 3,
         errors: 3,
         slow: 1,
         error_rate: 25,

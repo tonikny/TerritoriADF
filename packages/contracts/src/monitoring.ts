@@ -117,14 +117,19 @@ export interface MonitoringOverviewCounters {
   /** Totes les peticions del període, bots i 404 inclosos. */
   requests: number;
   /**
-   * Peticions a rutes reals del període: la base de `error_rate`. Fora les
-   * rutes que no existeixen (`<unmatched>`) i el sostre del buffer (`<other>`),
-   * que són bots i no ús de l'API.
+   * Peticions a rutes reals del període: el denominador de `error_rate`. Fora
+   * les rutes que no existeixen (`<unmatched>`) i el sostre del buffer
+   * (`<other>`), que són bots i no ús de l'API.
    */
   api_requests: number;
+  /** Errors d'aquestes mateixes peticions d'API: el numerador de `error_rate`. */
+  api_errors: number;
   errors: number;
   slow: number;
-  /** Errors per cada 1.000 peticions d'API, amb una decimal. */
+  /**
+   * Errors per cada 1.000 peticions d'API, amb una decimal. Numerador i
+   * denominador surten de les mateixes files (`api_errors` / `api_requests`).
+   */
   error_rate: number;
   /** p95 aproximat de les rutes de lectura del període; `null` sense prou mostra. */
   p95_ms: number | null;

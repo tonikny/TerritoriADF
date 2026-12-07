@@ -184,6 +184,7 @@ describe("overview", () => {
     expect(body.counters).toMatchObject({
       requests: 20,
       api_requests: 16,
+      api_errors: 2,
       errors: 2,
       slow: 1,
       unmatched: 4,
@@ -235,7 +236,7 @@ describe("overview", () => {
 
     MonitoringRepository.upsertStats([
       stat(today, { count: 2, errors: 1 }),
-      stat(today, { route: "<unmatched>", count: 100 }),
+      stat(today, { route: "<other>", count: 100, errors: 4 }),
     ]);
 
     const response = await app.inject({
@@ -247,7 +248,10 @@ describe("overview", () => {
     const body = response.json<MonitoringOverview>();
     expect(body.counters.requests).toBe(102);
     expect(body.counters.api_requests).toBe(2);
-    // 1 error sobre 2 peticions d'API és 500 ‰, no 9,8 ‰ sobre les 102.
+    expect(body.counters.errors).toBe(5);
+    expect(body.counters.api_errors).toBe(1);
+    // 1 error sobre 2 peticions d'API és 500 ‰: els 4 errors del `<other>` no
+    // entren ni al numerador ni al denominador (5/102 seria 48 ‰).
     expect(body.counters.error_rate).toBe(500);
   });
 });
