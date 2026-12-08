@@ -119,6 +119,8 @@ jobs:
   # tercers (tessel·les, Overpass, GraphHopper) s'intercepten al fixture. El
   # segon pas construeix el front i prova el service worker i l'offline real.
   e2e:
+    # Aquest nom és el check que es marca obligatori a `main`; canviar-lo sense
+    # actualitzar la protecció de branca deixa els PR sense aquest fre.
     name: Navegador (Playwright)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest

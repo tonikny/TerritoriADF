@@ -417,7 +417,8 @@ servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
 Si en el projecte MapLibre el navegador no té WebGL2, `resolveEngine` cau a
 Leaflet i l'asserció del canvas falla: el test no pot donar per bo el motor de
 recanvi. El CI té un job `e2e` separat, amb `trace`, captura i vídeo només en
-fallada i un `globalTimeout` de 3 minuts.
+fallada i un `globalTimeout` de 3 minuts. El check es diu `Navegador
+(Playwright)` i és el que s'ha de marcar obligatori a `main`.
 
 ### Build de producció i service worker
 
