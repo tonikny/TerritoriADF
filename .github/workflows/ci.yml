@@ -136,7 +136,8 @@ jobs:
       - run: npm ci
 
       # El navegador depèn de la versió de `@playwright/test` del lockfile.
-      - uses: actions/cache@v4
+      # v5 corre a Node 24; v4 encara declara Node 20 i GitHub avisa.
+      - uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
