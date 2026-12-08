@@ -41,7 +41,7 @@
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
     "mqtt": "^5.15.2",
-    "xmlbuilder2": "^4.0.3",
+    "xmlbuilder2": "^4.1.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
