@@ -5,49 +5,9 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./permissions": {
-      "types": "./dist/permissions.d.ts",
-      "default": "./dist/permissions.js"
-    },
-    "./sync": {
-      "types": "./dist/sync.d.ts",
-      "default": "./dist/sync.js"
-    },
-    "./incidencies": {
-      "types": "./dist/incidencies.d.ts",
-      "default": "./dist/incidencies.js"
-    },
-    "./hidrants": {
-      "types": "./dist/hidrants.d.ts",
-      "default": "./dist/hidrants.js"
-    },
-    "./adfs": {
-      "types": "./dist/adfs.d.ts",
-      "default": "./dist/adfs.js"
-    },
-    "./config": {
-      "types": "./dist/config.d.ts",
-      "default": "./dist/config.js"
-    },
-    "./users": {
-      "types": "./dist/users.d.ts",
-      "default": "./dist/users.js"
-    },
-    "./tracking": {
-      "types": "./dist/tracking.d.ts",
-      "default": "./dist/tracking.js"
-    },
-    "./osm": {
-      "types": "./dist/osm.d.ts",
-      "default": "./dist/osm.js"
-    },
-    "./telegram": {
-      "types": "./dist/telegram.d.ts",
-      "default": "./dist/telegram.js"
-    },
-    "./monitoring": {
-      "types": "./dist/monitoring.d.ts",
-      "default": "./dist/monitoring.js"
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
     }
   },
   "files": [
