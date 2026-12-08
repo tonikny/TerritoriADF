@@ -116,7 +116,8 @@ jobs:
   # Tests de navegador: creuen sessió, proxy, mapa, formulari i BD de debò. Van
   # en un job separat perquè són els més lents i no han de bloquejar la resta;
   # el pressupost és d'uns 3 minuts. La BD és pròpia (`.e2e/`) i els serveis de
-  # tercers (tessel·les, Overpass, GraphHopper) s'intercepten al fixture.
+  # tercers (tessel·les, Overpass, GraphHopper) s'intercepten al fixture. El
+  # segon pas construeix el front i prova el service worker i l'offline real.
   e2e:
     name: Navegador (Playwright)
     if: github.event_name != 'schedule'
@@ -142,6 +143,11 @@ jobs:
 
       - run: npm run test:e2e
 
+      # Build de producció + service worker: precache, recàrrega offline i
+      # neteja de cachés en logout. És un config a part perquè el build no
+      # encareixi la suite de desenvolupament.
+      - run: npm run test:e2e:prod
+
       # Trace, captures i vídeo només es guarden quan un test falla.
       - if: failure()
         uses: actions/upload-artifact@v4
@@ -149,6 +155,7 @@ jobs:
           name: playwright-informe
           path: |
             playwright-report/
+            playwright-report-production/
             test-results/
           retention-days: 7
 

@@ -11,10 +11,14 @@ import { expect, test } from "./fixtures/test";
  * persistent del service worker no es proven ací, perquè en mode dev no hi ha
  * SW. Eixa part necessita un build de producció i es revisa a mà.
  */
-test("la lectura continua quan el navegador es queda sense xarxa", async ({ page, context }) => {
+test("la lectura continua quan el navegador es queda sense xarxa", async ({
+  page,
+  context,
+  engine,
+}) => {
   const panel = page.locator("aside");
 
-  await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}&engine=leaflet`);
+  await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}&engine=${engine}`);
   await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
 
   await context.setOffline(true);

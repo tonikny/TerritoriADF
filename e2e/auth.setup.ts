@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { test as setup, expect } from "@playwright/test";
@@ -20,6 +21,14 @@ for (const [name, account] of Object.entries(ACCOUNTS)) {
     expect(response.status()).toBe(200);
 
     await fs.mkdir(path.dirname(account.storageState), { recursive: true });
-    await request.storageState({ path: account.storageState });
+    // Diversos projectes depenen d'aquest setup i poden escriure-hi alhora:
+    // escriptura a un temporal i `rename` atòmic per no deixar un JSON a mitges.
+    const tempPath = `${account.storageState}.${randomUUID()}.tmp`;
+    try {
+      await request.storageState({ path: tempPath });
+      await fs.rename(tempPath, account.storageState);
+    } finally {
+      await fs.rm(tempPath, { force: true });
+    }
   });
 }

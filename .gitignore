@@ -52,6 +52,7 @@ skills-lock.json
 # Tests de navegador (Playwright): BD, sessions i informes generats
 .e2e/
 playwright-report/
+playwright-report-production/
 blob-report/
 test-results/
 

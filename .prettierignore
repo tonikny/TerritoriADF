@@ -15,6 +15,7 @@ back/drizzle/
 # Artefactes dels tests de navegador (Playwright)
 .e2e/
 playwright-report/
+playwright-report-production/
 blob-report/
 test-results/
 

@@ -334,6 +334,19 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
+    // `vite preview` serveix el build de producció. El projecte E2E del
+    // service worker l'usa, així que necessita el mateix proxy `/api`; les
+    // tessel·les les intercepta el fixture i en producció les proxy el Nginx.
+    preview: {
+      host: "127.0.0.1",
+      proxy: {
+        "/api": {
+          target: apiProxyTarget,
+          changeOrigin: false,
+          secure: false,
+        },
+      },
+    },
     server: {
       host: true, // Això fa que serveixi a la IP local
       port: 3003,

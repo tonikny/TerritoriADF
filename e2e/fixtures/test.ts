@@ -1,4 +1,10 @@
-import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 /**
  * Fixture comuna dels recorreguts: cap test ha de sortir a la xarxa de tercers.
@@ -22,7 +28,41 @@ export async function blockThirdParty(target: Page | BrowserContext): Promise<vo
   await target.route("**/api/route**", (route) => route.fulfill({ status: 204, body: "" }));
 }
 
-export const test = base.extend({
+export type MapEngine = "leaflet" | "maplibre";
+
+/**
+ * Contenidor del mapa del motor que toca. El projecte de MapLibre ha de veure
+ * el canvas de debò: si WebGL2 no hi és, `resolveEngine` cau a Leaflet i
+ * l'asserció falla amb un missatge clar en lloc de passar en fals.
+ */
+export function mapLocator(page: Page, engine: MapEngine): Locator {
+  return page.locator(
+    engine === "maplibre"
+      ? "#map-container .maplibregl-canvas"
+      : "#map-container .leaflet-container",
+  );
+}
+
+type Fixtures = {
+  /** Motor del projecte (`metadata.engine`); per defecte, Leaflet. */
+  engine: MapEngine;
+  /** Panell visible: `aside` a escriptori i bottomsheet a mòbil. */
+  panel: Locator;
+};
+
+export const test = base.extend<Fixtures>({
+  // eslint-disable-next-line no-empty-pattern -- Playwright exigeix el patró de destructuring.
+  engine: async ({}, use, testInfo) => {
+    const configured = testInfo.project.metadata.engine;
+    await use(configured === "maplibre" ? "maplibre" : "leaflet");
+  },
+  panel: async ({ page }, use, testInfo) => {
+    await use(
+      testInfo.project.metadata.layout === "mobile"
+        ? page.locator("[data-bottom-sheet]")
+        : page.locator("aside"),
+    );
+  },
   page: async ({ page }, use) => {
     await blockThirdParty(page);
     await use(page);

@@ -1,5 +1,5 @@
 import { ACCOUNTS, ADF_NEIGHBOUR, ADF_PRIMARY, E2E_PASSWORD } from "./fixtures/accounts";
-import { expect, test } from "./fixtures/test";
+import { expect, mapLocator, test } from "./fixtures/test";
 
 /**
  * Recorregut 1: login → mapa → canvi d'ADF → logout → login.
@@ -11,12 +11,12 @@ import { expect, test } from "./fixtures/test";
  * mòbil també té el contingut muntat (amagat a escriptori) i els localitzadors
  * per text hi trobarien dos elements.
  */
-test("la sessió, el mapa i el canvi d'ADF funcionen de punta a punta", async ({ page }) => {
+test("la sessió, el mapa i el canvi d'ADF funcionen de punta a punta", async ({ page, engine }) => {
   const panel = page.locator("aside");
 
-  await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+  await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
 
-  await expect(page.locator("#map-container .leaflet-container")).toBeVisible();
+  await expect(mapLocator(page, engine)).toBeVisible();
   await expect(page.getByRole("button", { name: "Ajustos" })).toBeVisible();
 
   // Sessió real: la targeta d'usuari i la gestió només surten amb admin.

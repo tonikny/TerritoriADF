@@ -12,11 +12,11 @@ interface HidrantsResponse {
  * Recorregut 2: editar un hidrant, recarregar i comprovar que la mutació ha
  * arribat a la BD. És formulari + permisos + invalidació de Query + API real.
  */
-test("editar un hidrant i recarregar conserva el canvi", async ({ page }) => {
+test("editar un hidrant i recarregar conserva el canvi", async ({ page, engine }) => {
   const panel = page.locator("aside");
   const note = `Revisat pel test E2E ${Date.now()}`;
 
-  await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}&engine=leaflet`);
+  await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}&engine=${engine}`);
   await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
   await expect(panel.getByRole("button", { name: "Compartir ubicació" })).toBeVisible();
 

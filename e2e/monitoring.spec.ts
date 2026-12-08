@@ -43,7 +43,7 @@ async function reopenBoomIssue(page: Page): Promise<number> {
  * error → `plugins/errors` → `monitoring_issues` → API → panell. També fixa la
  * semàntica de l'ADR 0026: un resolt es reobre sol i un ignorat no.
  */
-test("un 500 provocat arriba al panell i es pot resoldre i ignorar", async ({ page }) => {
+test("un 500 provocat arriba al panell i es pot resoldre i ignorar", async ({ page, engine }) => {
   const boom = await page.request.get("/api/e2e/boom");
   expect(boom.status()).toBe(500);
   const payload = (await boom.json()) as ErrorPayload;
@@ -61,7 +61,7 @@ test("un 500 provocat arriba al panell i es pot resoldre i ignorar", async ({ pa
   const storedRef = storedBody.events[0]?.request_id ?? "";
   expect(storedRef).toMatch(/^[A-Za-z0-9._-]{8,64}$/);
 
-  await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+  await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
   await page.getByRole("button", { name: "Ajustos" }).click();
   await page.getByRole("button", { name: /^Errors/ }).click();
 

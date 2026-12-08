@@ -9,14 +9,14 @@ import { blockThirdParty, expect, test } from "./fixtures/test";
  * que envia les capçaleres de la vista.
  */
 test.describe("recorregut 4: permisos i «veure com»", () => {
-  test("un coordinador no veu ni pot cridar el monitoratge", async ({ browser }) => {
+  test("un coordinador no veu ni pot cridar el monitoratge", async ({ browser, engine }) => {
     const context = await browser.newContext({
       storageState: ACCOUNTS.coordinator.storageState,
     });
     const page = await context.newPage();
     await blockThirdParty(page);
 
-    await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await page.getByRole("button", { name: "Ajustos" }).click();
 
     await expect(page.locator("aside").getByRole("button", { name: /^Errors/ })).toHaveCount(0);
@@ -26,10 +26,13 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     await context.close();
   });
 
-  test("un admin que veu com un coordinador perd el panell i l'API el limita", async ({ page }) => {
+  test("un admin que veu com un coordinador perd el panell i l'API el limita", async ({
+    page,
+    engine,
+  }) => {
     const panel = page.locator("aside");
 
-    await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await page.getByRole("button", { name: "Usuaris" }).click();
     await panel.locator("#view-role").selectOption("coordinador");
 

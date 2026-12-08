@@ -129,11 +129,18 @@ npm run docker:down  # atura contenidors
 npx playwright install chromium   # una vegada per màquina
 npm run test:e2e                  # suite sencera (arrenca els seus servidors)
 npm run test:e2e:ui               # mode interactiu
+
+npx playwright test --project=chromium-maplibre   # motor per defecte
+npx playwright test --project=mobile-chrome       # bottomsheet mòbil
+npm run test:e2e:prod             # build + service worker + offline real
 ```
 
-Playwright no fa servir el `npm run dev` de dalt: arrenca el backend a
-`127.0.0.1:3105` i el front a `127.0.0.1:3103` amb una BD pròpia a `.e2e/`,
-recreada a cada execució. El proxy `/api` de Vite apunta al backend de proves
+La suite té tres projectes: Leaflet a escriptori, MapLibre amb els recorreguts
+crítics i Pixel 7 per al bottomsheet. Playwright no fa servir el `npm run dev`
+de dalt: arrenca el backend a `127.0.0.1:3105` i el front a `127.0.0.1:3103`
+amb una BD pròpia a `.e2e/`, recreada a cada execució. `test:e2e:prod` és un
+config a part: construeix el front i el serveix amb `vite preview` al 3107 per
+provar el precache i la recàrrega sense xarxa. El proxy `/api` de Vite apunta al backend de proves
 amb `VITE_API_PROXY_TARGET`, que Playwright fixa al procés (no cal posar-lo a
 `front/.env`). Detall dels recorreguts, del seed i del que no es prova:
 `docs/TESTING.md`.
@@ -154,7 +161,8 @@ Font canònica: `package.json:5` i `back/package.json`. Agrupats per tema.
 | `npm run lint` / `lint:fix`           | ESLint a `front`, `back` i `e2e` (vegeu §11)                                                                                                                                                                                                              |
 | `npm run typecheck`                   | `tsc --noEmit` a `front`, `back` i `e2e`                                                                                                                                                                                                                  |
 | `npm run typecheck:e2e`               | `tsc --noEmit` de `e2e/` i `playwright.config.ts`                                                                                                                                                                                                         |
-| `npm run test:e2e`                    | Playwright: sis recorreguts amb servidors i BD propis (§4.4)                                                                                                                                                                                              |
+| `npm run test:e2e`                    | Playwright: tres projectes (Leaflet, MapLibre i mòbil) amb servidors i BD propis (§4.4)                                                                                                                                                                   |
+| `npm run test:e2e:prod`               | Playwright sobre el build de producció: precache, recàrrega offline i neteja de cachés en logout (§4.4)                                                                                                                                                   |
 | `npm test -w front`                   | Vitest del frontend (tests al costat del codi, a `front/src/**/*.test.ts(x)`)                                                                                                                                                                             |
 | `npm run format` / `format:check`     | Prettier                                                                                                                                                                                                                                                  |
 | `npm run mqtt:up`                     | `docker compose up -d mosquitto`                                                                                                                                                                                                                          |
