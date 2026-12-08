@@ -381,18 +381,28 @@ El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i cre
 dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
 (`278/GI/001`) i un hidrant per ADF. La contrasenya és `ProvaE2E123` i es pot
 canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
-variable). La ruta `/api/e2e/boom`, que provoca un 500, només existeix amb
+variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existeix amb
 `E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
 
-| Fitxer                    | Recorregut                                                      |
-| ------------------------- | --------------------------------------------------------------- |
-| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                     |
-| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API            |
-| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes |
-| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403     |
-| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat     |
-| `e2e/monitoring.spec.ts`  | 500 provocat → panell → Veure/Resoldre/Reobrir/Ignorar          |
-| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund  |
+| Fitxer                    | Recorregut                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                       |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                              |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                   |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                       |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                       |
+| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                    |
+
+El segon recorregut de monitoratge dispara un error de JavaScript real dins
+d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
+`POST /api/client-errors` (204 amb `x-request-id`), desat a `monitoring_issues`
+amb origen `client`, ocurrència amb la pila i el `requestId`, i el panell amb
+l'etiqueta «Navegador», la referència i la pila. Com que el `throw` viu en un
+`page.evaluate`, el marc no és del bundle i el test de dev no passa pels source
+maps; la traducció amb mapes es cobreix a `sourceMaps.test.ts`, i el desat de
+la pila a `clientErrorIssues.test.ts`. Provar-la de punta a punta demanaria un
+component de test dins del bundle i queda fora d'abast.
 
 Els specs no fixen el motor: el reben del projecte (`metadata.engine`) i fan
 servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
@@ -436,7 +446,7 @@ typecheck:e2e`, inclòs a `npm run typecheck`) i per ESLint (`npm run lint`).
 build, un telèfon físic (l'emulació no prova el sol, els guants ni el teclat
 real) i qualsevol escriptura a OSM, Telegram o MQTT. La lògica pura i els
 formularis es continuen provant amb Vitest; Playwright només creua capes. Les
-decisions són a l'ADR 0023 i l'ADR 0028 (repositori privat de documentació).
+decisions són a l'ADR 0023, l'ADR 0028 i l'ADR 0029 (repositori privat de documentació).
 
 ## Convencions per afegir tests
 

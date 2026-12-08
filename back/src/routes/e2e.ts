@@ -19,18 +19,24 @@ export function registerE2ERoutes(app: FastifyInstance): void {
     return;
   }
 
-  app.get(
-    "/api/e2e/boom",
-    {
-      schema: {
-        hide: true,
-        tags: ["e2e"],
-        summary: "Provoca un 500 per als tests de navegador",
-        security: [],
+  // Una ruta estática per projecte de Playwright: comparteixen BD i el
+  // monitoratge desa la **plantilla** de la ruta, no la URL. Amb un paràmetre,
+  // tots dos projectes caurien al mateix fingerprint i un test resoldria o
+  // ignoraria l'error de l'altre.
+  for (const project of ["chromium", "chromium-maplibre", "mobile-chrome"] as const) {
+    app.get(
+      `/api/e2e/boom/${project}`,
+      {
+        schema: {
+          hide: true,
+          tags: ["e2e"],
+          summary: "Provoca un 500 per als tests de navegador",
+          security: [],
+        },
       },
-    },
-    async () => {
-      throw new Error("Error provocat pel test de navegador (E2E)");
-    },
-  );
+      async () => {
+        throw new Error("Error provocat pel test de navegador (E2E)");
+      },
+    );
+  }
 }
