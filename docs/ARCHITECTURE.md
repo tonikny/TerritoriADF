@@ -249,7 +249,7 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 ### 4.3 CI
 
-`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop`, en qualsevol `pull_request` i, un cop al dia, en un `schedule` sobre `main` (05:00 UTC) on només corre `audit`: una CVE publicada entre dos commits no té cap push que la dispari. Tots amb Node 26. Són cinc jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
+`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop`, en qualsevol `pull_request` i, un cop al dia, en un `schedule` sobre `main` (05:00 UTC) on només corre `audit`: una CVE publicada entre dos commits no té cap push que la dispari. Tots amb Node 26. Són sis jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
 
 | Job        | Què fa                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -257,17 +257,20 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 | `backend`  | `db:migrate`, `db:check` i cobertura del back                                                                                     |
 | `frontend` | cobertura del front                                                                                                               |
 | `docker`   | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei   |
+| `e2e`      | Playwright: suite ràpida (tres projectes) i build de producció amb service worker; Chromium cachejat i informe només en fallada   |
 | `audit`    | `npm audit --omit=dev --audit-level=high`: bloquejant per a les dependències de producció amb vulnerabilitats `high` o `critical` |
 
 `audit` és **bloquejant**: `npm audit --omit=dev --audit-level=high` només mira les dependències de producció (les que entren a la imatge) i, dins d'aquestes, una vulnerabilitat `high` o `critical` atura el PR; les `low` i `moderate` es veuen al log sense bloquejar. Les dependències de desenvolupament queden fora de l'abast del job a propòsit: no es despleguen i les vigila Dependabot. Si falla, el PR arregla la versió dins del mateix canvi (`npm install <paquet>@<versió-arreglada>` a l'arrel i el `package-lock.json` regenerat); si encara no hi ha versió arreglada, l'excepció es documenta al PR i qualsevol canvi que relaxi la comprovació es revisa com qualsevol altre, no s'amaga amb `continue-on-error`.
 
-`npm ci` es fa tres vegades (`checks`, `backend` i `frontend`), no una per comprovació: les tres suites miren estats diferents i els tests del back i del front van separats perquè una fallada no amagui l'altra. `docker` i `audit` no instal·len res: el primer deixa que els Dockerfile facin el seu `npm ci --ignore-scripts`, i el segon només llegeix el lockfile. També **no hi ha cap job `build`**: els Dockerfile compilen contractes, back i front (`tsc` i `vite build`), així que el job `docker` ja és el build del codi, fet exactament com al servidor.
+`npm ci` es fa quatre vegades (`checks`, `backend`, `frontend` i `e2e`), no una per comprovació: les suites miren estats diferents i els tests del back, del front i del navegador van separats perquè una fallada no amagui les altres. `docker` i `audit` no instal·len res: el primer deixa que els Dockerfile facin el seu `npm ci --ignore-scripts`, i el segon només llegeix el lockfile. També **no hi ha cap job `build`**: els Dockerfile compilen contractes, back i front (`tsc` i `vite build`), així que el job `docker` ja és el build del codi, fet exactament com al servidor.
+
+L'`e2e` instal·la el Chromium de la versió del lockfile amb `npx playwright install --with-deps chromium` i en cau la descàrrega amb una clau que inclou el `package-lock.json`. Fa la suite ràpida i la de producció; el `globalTimeout` és de 3 minuts per a la primera i 5 per a la segona, dins del límit de 20 minuts del job. Si falla, puja durant 7 dies `playwright-report/`, `playwright-report-production/` i `test-results/` amb trace, captures i vídeo. El nom del job (`Navegador (Playwright)`) és el check que s'ha de marcar obligatori a `main`; si es canvia, la protecció de branca deixa de casar.
 
 `format:check` és el mateix Prettier que aplica lint-staged al commit; les dades geogràfiques de `front/public/municipis/` queden fora per `.prettierignore` perquè són informació minificada. Les dependències les vigila `.github/dependabot.yml` (setmanal, pedaços agrupats, majors de TypeScript ignorades).
 
 `docs:check` (`scripts/docs-check.mjs`) comprova que els enllaços relatius, les imatges i els camins de fitxer citats a `README.md` i `docs/**` existeixen, i que cada `npm run` citat és un script real. Els camins de `local-doc/` queden fora: és un altre repositori, privat, que no viatja amb el codi. També queden fora els camins generats, llistats a `GENERATED_PATHS` al mateix script: la documentació cita a propòsit artefactes que es creen en local (`front/dist/sw.js`, `mosquitto/config/mosquitto.conf`) i que no existeixen en un clon net com el del CI. La llista és tancada: un camí nou que no existeixi segueix sent un error.
 
-El pipeline no publica artefactes ni desplega.
+El pipeline no desplega; l'única cosa que publica és l'informe de Playwright quan falla l'`e2e`.
 
 ## 5. Convencions de manteniment
 

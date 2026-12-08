@@ -1,8 +1,9 @@
 # Tests del backend
 
-Aquesta pàgina descriu la suite de tests del backend, com executar-la i què cal
-millorar al codi perquè sigui més fàcil de provar. L'estat de les troballes
-d'auditoria que l'afecten es segueix a `local-doc/audits/AUDITv6.md` (repositori privat
+Aquesta pàgina descriu les suites de tests (backend amb Vitest i navegador amb
+Playwright), com executar-les i què cal millorar al codi perquè siguin més
+fàcils de provar. L'estat de les troballes
+d'auditoria que l'afecten es segueix a `local-doc/audits/AUDITv7.md` (repositori privat
 de documentació).
 
 ## Execució
@@ -350,6 +351,103 @@ fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
 Mentrestant, la suite actual és una xarxa de seguretat real per als canvis de
 permisos, abast ADF, autenticació i màquina d'estats d'OSM: són precisament les
 zones on l'auditoria deia que no n'hi havia cap.
+
+## Tests de navegador (Playwright)
+
+Els tests de navegador viuen a `e2e/` i **no** formen part de `npm test`: es
+llancen a part perquè necessiten dos servidors, un navegador i una BD pròpia.
+
+```bash
+npx playwright install chromium   # una vegada per màquina
+npm run test:e2e                  # tota la suite (tres projectes)
+npm run test:e2e:ui               # mode interactiu
+
+npx playwright test --project=chromium-maplibre   # només el motor per defecte
+npx playwright test --project=mobile-chrome       # només el bottomsheet mòbil
+```
+
+Playwright arrenca els seus servidors, sense tocar el `npm run dev` que pugui
+haver obert:
+
+| Peça     | Valor                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                      |
+| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`) |
+| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                |
+| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts        |
+| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                  |
+
+El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i crea
+dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
+(`278/GI/001`) i un hidrant per ADF. La contrasenya és `ProvaE2E123` i es pot
+canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
+variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existeix amb
+`E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
+
+| Fitxer                    | Recorregut                                                                        |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                       |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                              |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                   |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                       |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                       |
+| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                    |
+
+El segon recorregut de monitoratge dispara un error de JavaScript real dins
+d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
+`POST /api/client-errors` (204 amb `x-request-id`), desat a `monitoring_issues`
+amb origen `client`, ocurrència amb la pila i el `requestId`, i el panell amb
+l'etiqueta «Navegador», la referència i la pila. Com que el `throw` viu en un
+`page.evaluate`, el marc no és del bundle i el test de dev no passa pels source
+maps; la traducció amb mapes es cobreix a `sourceMaps.test.ts`, i el desat de
+la pila a `clientErrorIssues.test.ts`. Provar-la de punta a punta demanaria un
+component de test dins del bundle i queda fora d'abast.
+
+Els specs no fixen el motor: el reben del projecte (`metadata.engine`) i fan
+servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
+`[data-bottom-sheet]` a mòbil.
+
+| Projecte            | Què prova                                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                        |
+| `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge i permisos |
+| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund i sessió                                    |
+
+Si en el projecte MapLibre el navegador no té WebGL2, `resolveEngine` cau a
+Leaflet i l'asserció del canvas falla: el test no pot donar per bo el motor de
+recanvi. El CI té un job `e2e` separat, amb `trace`, captura i vídeo només en
+fallada i un `globalTimeout` de 3 minuts. El check es diu `Navegador
+(Playwright)` i és el que s'ha de marcar obligatori a `main`.
+
+### Build de producció i service worker
+
+El service worker només existeix a `dist/`, així que aquestes proves van amb un
+config a part: construeixen el front i el serveixen amb `vite preview`.
+
+```bash
+npm run test:e2e:prod
+```
+
+| Peça     | Valor                                                                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | `vite build` servit a `127.0.0.1:3107` amb `vite preview` i el proxy `/api`                                                                  |
+| Backend  | El mateix de la suite ràpida (`127.0.0.1:3105`, BD `.e2e/`, tercers interceptats)                                                            |
+| Proves   | Precache > 10 entrades; recàrrega offline amb l'app shell i les dades de l'ADF; logout que esborra les cachés `api-*` i conserva el precache |
+
+El test de logout observa les crides reals a `caches.delete`: després del
+tancament, l'app pot recrear `api-*` amb respostes anònimes, però les de la
+sessió s'han d'haver esborrat. No es prova el banner d'actualització (caldria
+publicar un segon build durant la prova) ni cap dispositiu físic.
+
+Els tests i `playwright.config.ts` també passen pel compilador (`npm run
+typecheck:e2e`, inclòs a `npm run typecheck`) i per ESLint (`npm run lint`).
+
+**Què no cobreix, a propòsit:** l'actualització del service worker amb un segon
+build, un telèfon físic (l'emulació no prova el sol, els guants ni el teclat
+real) i qualsevol escriptura a OSM, Telegram o MQTT. La lògica pura i els
+formularis es continuen provant amb Vitest; Playwright només creua capes. Les
+decisions són a l'ADR 0023, l'ADR 0028 i l'ADR 0029 (repositori privat de documentació).
 
 ## Convencions per afegir tests
 

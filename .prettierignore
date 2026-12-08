@@ -12,6 +12,13 @@ backups/
 back/data/
 back/drizzle/
 
+# Artefactes dels tests de navegador (Playwright)
+.e2e/
+playwright-report/
+playwright-report-production/
+blob-report/
+test-results/
+
 # Dades geogràfiques minificades dels municipis: són informació, no codi, i
 # Prettier les inflaria un 60 % posant cada coordenada en una línia. `format` no
 # les ha de reescriure ni `format:check` ha de fallar per elles.

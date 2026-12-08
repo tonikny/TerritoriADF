@@ -10,6 +10,7 @@ import { registerAppConfigRoutes } from "./appConfig.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerBoundaryRoutes } from "./boundary.js";
 import { registerClientErrorRoutes } from "./clientErrors.js";
+import { registerE2ERoutes } from "./e2e.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerHidrantRoutes } from "./hidrants.js";
 import { registerIncidenciaRoutes } from "./incidencies.js";
@@ -52,4 +53,6 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerHidrantRoutes(app);
   registerIncidenciaRoutes(app);
   registerMonitoringRoutes(app, deps);
+  // Només amb `E2E_ROUTES=1`: una ruta per provocar un 500 des del navegador.
+  registerE2ERoutes(app);
 }

@@ -113,6 +113,56 @@ jobs:
 
       - run: docker compose build
 
+  # Tests de navegador: creuen sessió, proxy, mapa, formulari i BD de debò. Van
+  # en un job separat perquè són els més lents i no han de bloquejar la resta;
+  # el pressupost és d'uns 3 minuts. La BD és pròpia (`.e2e/`) i els serveis de
+  # tercers (tessel·les, Overpass, GraphHopper) s'intercepten al fixture. El
+  # segon pas construeix el front i prova el service worker i l'offline real.
+  e2e:
+    # Aquest nom és el check que es marca obligatori a `main`; canviar-lo sense
+    # actualitzar la protecció de branca deixa els PR sense aquest fre.
+    name: Navegador (Playwright)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # El navegador depèn de la versió de `@playwright/test` del lockfile.
+      # v5 corre a Node 24; v4 encara declara Node 20 i GitHub avisa.
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - run: npx playwright install --with-deps chromium
+
+      - run: npm run test:e2e
+
+      # Build de producció + service worker: precache, recàrrega offline i
+      # neteja de cachés en logout. És un config a part perquè el build no
+      # encareixi la suite de desenvolupament.
+      - run: npm run test:e2e:prod
+
+      # Trace, captures i vídeo només es guarden quan un test falla.
+      # v7 corre a Node 24; v4 encara declara Node 20.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-informe
+          path: |
+            playwright-report/
+            playwright-report-production/
+            test-results/
+          retention-days: 7
+
   # Bloquejant: només mira les dependències de producció (les que entren a la
   # imatge) i, dins d'aquestes, les vulnerabilitats `high` o `critical`. Una
   # d'aquestes atura el PR. Les de desenvolupament queden fora de l'abast del

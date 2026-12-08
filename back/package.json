@@ -19,6 +19,7 @@
     "db:reset": "tsx src/scripts/resetDb.ts",
     "db:reset-hidrants": "tsx src/scripts/cleanHidrants.ts && npm run db:import-osm",
     "db:seed": "tsx src/scripts/seed.ts",
+    "e2e:serve": "tsx src/scripts/e2eServe.ts",
     "db:import-osm": "tsx src/scripts/importOsm.ts",
     "db:export-osm": "tsx src/scripts/exportAllToOsm.ts",
     "mqtt:cleanup": "tsx src/scripts/cleanupMqtt.ts",

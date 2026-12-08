@@ -8,6 +8,14 @@ import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 /**
+ * Destí del proxy `/api` del servidor de desenvolupament. Per defecte és el
+ * backend local de sempre; els tests de navegador el canvien amb
+ * `VITE_API_PROXY_TARGET` per fer servir ports propis i no xocar amb un
+ * `npm run dev` obert.
+ */
+const apiProxyTarget = process.env.VITE_API_PROXY_TARGET ?? "http://127.0.0.1:3033";
+
+/**
  * MapLibre cancel·la les tessel·les que ja no necessita (canvi de zoom o de
  * vista) posant `img.src = ""`: la petició que el service worker té en curs
  * s'avorta i Workbox l'acaba llançant com a `no-response`. Firefox ho mostra a
@@ -326,12 +334,25 @@ export default defineConfig(({ command, mode }) => {
         },
       },
     },
+    // `vite preview` serveix el build de producció. El projecte E2E del
+    // service worker l'usa, així que necessita el mateix proxy `/api`; les
+    // tessel·les les intercepta el fixture i en producció les proxy el Nginx.
+    preview: {
+      host: "127.0.0.1",
+      proxy: {
+        "/api": {
+          target: apiProxyTarget,
+          changeOrigin: false,
+          secure: false,
+        },
+      },
+    },
     server: {
       host: true, // Això fa que serveixi a la IP local
       port: 3003,
       proxy: {
         "/api": {
-          target: "http://127.0.0.1:3033",
+          target: apiProxyTarget,
           changeOrigin: false,
           secure: false,
         },

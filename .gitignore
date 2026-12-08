@@ -49,6 +49,13 @@ skills-lock.json
 !README.md
 !docs/**
 
+# Tests de navegador (Playwright): BD, sessions i informes generats
+.e2e/
+playwright-report/
+playwright-report-production/
+blob-report/
+test-results/
+
 # SQLite databases
 *.db
 *.db-wal

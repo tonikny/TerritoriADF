@@ -200,6 +200,12 @@ Comprovacions a les DevTools (Chrome):
 
 Lighthouse ja no té la categoria PWA: no serveix com a verificació.
 
+La suite `npm run test:e2e:prod` automatitza part d'aquestes comprovacions sobre
+el build: espera el control del service worker, comprova que el precache té
+entrades, recarrega sense xarxa amb les dades de l'ADF i verifica que el logout
+esborra les cachés `api-*` conservant el precache. El banner d'actualització
+continua demanant una prova manual amb un segon build.
+
 ### Provar en un mòbil de la xarxa local
 
 `vite-plugin-mkcert` genera un certificat que el mòbil no es refia, així que el service

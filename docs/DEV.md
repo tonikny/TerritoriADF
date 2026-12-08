@@ -123,6 +123,28 @@ npm run docker:down  # atura contenidors
 | Mosquitto intern/dev       | `mqtt://localhost:1883`                                               |
 | Mosquitto OwnTracks públic | `mqtt://<BASE_DOMAIN_URL>:51823` (`OTRC_TLS=true` prod / `false` dev) |
 
+### 4.4 Tests de navegador
+
+```bash
+npx playwright install chromium   # una vegada per màquina
+npm run test:e2e                  # suite sencera (arrenca els seus servidors)
+npm run test:e2e:ui               # mode interactiu
+
+npx playwright test --project=chromium-maplibre   # motor per defecte
+npx playwright test --project=mobile-chrome       # bottomsheet mòbil
+npm run test:e2e:prod             # build + service worker + offline real
+```
+
+La suite té tres projectes: Leaflet a escriptori, MapLibre amb els recorreguts
+crítics i Pixel 7 per al bottomsheet. Playwright no fa servir el `npm run dev`
+de dalt: arrenca el backend a `127.0.0.1:3105` i el front a `127.0.0.1:3103`
+amb una BD pròpia a `.e2e/`, recreada a cada execució. `test:e2e:prod` és un
+config a part: construeix el front i el serveix amb `vite preview` al 3107 per
+provar el precache i la recàrrega sense xarxa. El proxy `/api` de Vite apunta al backend de proves
+amb `VITE_API_PROXY_TARGET`, que Playwright fixa al procés (no cal posar-lo a
+`front/.env`). Detall dels recorreguts, del seed i del que no es prova:
+`docs/TESTING.md`.
+
 En desenvolupament, Vite proxya `/tiles/osm`, `/tiles/opentopo`, `/tiles/ign-*` i `/tiles/icgc-terrain`; en producció ho fa el Nginx del host, que a més cacheja les tessel·les. La configuració del relleu ICGC és a `local-doc/ops/deploy.md` §8.1.
 
 ---
@@ -136,8 +158,11 @@ Font canònica: `package.json:5` i `back/package.json`. Agrupats per tema.
 | `npm run dev`                         | Frontend + backend simultanis (Vite + tsx); el front espera que `/readyz` respongui (§4.1)                                                                                                                                                                |
 | `npm run build`                       | Build front + back                                                                                                                                                                                                                                        |
 | `npm run start`                       | Arrenca backend compilat (`back/dist`)                                                                                                                                                                                                                    |
-| `npm run lint` / `lint:fix`           | ESLint a `front` + `back` (vegeu §11)                                                                                                                                                                                                                     |
-| `npm run typecheck`                   | `tsc --noEmit` a `front` + `back`                                                                                                                                                                                                                         |
+| `npm run lint` / `lint:fix`           | ESLint a `front`, `back` i `e2e` (vegeu §11)                                                                                                                                                                                                              |
+| `npm run typecheck`                   | `tsc --noEmit` a `front`, `back` i `e2e`                                                                                                                                                                                                                  |
+| `npm run typecheck:e2e`               | `tsc --noEmit` de `e2e/` i `playwright.config.ts`                                                                                                                                                                                                         |
+| `npm run test:e2e`                    | Playwright: tres projectes (Leaflet, MapLibre i mòbil) amb servidors i BD propis (§4.4)                                                                                                                                                                   |
+| `npm run test:e2e:prod`               | Playwright sobre el build de producció: precache, recàrrega offline i neteja de cachés en logout (§4.4)                                                                                                                                                   |
 | `npm test -w front`                   | Vitest del frontend (tests al costat del codi, a `front/src/**/*.test.ts(x)`)                                                                                                                                                                             |
 | `npm run format` / `format:check`     | Prettier                                                                                                                                                                                                                                                  |
 | `npm run mqtt:up`                     | `docker compose up -d mosquitto`                                                                                                                                                                                                                          |
@@ -653,11 +678,11 @@ El build del front surt amb `sourcemap: "hidden"` (`front/vite.config.ts`): el `
 
 ## 11. Qualitat de codi: ESLint, Husky i CI
 
-- **ESLint** (flat `eslint.config.mjs`, un per `front/` i `back/`): `npm run lint` / `lint:fix` a arrel o paquet. Stack `typescript-eslint` (recommended) + `eslint-config-prettier`, `eslint-plugin-react-hooks` i `react-refresh` (front). Objectiu **0 errors, 0 warnings**. `no-console` via `front/src/utils/log.ts`.
+- **ESLint** (flat `eslint.config.mjs`, un per l'arrel, `front/`, `back/` i `e2e/`): `npm run lint` / `lint:fix` a arrel o paquet. Stack `typescript-eslint` (recommended) + `eslint-config-prettier`, `eslint-plugin-react-hooks` i `react-refresh` (front). Objectiu **0 errors, 0 warnings**. `no-console` via `front/src/utils/log.ts`.
 - **Mida dels fitxers**: `max-lines` limita les línies de codi (sense buides ni comentaris) a 300 al back i 320 al front. El front no té cap excepció; el back en té cinc a `back/eslint.config.mjs` (amb les línies que tenien), i aquesta llista **només pot minvar**: en partir un fitxer, se'n treu l'entrada i no se n'hi afegeix cap. Es comprova amb `npm run lint`, que és el que corre el job `checks` del CI.
-- **Husky + lint-staged** (hook pre-commit): `.husky/pre-commit` → `npx lint-staged` (ESLint `--fix` als staged). **No `--no-verify`** sense justificació. Config a `package.json:51` (`*.{ts,tsx,js,jsx}` → `eslint --fix` + `prettier`, `*.{json,md,yml}` → `prettier`).
+- **Husky + lint-staged** (hook pre-commit): `.husky/pre-commit` → `npx lint-staged` (ESLint `--fix` als staged). **No `--no-verify`** sense justificació. Config a `package.json:62` (`*.{ts,tsx,js,jsx}` → `eslint --fix` + `prettier`, `*.{json,md,yml}` → `prettier`).
 - **Tests del front:** Vitest al costat del codi (`front/src/**/*.test.ts(x)`): nucli del mapa, contexts, features (formularis que escriuen dades) i client d'API. Comandes: `npm test -w front` i `npm run test:coverage -w front` (el que corre al CI, amb llindar global i per carpeta). Detall a [`docs/ARCHITECTURE.md`](ARCHITECTURE.md#4-tests-i-comprovacions).
-- **CI** (`.github/workflows/ci.yml`): `push` a `main`/`develop`, `pull_request` i un `schedule` diari (05:00 UTC) que només executa `audit`, per caçar CVEs noves entre commits. Cinc jobs independents amb la versió de `.nvmrc` (Node 26.13.0): `checks` (un sol `npm ci` per a `format:check`, `lint`, `typecheck`, `docs:check` i els tests de contractes), `backend` (migracions, `db:check` i cobertura), `frontend` (cobertura), `docker` (`docker compose build`, abans copia `back/.env.example` a `back/.env` perquè Compose el demana; és també el build del codi, perquè els Dockerfile compilen contractes, back i front) i `audit` (`npm audit --omit=dev --audit-level=high`, bloquejant: només dependències de producció, i una vulnerabilitat `high` o `critical` atura el PR; les de desenvolupament queden fora i les vigila Dependabot). No hi ha cap job `build` a part. Detall a [`docs/ARCHITECTURE.md`](ARCHITECTURE.md#43-ci). No publica artefactes ni desplega.
+- **CI** (`.github/workflows/ci.yml`): `push` a `main`/`develop`, `pull_request` i un `schedule` diari (05:00 UTC) que només executa `audit`, per caçar CVEs noves entre commits. Sis jobs independents amb la versió de `.nvmrc` (Node 26.13.0): `checks` (un sol `npm ci` per a `format:check`, `lint`, `typecheck`, `docs:check` i els tests de contractes), `backend` (migracions, `db:check` i cobertura), `frontend` (cobertura), `docker` (`docker compose build`, abans copia `back/.env.example` a `back/.env` perquè Compose el demana; és també el build del codi, perquè els Dockerfile compilen contractes, back i front), `e2e` (Playwright: suite ràpida de tres projectes i build de producció amb service worker; Chromium cachejat per `package-lock.json` i informe, captures i vídeo només en fallada) i `audit` (`npm audit --omit=dev --audit-level=high`, bloquejant: només dependències de producció, i una vulnerabilitat `high` o `critical` atura el PR; les de desenvolupament queden fora i les vigila Dependabot). No hi ha cap job `build` a part. Detall a [`docs/ARCHITECTURE.md`](ARCHITECTURE.md#43-ci). No desplega; l'`e2e` publica l'informe de Playwright quan falla. El check `Navegador (Playwright)` és el que s'ha de marcar obligatori a `main`.
 - **Dependabot** (`.github/dependabot.yml`): PR setmanals els dilluns per a npm (arrel, el lockfile únic) i per a GitHub Actions. Els pedaços de totes les dependències s'agrupen en un sol PR; les majors de `typescript` s'ignoren a propòsit (el salt a la 7 és una decisió pròpia). El `postinstall` de `packages/contracts` fa que cada PR de Dependabot compili els contractes abans del CI.
 
 ---
