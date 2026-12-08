@@ -9,8 +9,6 @@ export const DEFAULT_VIEW: ViewState = {
   zoom: 11,
 };
 
-export const toLngLat = (position: LatLon): [number, number] => [position.lon, position.lat];
-
 export const fromLngLat = (lng: number, lat: number): LatLon => ({ lat, lon: lng });
 
 export function bboxToBounds(bbox: AdfBbox): GeoBounds {

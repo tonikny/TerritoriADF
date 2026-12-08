@@ -26,7 +26,7 @@ import {
 export const DIGEST_MINUTE_OF_DAY = 9 * 60 + 30;
 
 /** Mida de la BD (i del WAL) per al digest: el creixement que es paga. */
-export function databaseBytes(): number | null {
+function databaseBytes(): number | null {
   const pathToDb =
     process.env.DB_PATH ?? path.resolve(import.meta.dirname, "../../data/territoriadf.db");
   try {

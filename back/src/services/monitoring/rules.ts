@@ -16,7 +16,7 @@ const P2_WINDOW = { from: 8 * 60, to: 22 * 60 };
 const COOLDOWN_MS = 30 * 60 * 1000;
 
 /** L'ordre de l'array és l'ordre dels avisos d'un mateix tick. */
-export const RULES: readonly Rule[] = [...CORE_RULES, ...HOST_RULES];
+const RULES: readonly Rule[] = [...CORE_RULES, ...HOST_RULES];
 
 function emptyState(): RuleState {
   return { active: false, above_since: null, ticks: 0, last_sent_at: null, notified: false };

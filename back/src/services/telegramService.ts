@@ -1,26 +1,12 @@
 // Servei Telegram per ADF: registra bots, gestiona webhooks i envia notificacions.
 import { createHash } from "node:crypto";
-import {
-  TelegramBotsRepository,
-  type TelegramBotRow,
-} from "../db/repositories/telegramRepository.js";
+import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
 import { decrypt } from "../utils/crypto.js";
 import { logger } from "../utils/logger.js";
 
 const log = logger.child({ module: "telegram", operation: "service" });
 
 const API = "https://api.telegram.org";
-
-export const TELEGRAM_ESTATS = [
-  "NO_CONFIGURAT",
-  "BOT_CONFIGURAT",
-  "GRUP_PENDENT",
-  "CONFIGURAT",
-  "DESACTIVAT",
-] as const;
-export type TelegramEstat = (typeof TELEGRAM_ESTATS)[number];
-
-export type { TelegramBotRow };
 
 export function sha256hex(input: string): string {
   return createHash("sha256").update(input).digest("hex");

@@ -6,9 +6,6 @@ import { metaRepository } from "./monitoring/meta.js";
 import { retentionRepository } from "./monitoring/retention.js";
 import { statsRepository } from "./monitoring/stats.js";
 
-export type { NewMonitoringIssue } from "./monitoring/issues.js";
-export type { RetentionOptions } from "./monitoring/retention.js";
-
 /**
  * Únic accés a les taules del monitoratge.
  *

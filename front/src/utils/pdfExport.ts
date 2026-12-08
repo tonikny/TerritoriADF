@@ -14,7 +14,7 @@ export interface PdfColumn {
   align?: "left" | "right" | "center";
 }
 
-export interface PdfTable {
+interface PdfTable {
   title: string;
   columns: PdfColumn[];
   rows: PdfCell[][];

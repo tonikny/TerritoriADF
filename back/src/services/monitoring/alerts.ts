@@ -9,13 +9,13 @@ import type { AlertMessage, AlertSnapshot, AlertStates } from "./types.js";
 export const log = logger.child({ module: "monitoring", operation: "alerts" });
 
 /** Clau de `monitoring_meta` on viu l'estat de totes les regles. */
-export const STATE_KEY = "alerts_state";
+const STATE_KEY = "alerts_state";
 
 /** Clau de `monitoring_meta` amb el silenci de desplegament (ISO). */
 export const SILENCE_KEY = "silenced_until";
 
 /** Llegir l'estat desat; un JSON trencat no ha de deixar el monitoratge mut. */
-export function loadStates(): AlertStates {
+function loadStates(): AlertStates {
   const raw = MonitoringRepository.getMeta(STATE_KEY);
   if (!raw) {
     return {};

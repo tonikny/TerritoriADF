@@ -6,7 +6,7 @@ import { osmPendingKeyPrefix, queryKeys } from "./keys";
  * Què queda vell quan es crea, edita, mou o esborra un hidrant: els pendents
  * d'OSM, perquè l'estat de sync pot passar de SYNCED a PENDING_*.
  */
-export async function invalidateOsmPending(queryClient: QueryClient): Promise<void> {
+async function invalidateOsmPending(queryClient: QueryClient): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: osmPendingKeyPrefix });
 }
 

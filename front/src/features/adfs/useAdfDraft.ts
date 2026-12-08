@@ -173,5 +173,3 @@ export function useAdfDraft() {
     reloadList,
   };
 }
-
-export type AdfDraftState = ReturnType<typeof useAdfDraft>;

@@ -13,12 +13,12 @@
 const NON_READING_PREFIXES = ["/api/monitoring", "/api/auth"];
 
 /** Límit superior de cada bucket, en mil·lisegons. */
-export const BUCKET_BOUNDS = [50, 100, 300, 1000] as const;
+const BUCKET_BOUNDS = [50, 100, 300, 1000] as const;
 
 /** Minuts que es guarden a la finestra: prou per a la finestra de 15 min. */
 const MAX_MINUTES = 30;
 
-export interface MinuteSample {
+interface MinuteSample {
   /** `YYYY-MM-DDTHH:mm` en UTC: només identifica el minut. */
   minute: string;
   requests: number;
@@ -40,7 +40,7 @@ export interface WindowTotals {
 const samples = new Map<string, MinuteSample>();
 
 /** Si una petició compta per al p95 de lectura (GET d'API, sense monitor ni auth). */
-export function isReadingRoute(method: string, route: string): boolean {
+function isReadingRoute(method: string, route: string): boolean {
   if (method !== "GET" || !route.startsWith("/api/") || route === "/api/tracking/stream") {
     return false;
   }

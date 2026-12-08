@@ -3,7 +3,7 @@ const DEFAULT_TOLERANCE_PX = 10;
 
 let lastLongPressAt = 0;
 
-export function markLongPress(): void {
+function markLongPress(): void {
   lastLongPressAt = Date.now();
 }
 

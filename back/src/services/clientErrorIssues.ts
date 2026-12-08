@@ -18,10 +18,10 @@ import { shouldRecordEvent, topFrameOf } from "./monitoring.js";
 import { allowedHosts, symbolicateStack } from "./sourceMaps.js";
 
 /** La pila desada: prou per veure el camí del codi, sense omplir la BD. */
-export const CLIENT_STACK_MAX = 2_000;
+const CLIENT_STACK_MAX = 2_000;
 
 /** Mètode fictici de les files del navegador: no hi ha petició HTTP darrere. */
-export const CLIENT_METHOD = "PAGE";
+const CLIENT_METHOD = "PAGE";
 
 /** Ruta quan el navegador no n'ha sabut dir cap. */
 export const UNKNOWN_ROUTE = "(desconeguda)";

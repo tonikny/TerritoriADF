@@ -13,7 +13,7 @@ import { clearOfflineData } from "@/utils/offlineData";
 import { storageKey } from "@/utils/storageKeys";
 
 /** Usuari de la sessió (contracte compartit amb el backend). */
-export type User = SessionUser;
+type User = SessionUser;
 
 type ViewRole = "admin" | "coordinador" | "voluntari";
 

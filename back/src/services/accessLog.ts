@@ -12,7 +12,7 @@ import { defaultDeps, type ServiceDeps } from "./deps.js";
 const log = logger.child({ module: "monitoring", operation: "access" });
 
 /** `user_agent` truncat: una capçalera enorme no ha de créixer la taula. */
-export const USER_AGENT_MAX = 200;
+const USER_AGENT_MAX = 200;
 
 /**
  * El que la ruta sap de la petició. És una forma estructural (no `FastifyRequest`)

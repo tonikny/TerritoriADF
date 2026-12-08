@@ -31,7 +31,7 @@ const SESSION_MAX_AGE_S = 60 * 60 * 24 * 30; // 30 dies
  * contrasenya): han de coincidir perquè el navegador accepti esborrar una
  * cookie `Secure`/`SameSite`.
  */
-export function sessionCookieOptions(request: FastifyRequest): CookieSerializeOptions {
+function sessionCookieOptions(request: FastifyRequest): CookieSerializeOptions {
   const options: CookieSerializeOptions = {
     path: "/",
     httpOnly: true,

@@ -15,7 +15,7 @@ type NominatimPlace = {
   boundingbox?: [string, string, string, string];
 };
 
-export class BoundaryUpdateError extends AppError {
+class BoundaryUpdateError extends AppError {
   constructor(message: string, statusCode = 502, code: ErrorCode = "ADF_BOUNDARY_UPDATE_FAILED") {
     super(message, statusCode, code);
   }

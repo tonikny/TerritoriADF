@@ -41,7 +41,7 @@ export type IncidenciaRequester = {
  * - La visibilitat només la pot canviar el coordinador d'aquesta ADF (o un admin).
  * Si l'usuari ni tan sols pot veure la incidència, es retorna 404 per no revelar-ne l'existència.
  */
-export function assertCanAddEvent(
+function assertCanAddEvent(
   incidencia: Incidencia,
   requester: IncidenciaRequester,
   tipusEvent: TipusEvent,
@@ -75,7 +75,7 @@ export function assertCanAddEvent(
  * La visibilitat inicial només la pot triar un coordinador o un admin.
  * Un voluntari crea sempre la incidència privada per a la seva ADF.
  */
-export function initialVisibilityForRole(
+function initialVisibilityForRole(
   role: string,
   requested?: IncidenciaVisibilitat,
 ): IncidenciaVisibilitat {

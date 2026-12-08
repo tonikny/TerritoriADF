@@ -10,7 +10,7 @@ import type { ErrorCode } from "../../src/errors.js";
 export type ErrorBody = { error: string; code: ErrorCode; requestId: string };
 
 /** Hidrant a `GET /api/hidrants` (FeatureCollection). */
-export type HidrantFeature = {
+type HidrantFeature = {
   id: string;
   properties: {
     service_tags?: Record<string, string>;

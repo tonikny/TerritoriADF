@@ -6,7 +6,7 @@ import { isPointInBoundary } from "../utils/geo.js";
  * Indica si el punt cau dins del límit territorial desat de l'ADF.
  * Sense `boundary_geojson` (límits encara no calculats) no es bloqueja res.
  */
-export function isPointInAdf(adfId: number, lat: number, lon: number): boolean {
+function isPointInAdf(adfId: number, lat: number, lon: number): boolean {
   return isPointInBoundary(lat, lon, AdfsRepository.findBoundary(adfId));
 }
 

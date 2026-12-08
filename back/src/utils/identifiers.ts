@@ -9,9 +9,9 @@ import { z } from "zod";
  * i perquè els missatges surtin en català tant si valida l'esquema com el guard.
  */
 
-export const ADF_ID_MIN = 1;
-export const ADF_ID_MAX = 999;
-export const ADF_ID_MESSAGE = "ID d'ADF no vàlid";
+const ADF_ID_MIN = 1;
+const ADF_ID_MAX = 999;
+const ADF_ID_MESSAGE = "ID d'ADF no vàlid";
 
 /**
  * ID d'ADF. `?adf=` i `:id` arriben com a text, així que es converteixen a

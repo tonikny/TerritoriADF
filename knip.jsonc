@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      // Playwright carrega `auth.setup.ts` pel `testMatch` del config, no per un import.
+      "entry": ["e2e/**/*.ts", "scripts/**/*.mjs", "playwright*.config.ts"],
+    },
+    "back": {
+      // Els scripts són eines d'operació; no els importa cap mòdul del servidor.
+      "entry": ["src/scripts/*.ts"],
+    },
+    "front": {
+      // `selectClass` és un àlies intencional d'`inputClass`, no un duplicat accidental.
+      "ignoreIssues": {
+        "src/styles/uiStyles.ts": ["duplicates"],
+      },
+    },
+  },
+  "ignore": ["e2e/eslint.config.mjs"],
+  // Vitest carrega el proveïdor des de l'arrel; la declaració és deliberada (docs/DEV.md §2).
+  "ignoreDependencies": ["@vitest/coverage-v8"],
+}

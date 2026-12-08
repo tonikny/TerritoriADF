@@ -71,7 +71,7 @@ export function clearEngineFailure(): void {
   }
 }
 
-export function hasSessionFallback(): boolean {
+function hasSessionFallback(): boolean {
   try {
     return sessionStorage.getItem(FALLBACK_KEY) === "1";
   } catch {
@@ -104,8 +104,4 @@ export function resolveEngine(
     return webgl2 ? "maplibre" : "leaflet";
   }
   return webgl2 ? "maplibre" : "leaflet";
-}
-
-export function selectEngine(): EngineId {
-  return resolveEngine();
 }

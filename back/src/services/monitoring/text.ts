@@ -1,14 +1,14 @@
 // Formats dels missatges del monitoratge: tots en hora local d'Europa/Madrid,
 // com la resta del panell.
 
-export const MINUTE_FORMAT = new Intl.DateTimeFormat("en-GB", {
+const MINUTE_FORMAT = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Madrid",
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
 });
 
-export const TIME_FORMAT = new Intl.DateTimeFormat("ca-ES", {
+const TIME_FORMAT = new Intl.DateTimeFormat("ca-ES", {
   timeZone: "Europe/Madrid",
   hour: "2-digit",
   minute: "2-digit",

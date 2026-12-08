@@ -2,9 +2,9 @@
 // L'enllaç d'accés és /acces/<token> (el genera POST /api/users/:id/access-link).
 const ACCESS_PATH = /^\/acces\/([A-Za-z0-9_-]{20,})\/?$/;
 
-export type Route = { name: "access"; token: string } | { name: "app" };
+type Route = { name: "access"; token: string } | { name: "app" };
 
-export function currentRoute(pathname: string = window.location.pathname): Route {
+function currentRoute(pathname: string = window.location.pathname): Route {
   const match = ACCESS_PATH.exec(pathname);
   const token = match?.[1];
   return token === undefined ? { name: "app" } : { name: "access", token };
@@ -16,7 +16,7 @@ export function accessToken(pathname?: string): string | null {
   return route.name === "access" ? route.token : null;
 }
 
-export function navigateTo(path: string): void {
+function navigateTo(path: string): void {
   window.history.replaceState({}, "", path);
 }
 

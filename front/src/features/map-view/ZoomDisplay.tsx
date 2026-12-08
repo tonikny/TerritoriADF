@@ -3,5 +3,3 @@ export const ZoomDisplay = ({ zoom }: { zoom: number }) => (
     Zoom: {Math.round(zoom)}
   </div>
 );
-
-export default ZoomDisplay;

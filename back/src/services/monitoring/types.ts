@@ -1,6 +1,6 @@
 import type { HostSnapshot } from "../hostSeries.js";
 
-export type AlertLevel = "P1" | "P2";
+type AlertLevel = "P1" | "P2";
 
 /** Foto de les mètriques que avalua el motor. Tot el que no hi és, no s'alerta. */
 export interface AlertSnapshot {

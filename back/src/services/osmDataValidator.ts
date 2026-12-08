@@ -11,7 +11,7 @@
  * No bloqueja la pujada — retorna warnings perquè l'admin revisi.
  */
 
-export type ValidationIssue = {
+type ValidationIssue = {
   tag: string;
   level: "warning" | "error";
   message: string;

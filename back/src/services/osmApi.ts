@@ -21,8 +21,8 @@ function authHeaders(): Record<string, string> {
 
 // --- Tipus de retorn ---
 
-export type OsmApiSuccess = { ok: true; status: number; data: string };
-export type OsmApiConflict = {
+type OsmApiSuccess = { ok: true; status: number; data: string };
+type OsmApiConflict = {
   ok: false;
   status: 409;
   osmVersion: number;
@@ -30,7 +30,7 @@ export type OsmApiConflict = {
   osmLon: number;
   osmTags: Record<string, string>;
 };
-export type OsmApiError = { ok: false; status: number; error: string };
+type OsmApiError = { ok: false; status: number; error: string };
 export type OsmApiResult = OsmApiSuccess | OsmApiConflict | OsmApiError;
 
 // --- Funcions principals ---

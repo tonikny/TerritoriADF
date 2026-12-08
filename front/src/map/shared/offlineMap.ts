@@ -8,8 +8,8 @@ import type { GeoBounds } from "@/map/core/types";
 import { BASEMAPS } from "@/map/shared/basemaps";
 import { storageKey } from "@/utils/storageKeys";
 
-export const OFFLINE_MIN_ZOOM = 10;
-export const OFFLINE_MAX_ZOOM = 15;
+const OFFLINE_MIN_ZOOM = 10;
+const OFFLINE_MAX_ZOOM = 15;
 const TERRAIN_MIN_ZOOM = 6;
 const TERRAIN_MAX_ZOOM = 14;
 const TERRAIN_TILE_URL = "/tiles/icgc-terrain/{z}/{x}/{y}.png";
