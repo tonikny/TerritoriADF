@@ -1,7 +1,8 @@
 # Tests del backend
 
-Aquesta pàgina descriu la suite de tests del backend, com executar-la i què cal
-millorar al codi perquè sigui més fàcil de provar. L'estat de les troballes
+Aquesta pàgina descriu les suites de tests (backend amb Vitest i navegador amb
+Playwright), com executar-les i què cal millorar al codi perquè siguin més
+fàcils de provar. L'estat de les troballes
 d'auditoria que l'afecten es segueix a `local-doc/audits/AUDITv6.md` (repositori privat
 de documentació).
 
@@ -350,6 +351,57 @@ fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
 Mentrestant, la suite actual és una xarxa de seguretat real per als canvis de
 permisos, abast ADF, autenticació i màquina d'estats d'OSM: són precisament les
 zones on l'auditoria deia que no n'hi havia cap.
+
+## Tests de navegador (Playwright)
+
+Els tests de navegador viuen a `e2e/` i **no** formen part de `npm test`: es
+llancen a part perquè necessiten dos servidors, un navegador i una BD pròpia.
+
+```bash
+npx playwright install chromium   # una vegada per màquina
+npm run test:e2e                  # tota la suite
+npm run test:e2e:ui               # mode interactiu
+```
+
+Playwright arrenca els seus servidors, sense tocar el `npm run dev` que pugui
+haver obert:
+
+| Peça     | Valor                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------- |
+| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                      |
+| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`) |
+| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                |
+| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts        |
+| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                  |
+
+El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i crea
+dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
+(`278/GI/001`) i un hidrant per ADF. La contrasenya és `ProvaE2E123` i es pot
+canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
+variable). La ruta `/api/e2e/boom`, que provoca un 500, només existeix amb
+`E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
+
+| Fitxer                    | Recorregut                                                      |
+| ------------------------- | --------------------------------------------------------------- |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                     |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API            |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403     |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat     |
+| `e2e/monitoring.spec.ts`  | 500 provocat → panell → Veure/Resoldre/Reobrir/Ignorar          |
+
+Tots els recorreguts van amb `?engine=leaflet` (sense WebGL2: arrencada ràpida i
+estable al CI). El CI té un job `e2e` separat, amb `trace`, captura i vídeo
+només en fallada i un `globalTimeout` de 3 minuts.
+
+Els tests i `playwright.config.ts` també passen pel compilador (`npm run
+typecheck:e2e`, inclòs a `npm run typecheck`) i per ESLint (`npm run lint`).
+
+**Què no cobreix, a propòsit:** el service worker i la còpia offline persistent
+(cal un build de producció), el bottomsheet de mòbil, la pintura de MapLibre i
+qualsevol escriptura a OSM, Telegram o MQTT. La lògica pura i els formularis es
+continuen provant amb Vitest; Playwright només creua capes. La decisió és a
+l'ADR 0023 (repositori privat de documentació).
 
 ## Convencions per afegir tests
 

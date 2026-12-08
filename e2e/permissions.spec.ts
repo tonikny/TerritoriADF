@@ -1,0 +1,48 @@
+import { ACCOUNTS, ADF_PRIMARY } from "./fixtures/accounts";
+import { blockThirdParty, expect, test } from "./fixtures/test";
+
+/**
+ * Recorregut 4: permisos amb sessió real i mode «veure com» (ADR 0008).
+ *
+ * El front amaga la secció de monitoratge; el que importa és que el backend
+ * respongui 403 igualment, tant amb una sessió de coordinador com amb un admin
+ * que envia les capçaleres de la vista.
+ */
+test.describe("recorregut 4: permisos i «veure com»", () => {
+  test("un coordinador no veu ni pot cridar el monitoratge", async ({ browser }) => {
+    const context = await browser.newContext({
+      storageState: ACCOUNTS.coordinator.storageState,
+    });
+    const page = await context.newPage();
+    await blockThirdParty(page);
+
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+    await page.getByRole("button", { name: "Ajustos" }).click();
+
+    await expect(page.locator("aside").getByRole("button", { name: /^Errors/ })).toHaveCount(0);
+    const response = await page.request.get("/api/monitoring/overview?days=7");
+    expect(response.status()).toBe(403);
+
+    await context.close();
+  });
+
+  test("un admin que veu com un coordinador perd el panell i l'API el limita", async ({ page }) => {
+    const panel = page.locator("aside");
+
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=leaflet`);
+    await page.getByRole("button", { name: "Usuaris" }).click();
+    await panel.locator("#view-role").selectOption("coordinador");
+
+    await page.getByRole("button", { name: "Ajustos" }).click();
+    await expect(panel.getByRole("button", { name: /^Errors/ })).toHaveCount(0);
+
+    // La capçalera és la que fa efectiva la degradació al backend.
+    const status = await page.evaluate(async (adfId) => {
+      const response = await fetch("/api/monitoring/overview?days=7", {
+        headers: { "x-view-role": "coordinador", "x-view-adf-id": String(adfId) },
+      });
+      return response.status;
+    }, ADF_PRIMARY);
+    expect(status).toBe(403);
+  });
+});
