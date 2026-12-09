@@ -74,7 +74,7 @@ Un mòdul gran es parteix i el fitxer de l'entrada només ajunta les peces, perq
 
 - `monitoringRepository.ts` → `repositories/monitoring/` (per domini) i `hidrantsRepository.ts` → `repositories/hidrants/` (consultes, escriptures bàsiques i estat de sincronització).
 - `services/osmPushSync.ts` → `services/osmPush/` (`items`: crear, actualitzar i esborrar un hidrant; `notify`: l'avís de conflictes).
-- `routes/monitoring.ts`, `routes/osm.ts` i `routes/telegram.ts` → un directori germà amb els `register*Routes()` de cada grup de rutes i un `shared.ts` amb els esquemes i els guards.
+- `routes/monitoring.ts`, `routes/osm.ts` i `routes/telegram.ts` → un directori germà amb els `register*Routes()` de cada grup de rutes i un `shared.ts` només per al que fan servir dos mòduls o més (guards i, al monitoratge, les respostes). Un esquema d'una sola ruta viu al mòdul que la declara.
 
 `back/eslint.config.mjs` imposa 300 línies de codi per fitxer i no té cap excepció (V6-05 i V4-19): qui arribi al sostre parteix el fitxer, com aquests.
 

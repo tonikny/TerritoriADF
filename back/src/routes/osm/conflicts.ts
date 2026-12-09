@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 
 import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js";
 import { BadRequestError } from "../../errors.js";
@@ -9,13 +10,15 @@ import {
   resolveAfterJOSM,
 } from "../../services/osmConflictResolver.js";
 import type { OsmDiff } from "@territoriadf/contracts/osm";
-import { idBodySchema, idParamsSchema, MANAGE_SYNC, VIEW_SYNC } from "./shared.js";
+import { MANAGE_SYNC, VIEW_SYNC } from "./shared.js";
+
+const idBodySchema = z.object({ id: z.string().optional() }).optional();
+const idParamsSchema = z.object({ id: z.string() });
 
 /** Conflictes amb OSM: llistar-los, exportar-los, resoldre'ls i veure'n el diff. */
 export function registerOsmConflictRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  /** GET /api/osm/conflicts → llistat de conflictes amb detalls. */
   typed.get(
     "/api/osm/conflicts",
     {
@@ -31,7 +34,6 @@ export function registerOsmConflictRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** GET /api/osm/conflicts/osc → descarregar .osc únic amb tots els conflictes. */
   typed.get(
     "/api/osm/conflicts/osc",
     {
@@ -50,7 +52,6 @@ export function registerOsmConflictRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** POST /api/osm/conflicts/resolve → resoldre un conflicte després de JOSM. */
   typed.post(
     "/api/osm/conflicts/resolve",
     {
@@ -71,7 +72,6 @@ export function registerOsmConflictRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** POST /api/osm/pull-hydrant → aplicar la versió d'OSM a un hidrant individual. */
   typed.post(
     "/api/osm/pull-hydrant",
     {
@@ -125,7 +125,6 @@ export function registerOsmConflictRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** GET /api/osm/diff/:id → diff local vs OSM per un hidrant. */
   typed.get(
     "/api/osm/diff/:id",
     {

@@ -37,7 +37,7 @@ export const hidrantMutations = {
       .run();
   },
 
-  /** Marca per esborrar a OSM: la fila viu fins que el push confirma l'esborrat. */
+  /** Esborra la fila de seguida: només quan OSM ja no la té o mai no s'hi ha publicat. */
   delete(id: string): void {
     db.delete(hidrants).where(eq(hidrants.id, id)).run();
   },
@@ -71,9 +71,6 @@ export const hidrantMutations = {
       .run();
   },
 
-  /**
-   * Esborrar múltiples hidrants per IDs.
-   */
   deleteMany(ids: string[]) {
     if (ids.length === 0) {
       return;

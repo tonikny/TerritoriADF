@@ -1,8 +1,8 @@
-// Configuració del bot de Telegram d'una ADF: estat, registre i desvinculació.
 import type { TelegramStatusResponse } from "@territoriadf/contracts/telegram";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { randomBytes } from "node:crypto";
+import { z } from "zod";
 
 import {
   TelegramBotsRepository,
@@ -14,13 +14,15 @@ import { appBaseUrl } from "../../utils/appUrl.js";
 import { config } from "../../utils/config.js";
 import { decrypt, encrypt } from "../../utils/crypto.js";
 import { adfIdParamsSchema } from "../../utils/identifiers.js";
-import { adfExists, manage, newId, registerBodySchema, TOKEN_PATTERN } from "./shared.js";
+import { adfExists, manage, TOKEN_PATTERN } from "./shared.js";
+
+/** El token arriba com a text; es valida al handler per conservar els missatges. */
+const registerBodySchema = z.object({ token: z.unknown().optional() }).optional();
 
 /** Estat, registre (`POST`) i desvinculació (`DELETE`) del bot de Telegram. */
 export function registerTelegramBotRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  // GET /api/adfs/:id/telegram/status — estat actual de la configuració.
   typed.get(
     "/api/adfs/:id/telegram/status",
     {
@@ -65,7 +67,6 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
     },
   );
 
-  // POST /api/adfs/:id/telegram — registra el bot (token de BotFather).
   typed.post(
     "/api/adfs/:id/telegram",
     {
@@ -121,7 +122,7 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
         }
         botId = existing.id;
       } else {
-        botId = newId();
+        botId = randomBytes(16).toString("hex");
       }
 
       const webhookSecret = randomBytes(32).toString("hex");
@@ -196,7 +197,6 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
     },
   );
 
-  // DELETE /api/adfs/:id/telegram — desvincula Telegram (deleteWebhook + neteja).
   typed.delete(
     "/api/adfs/:id/telegram",
     {

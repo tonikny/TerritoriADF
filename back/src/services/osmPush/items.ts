@@ -11,9 +11,8 @@ import { logger } from "../../utils/logger.js";
 const log = logger.child({ module: "osm", operation: "push" });
 
 /**
- * Un hidrant del lot, amb l'ordre de revisió del flux del push: creació,
- * actualització i esborrat, cadascun amb el seu resultat parcial. El lot i el
- * changeset els porta `osmPushSync.ts`.
+ * Un hidrant del lot: creació, actualització o esborrat. El lot, el changeset i
+ * l'avís de conflictes els porta `osmPushSync.ts`.
  */
 
 /**
@@ -37,6 +36,44 @@ function requireOsmTags(h: HidrantData, result: OsmPushResult): HidrantOsmTags |
   return null;
 }
 
+/**
+ * Valida les etiquetes abans de pujar. Retorna `false` si el push s'ha
+ * d'aturar: la fila ja queda en ERROR o REVIEW i el resultat ja porta el detall.
+ * `osmId` és `null` quan el node encara no existeix a OSM.
+ */
+function validateOrReport(
+  h: HidrantData,
+  tags: HidrantOsmTags,
+  result: OsmPushResult,
+  osmId: number | null,
+): boolean {
+  const validation = validateHydrantTags(tags);
+  if (!validation.valid) {
+    const errorMessages = validation.issues
+      .filter((i) => i.level === "error")
+      .map((i) => i.message)
+      .join("; ");
+    log.error({ hydrantId: h.id, osmId }, "Push aturat: dades invàlides");
+    HidrantsRepository.markError(h.id, `Dades invàlides: ${errorMessages}`);
+    result.errors++;
+    result.details.push({ id: h.id, osmId, status: "error", message: "Dades invàlides" });
+    return false;
+  }
+  if (validation.issues.length > 0) {
+    log.warn({ hydrantId: h.id, osmId, warnings: validation.issues.length }, "Push amb warnings");
+    HidrantsRepository.markReview(h.id, validation.issues);
+    result.reviewed++;
+    result.details.push({
+      id: h.id,
+      osmId,
+      status: "review",
+      message: `Warnings: ${validation.issues.map((i) => i.message).join("; ")}`,
+    });
+    return false;
+  }
+  return true;
+}
+
 export async function processCreate(h: HidrantData, changesetId: number, result: OsmPushResult) {
   const tags = requireOsmTags(h, result);
   if (!tags) {
@@ -46,37 +83,7 @@ export async function processCreate(h: HidrantData, changesetId: number, result:
     { hydrantId: h.id, tagsCount: Object.keys(tags).length, changesetId },
     "Processant creació",
   );
-
-  // Validar dades abans de pujar
-  const validation = validateHydrantTags(tags);
-  if (!validation.valid) {
-    const errorMessages = validation.issues
-      .filter((i) => i.level === "error")
-      .map((i) => i.message)
-      .join("; ");
-    log.error("Creació fallida: dades invàlides");
-    HidrantsRepository.markError(h.id, `Dades invàlides: ${errorMessages}`);
-    result.errors++;
-    result.details.push({ id: h.id, osmId: null, status: "error", message: "Dades invàlides" });
-    return;
-  }
-  if (validation.issues.length > 0) {
-    log.warn(
-      {
-        hydrantId: h.id,
-        warnings: validation.issues.length,
-        issues: validation.issues.slice(0, 2),
-      },
-      "Creació amb warnings",
-    );
-    HidrantsRepository.markReview(h.id, validation.issues);
-    result.reviewed++;
-    result.details.push({
-      id: h.id,
-      osmId: null,
-      status: "review",
-      message: `Warnings: ${validation.issues.map((i) => i.message).join("; ")}`,
-    });
+  if (!validateOrReport(h, tags, result, null)) {
     return;
   }
 
@@ -127,30 +134,7 @@ export async function processUpdate(
   if (!tags) {
     return;
   }
-
-  // Validar dades abans de pujar
-  const validation = validateHydrantTags(tags);
-  if (!validation.valid) {
-    const errorMessages = validation.issues
-      .filter((i) => i.level === "error")
-      .map((i) => i.message)
-      .join("; ");
-    log.error("Actualització fallida: dades invàlides");
-    HidrantsRepository.markError(h.id, `Dades invàlides: ${errorMessages}`);
-    result.errors++;
-    result.details.push({ id: h.id, osmId, status: "error", message: "Dades invàlides" });
-    return;
-  }
-  if (validation.issues.length > 0) {
-    log.warn({ hydrantId: h.id, warnings: validation.issues.length }, "Actualització amb warnings");
-    HidrantsRepository.markReview(h.id, validation.issues);
-    result.reviewed++;
-    result.details.push({
-      id: h.id,
-      osmId,
-      status: "review",
-      message: `Warnings: ${validation.issues.map((i) => i.message).join("; ")}`,
-    });
+  if (!validateOrReport(h, tags, result, osmId)) {
     return;
   }
 

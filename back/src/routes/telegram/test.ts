@@ -1,19 +1,20 @@
-// Missatge de prova al grup vinculat: el que confirma que el bot i el grup parlen.
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 
 import { TelegramBotsRepository } from "../../db/repositories/telegramRepository.js";
 import { sendMessage } from "../../services/telegramService.js";
 import { APP_NAME } from "../../utils/appInfo.js";
 import { decrypt } from "../../utils/crypto.js";
 import { adfIdParamsSchema } from "../../utils/identifiers.js";
-import { adfExists, manage, testBodySchema, TOKEN_UNREADABLE } from "./shared.js";
+import { adfExists, manage, TOKEN_UNREADABLE } from "./shared.js";
+
+const testBodySchema = z.object({ message: z.string().optional() }).optional();
 
 /** Envia un missatge de l'usuari o l'avís de prova per defecte. */
 export function registerTelegramTestRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  // POST /api/adfs/:id/telegram/test — envia un missatge (o prova per defecte) al grup vinculat.
   typed.post(
     "/api/adfs/:id/telegram/test",
     {

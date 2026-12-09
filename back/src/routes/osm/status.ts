@@ -1,20 +1,20 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 
 import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js";
 import { BadRequestError } from "../../errors.js";
 import { isConfigured } from "../../services/osmApi.js";
 import type { OsmPendingResponse } from "@territoriadf/contracts/osm";
-import { pendingQuerySchema, VIEW_SYNC } from "./shared.js";
+import { VIEW_SYNC } from "./shared.js";
+
+const pendingQuerySchema = z.object({ adf: z.coerce.number().int().positive().optional() });
 
 /** Lectura de l'estat: token, comptadors, pendents per ADF i revisions. */
 export function registerOsmStatusRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  /**
-   * GET /api/osm/status → estat del token i comptador de conflictes.
-   * Sense `?adf=` les estadístiques són globals; amb `?adf=ID`, només d'aquella ADF.
-   */
+  /** Sense `?adf=` les estadístiques són globals; amb `?adf=ID`, només d'aquella ADF. */
   typed.get(
     "/api/osm/status",
     {
@@ -34,7 +34,6 @@ export function registerOsmStatusRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** GET /api/osm/pending?adf=ID → canvis pendents per ADF. */
   typed.get(
     "/api/osm/pending",
     {
@@ -57,7 +56,6 @@ export function registerOsmStatusRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** GET /api/osm/reviews → hidrants amb dades per revisar abans de pujar. */
   typed.get(
     "/api/osm/reviews",
     {

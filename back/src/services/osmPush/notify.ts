@@ -18,6 +18,5 @@ export async function notifyConflicts(conflicts: ConflictDetail[], notifier: Not
 
   msg += `Resol-los a l'administració o descarrega el fitxer .osc`;
 
-  // Els conflictes són de l'administració global, no d'una ADF concreta.
   await notifier.notifyAdmins(msg);
 }

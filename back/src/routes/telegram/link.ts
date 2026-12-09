@@ -10,13 +10,12 @@ import {
 import { sha256hex } from "../../services/telegramService.js";
 import { decrypt } from "../../utils/crypto.js";
 import { adfIdParamsSchema } from "../../utils/identifiers.js";
-import { adfExists, LINK_TTL_MS, manage, newId, TOKEN_UNREADABLE } from "./shared.js";
+import { adfExists, LINK_TTL_MS, manage, TOKEN_UNREADABLE } from "./shared.js";
 
 /** Vincular el grup del bot a l'ADF amb un enllaç `startgroup` d'un sol ús. */
 export function registerTelegramLinkRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  // POST /api/adfs/:id/telegram/link — genera deep link startgroup d'un sol ús.
   typed.post(
     "/api/adfs/:id/telegram/link",
     {
@@ -47,7 +46,7 @@ export function registerTelegramLinkRoutes(app: FastifyInstance): void {
       // Només una sol·licitud pendent per bot: esborrem les anteriors
       TelegramLinksRepository.deleteByBotId(bot.id);
       TelegramLinksRepository.create({
-        id: newId(),
+        id: randomBytes(16).toString("hex"),
         telegram_bot_id: bot.id,
         code_hash: sha256hex(code),
         expires_at: expiresAt,

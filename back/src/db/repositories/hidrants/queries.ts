@@ -78,9 +78,6 @@ export const hidrantQueries = {
       .all() as HidrantData[];
   },
 
-  /**
-   * Obtenir tots els hidrants en estat CONFLICT (o els d'una ADF).
-   */
   findConflicts(adfId?: number): HidrantData[] {
     return db
       .select()
@@ -128,9 +125,6 @@ export const hidrantQueries = {
     });
   },
 
-  /**
-   * Obtenir hidrants per IDs.
-   */
   findByIds(ids: string[]): HidrantData[] {
     if (ids.length === 0) {
       return [];

@@ -1,23 +1,29 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
 
 import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js";
 import { BadRequestError } from "../../errors.js";
 import { pushSyncToOSM } from "../../services/osmPushSync.js";
 import type { OsmDiscardResult, OsmPurgeResult } from "@territoriadf/contracts/osm";
-import {
-  adfBodySchema,
-  idsBodySchema,
-  MANAGE_SYNC,
-  MANAGE_SYNC_OWN_ADF,
-  purgeBodySchema,
-} from "./shared.js";
+import { MANAGE_SYNC, MANAGE_SYNC_OWN_ADF } from "./shared.js";
+
+/**
+ * `adf_id` opcional. `z.coerce` accepta el número o el text que envia un client
+ * antic, però rebutja el que no és un enter positiu (`"abc"` → 400) en lloc de
+ * deixar arribar un `NaN` als serveis.
+ */
+const adfIdValue = z.coerce.number().int().positive().optional();
+const adfBodySchema = z.object({ adf_id: adfIdValue }).optional();
+const idsBodySchema = z.object({ ids: z.array(z.string()).optional() }).optional();
+const purgeBodySchema = z
+  .object({ adf_id: adfIdValue, ids: z.array(z.string()).optional() })
+  .optional();
 
 /** El que escriu a OSM: pujar, descartar canvis locals i purgar els que ja no hi són. */
 export function registerOsmPushRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
 
-  /** POST /api/osm/push-sync → pujar tots els canvis pendents a OSM. */
   typed.post(
     "/api/osm/push-sync",
     {
@@ -30,18 +36,14 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
     },
     async (request, reply) => {
       const adfId = request.body?.adf_id;
-      request.log
-        .child({ module: "osm", operation: "pushSync" })
-        .info({ adfId }, "Iniciant push sync global");
+      const log = request.log.child({ module: "osm", operation: "pushSync" });
+      log.info({ adfId }, "Iniciant push sync global");
       const result = await pushSyncToOSM(adfId ? { adfId } : undefined);
-      request.log
-        .child({ module: "osm", operation: "pushSync" })
-        .info({ result }, "Push sync completat");
+      log.info({ result }, "Push sync completat");
       return reply.send(result);
     },
   );
 
-  /** POST /api/osm/push-selected → pujar només els hidrants seleccionats. */
   typed.post(
     "/api/osm/push-selected",
     {
@@ -57,18 +59,14 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
       if (!ids || ids.length === 0) {
         throw new BadRequestError("Cal especificar els IDs a pujar");
       }
-      request.log
-        .child({ module: "osm", operation: "pushSelected" })
-        .info({ count: ids.length, firstIds: ids.slice(0, 3) }, "Iniciant push sync seleccionat");
+      const log = request.log.child({ module: "osm", operation: "pushSelected" });
+      log.info({ count: ids.length, firstIds: ids.slice(0, 3) }, "Iniciant push sync seleccionat");
       const result = await pushSyncToOSM({ ids });
-      request.log
-        .child({ module: "osm", operation: "pushSelected" })
-        .info({ result }, "Push sync seleccionat completat");
+      log.info({ result }, "Push sync seleccionat completat");
       return reply.send(result);
     },
   );
 
-  /** POST /api/osm/discard-selected → descartar canvis seleccionats. */
   typed.post(
     "/api/osm/discard-selected",
     {
@@ -125,7 +123,6 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
     },
   );
 
-  /** POST /api/osm/missing/purge → esborrar els hidrants que ja no són a OSM. */
   typed.post(
     "/api/osm/missing/purge",
     {
