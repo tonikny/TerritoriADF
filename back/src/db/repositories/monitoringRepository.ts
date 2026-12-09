@@ -1,5 +1,6 @@
 import { accessRepository } from "./monitoring/access.js";
 import { activityRepository } from "./monitoring/activity.js";
+import { enginesRepository } from "./monitoring/engines.js";
 import { eventsRepository } from "./monitoring/events.js";
 import { issuesRepository } from "./monitoring/issues.js";
 import { metaRepository } from "./monitoring/meta.js";
@@ -24,6 +25,7 @@ export const MonitoringRepository = {
   ...eventsRepository,
   ...accessRepository,
   ...statsRepository,
+  ...enginesRepository,
   ...activityRepository,
   ...metaRepository,
   ...retentionRepository,

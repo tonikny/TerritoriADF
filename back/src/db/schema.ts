@@ -337,6 +337,9 @@ export const userActivityDaily = sqliteTable(
   (t) => userActivityConstraints(t),
 );
 
+// Casos de Leaflet (V4-20): la taula viu fora per no créixer de mida.
+export { mapEngineDaily } from "./mapEngineTable.js";
+
 /**
  * Estat del propi monitor: fa idempotents el temporitzador de 60 s, la retenció
  * i el digest d'un reinici. No és una taula de configuració: els llindars són

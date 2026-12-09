@@ -4,6 +4,7 @@ import { truncateIp } from "../../../utils/privacy.js";
 import { db } from "../../index.js";
 import {
   accessEvents,
+  mapEngineDaily,
   monitoringEvents,
   monitoringMeta,
   requestStats,
@@ -34,6 +35,7 @@ export const retentionRepository = {
     access: number;
     minimized: number;
     stats: number;
+    leaflet: number;
     activity: number;
   } {
     return db.transaction((tx) => {
@@ -48,6 +50,12 @@ export const retentionRepository = {
       const stats = tx
         .delete(requestStats)
         .where(lt(requestStats.day, options.statsBefore))
+        .run().changes;
+      // Els casos de Leaflet es queden els mateixos 400 dies que els resums de
+      // peticions: és una dada de producte, no una traça de persona.
+      const leaflet = tx
+        .delete(mapEngineDaily)
+        .where(lt(mapEngineDaily.day, options.statsBefore))
         .run().changes;
       const activity = tx
         .delete(userActivityDaily)
@@ -94,7 +102,7 @@ export const retentionRepository = {
         })
         .run();
 
-      return { events, access, minimized, stats, activity };
+      return { events, access, minimized, stats, leaflet, activity };
     });
   },
 

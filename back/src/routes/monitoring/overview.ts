@@ -10,6 +10,7 @@ import { z } from "zod";
 import { MonitoringRepository } from "../../db/repositories/monitoringRepository.js";
 import { UsersRepository } from "../../db/repositories/usersRepository.js";
 import { defaultDeps, type ServiceDeps } from "../../services/deps.js";
+import { flushLeafletCases } from "../../services/engineUsage.js";
 import { dayOf, subtractDays } from "../../services/monitoring/dates.js";
 import { monitorHealth } from "../../services/monitoringAlerts.js";
 import { p95FromBuckets } from "../../services/requestWindow.js";
@@ -38,6 +39,13 @@ export function registerOverviewRoutes(
       },
     },
     async (request, reply) => {
+      // Els casos de Leaflet es desen en un buffer i s'aboquen al tick de 60 s.
+      // Com que aquest resum és l'únic lector, s'aboca abans de llegir: cap cas
+      // no ha de quedar invisible fins al pròxim tick (i amb `NODE_ENV=test` el
+      // tick no corre, així que aquesta és la via que fa provable el camí sencer
+      // a l'E2E). Buidar un buffer buit no fa res.
+      flushLeafletCases();
+
       const days = Number(request.query.days);
       const today = dayOf(deps.clock.nowIso());
       const from = subtractDays(today, days - 1);
@@ -116,6 +124,7 @@ export function registerOverviewRoutes(
         daily: dailySeries(byDay, today, days),
         routes,
         users,
+        leaflet: MonitoringRepository.engineUsage(from, today),
         monitor: monitorHealth(),
       };
 

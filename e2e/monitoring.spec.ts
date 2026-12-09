@@ -42,6 +42,17 @@ function issueItem(page: Page, title: string) {
     .first();
 }
 
+/**
+ * Casos de Leaflet del període, sumats de l'overview. És el mateix número que
+ * pinta el bloc «Motors de mapa» del resum.
+ */
+async function leafletCases(page: Page): Promise<number> {
+  const response = await page.request.get("/api/monitoring/overview?days=7");
+  expect(response.ok(), `${response.status()} ${await response.text()}`).toBe(true);
+  const body = (await response.json()) as { leaflet: Array<{ count: number }> };
+  return body.leaflet.reduce((sum, row) => sum + row.count, 0);
+}
+
 async function clientEvents(page: Page, issueId: number): Promise<ClientEvent[]> {
   const response = await page.request.get(
     new URL(`/api/monitoring/issues/${issueId}/events?limit=10`, page.url()).toString(),
@@ -221,4 +232,50 @@ test("un error de JavaScript real arriba al panell com a error del navegador", a
   await item.getByRole("button", { name: "Veure" }).click();
   await expect(item.getByText(requestId.slice(0, 8))).toBeVisible();
   await expect(item.getByText(message)).toBeVisible();
+});
+
+/**
+ * Recorregut 10: un cas de Leaflet enviat pel navegador arriba al resum.
+ *
+ * És l'única prova que creua el camí sencer del comptador: `POST /api/map-engine`
+ * → buffer en memòria → BD → `GET /api/monitoring/overview` → «Motors de mapa».
+ * A l'entorn de test el tick de 60 s està aturat, així que el que fa possible la
+ * prova és que l'overview aboca el buffer pendent abans de llegir; el tancament
+ * de l'aplicació també l'aboca (`plugins/metrics.ts`).
+ *
+ * El total només pot créixer (altres proves i càrregues de pàgina també hi
+ * sumen), per això es compara amb `>=`: tres avisos més, com a mínim.
+ */
+test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, engine }) => {
+  await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+  await expect(page.getByRole("button", { name: "Ajustos" })).toBeVisible();
+
+  const before = await leafletCases(page);
+
+  // Des de l'origen de l'app, com el reporter del client: el guard d'origen ho
+  // accepta i cap credencial no hi viatja.
+  const statuses = await page.evaluate(async () => {
+    const results: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      const response = await fetch("/api/map-engine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: "no-webgl2" }),
+      });
+      results.push(response.status);
+    }
+    return results;
+  });
+  expect(statuses).toEqual([204, 204, 204]);
+
+  await expect.poll(async () => (await leafletCases(page)) >= before + 3).toBe(true);
+
+  await page.getByRole("button", { name: "Ajustos" }).click();
+  await page.getByRole("button", { name: /^Resum/ }).click();
+
+  const line = page.getByText(/casos de Leaflet al període/);
+  await expect(line).toBeVisible();
+  const shown = Number((await line.innerText()).match(/(\d+) casos de Leaflet/)?.[1] ?? "0");
+  expect(shown).toBeGreaterThanOrEqual(before + 3);
+  await expect(page.getByText(/sense WebGL2/)).toBeVisible();
 });

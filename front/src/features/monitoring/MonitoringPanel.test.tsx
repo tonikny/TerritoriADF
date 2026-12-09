@@ -48,6 +48,10 @@ const fixtures = vi.hoisted(() => {
         },
       ],
       users: [],
+      leaflet: [
+        { reason: "no-webgl2", count: 1 },
+        { reason: "failure", count: 1 },
+      ],
       monitor: {
         last_tick_at: lastSeen,
         last_digest_on: "2026-12-04",
@@ -247,6 +251,15 @@ describe("MonitoringPanel", () => {
     expect(screen.getByText("GET /api/hidrants")).toBeTruthy();
     // La taxa porta la seva base: les peticions d'API, no tot el tràfic.
     expect(screen.getByText(/118 peticions d'API/)).toBeTruthy();
+  });
+
+  it("el resum passa els casos de Leaflet a una ràtio per cada 100 usuaris", () => {
+    render(<MonitoringPanel />);
+    openSection(/Resum/);
+
+    // 2 casos de Leaflet i 4 usuaris actius: 50 per cada 100 usuaris.
+    expect(screen.getByText("50,0 per cada 100 usuaris")).toBeTruthy();
+    expect(screen.getByText(/casos de Leaflet al període/)).toBeTruthy();
   });
 
   it("sense bot, el resum diu que les alertes estan desactivades", () => {

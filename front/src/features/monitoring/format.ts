@@ -41,6 +41,29 @@ export function barWidth(value: number, max: number): string {
   return `${Math.max(2, Math.round((value / max) * 100))}%`;
 }
 
+/**
+ * Casos per cada 100 usuaris actius: «2,5 per cada 100 usuaris». És la xifra que
+ * fa decidible el futur de Leaflet: els avisos són cars de comptar i poc fiables
+ * com a mostra, però el nombre d'usuaris actius sí que és real (sortit de les
+ * peticions autenticades). «—» sense cap usuari actiu: no hi ha denominador.
+ */
+export function perHundredText(cases: number, activeUsers: number): string {
+  if (activeUsers <= 0) {
+    return "—";
+  }
+  const rate = ((cases / activeUsers) * 100).toFixed(1).replace(".", ",");
+  return `${rate} per cada 100 usuaris`;
+}
+
+/** Etiqueta de cada motiu pel qual el navegador ha acabat a Leaflet. */
+export const ENGINE_REASON_LABELS = {
+  url: "URL",
+  session_fallback: "sessió",
+  preference: "preferència",
+  "no-webgl2": "sense WebGL2",
+  failure: "error fatal",
+} as const;
+
 /** Etiqueta curta de cada tipus d'event d'accés. */
 export const ACCESS_KIND_LABELS = {
   login: "Entrada",

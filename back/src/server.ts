@@ -3,6 +3,7 @@ import { buildApp } from "./app.js";
 import { config } from "./utils/config.js";
 import { logger } from "./utils/logger.js";
 import { flushStats } from "./plugins/metrics.js";
+import { flushLeafletCases } from "./services/engineUsage.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
 import { telegramConfigured } from "./utils/telegram.js";
 
@@ -76,8 +77,10 @@ const start = async (): Promise<void> => {
       /* noop */
     }
     stopMqttService();
-    // Últim abocament de les mètriques: l'interval de 60 s pot no haver arribat.
+    // Últim abocament de les mètriques i dels casos de Leaflet: l'interval de
+    // 60 s pot no haver arribat.
     flushStats();
+    flushLeafletCases();
     try {
       database.close();
     } catch {

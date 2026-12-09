@@ -109,6 +109,31 @@ export interface RequestStat {
   ms_le_1000: number;
 }
 
+/**
+ * Per què el navegador ha acabat a Leaflet: `url` (`?engine=leaflet`),
+ * `session_fallback` (la sessió ja hi va caure), `preference` (Configuració),
+ * `no-webgl2` (el navegador no pot MapLibre) o `failure` (error fatal del motor).
+ * Els èxits de MapLibre no es compten mai (vegeu `front/src/map/core/engineUsage.ts`).
+ */
+export const LEAFLET_CASE_REASONS = [
+  "url",
+  "session_fallback",
+  "preference",
+  "no-webgl2",
+  "failure",
+] as const;
+
+export type LeafletCaseReason = (typeof LEAFLET_CASE_REASONS)[number];
+
+/**
+ * Fila de `leaflet_daily`: casos de Leaflet del dia, per motiu. És un comptador
+ * anònim: ni IP, ni usuari, ni sessió (V4-20).
+ */
+export interface MonitoringLeafletCase {
+  reason: LeafletCaseReason;
+  count: number;
+}
+
 /** Fila de `user_activity_daily`: peticions d'un usuari en un dia. */
 export interface UserActivityDay {
   /** `YYYY-MM-DD` en hora local d'Europa/Madrid. */
@@ -217,6 +242,13 @@ export interface MonitoringOverview {
   routes: MonitoringRouteSummary[];
   /** Els 10 usuaris amb més peticions del període. */
   users: MonitoringActiveUser[];
+  /**
+   * Casos de Leaflet del període, per motiu: la dada que fa decidible el futur
+   * de Leaflet (V4-20). Els èxits de MapLibre no s'envien, i les càrregues sense
+   * avís no hi són ni es poden deduir; per això el panell el llegeix com a ràtio
+   * per cada 100 usuaris actius del període, no com a percentatge de motors.
+   */
+  leaflet: MonitoringLeafletCase[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */
   monitor: MonitoringMonitorHealth;
 }

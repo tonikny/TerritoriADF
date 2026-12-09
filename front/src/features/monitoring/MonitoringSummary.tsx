@@ -4,7 +4,15 @@ import { apiErrorMessage } from "@/shared/api/client";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { compactSelectClass } from "@/styles/uiStyles";
-import { agoText, barWidth, clockText, msText, rateText } from "./format";
+import {
+  agoText,
+  barWidth,
+  clockText,
+  ENGINE_REASON_LABELS,
+  msText,
+  perHundredText,
+  rateText,
+} from "./format";
 import { useMonitoringOverview } from "./useMonitoring";
 
 /** Número gran amb la seva etiqueta. */
@@ -29,6 +37,9 @@ export function MonitoringSummary() {
   const overview = useMonitoringOverview(days, open);
   const data = overview.data;
   const maxRequests = Math.max(1, ...(data?.routes.map((route) => route.requests) ?? []));
+  const leaflet = data?.leaflet ?? [];
+  const leafletTotal = leaflet.reduce((sum, row) => sum + row.count, 0);
+  const activeUsers = data?.counters.active_users ?? 0;
 
   return (
     <CollapsibleSection
@@ -76,6 +87,22 @@ export function MonitoringSummary() {
               {data.counters.api_errors} errors 5xx); les {data.counters.unmatched} a rutes
               inexistents queden fora.
             </div>
+
+            {leaflet.length > 0 && (
+              <div className="space-y-1 text-xs">
+                <div className="text-muted leading-snug">
+                  Motors de mapa: {leafletTotal} casos de Leaflet al període ·{" "}
+                  <span className="text-ink">{perHundredText(leafletTotal, activeUsers)}</span> (
+                  {activeUsers} usuaris actius). Només es compten els navegadors que acaben a
+                  Leaflet, mai els de MapLibre, i és un comptador anònim, ni IP ni usuari.
+                </div>
+                <div className="border-t border-border pt-1 text-muted leading-snug">
+                  {leaflet
+                    .map((row) => `${ENGINE_REASON_LABELS[row.reason]}: ${row.count}`)
+                    .join(" · ")}
+                </div>
+              </div>
+            )}
 
             <div className="text-xs text-muted leading-snug">
               Últim tick: {agoText(data.monitor.last_tick_at)} · Últim digest:{" "}
