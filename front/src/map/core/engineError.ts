@@ -8,25 +8,26 @@
 
 const PREFIX = "Motor de mapa: ";
 
-function describe(value: unknown): string {
+function messageOf(value: unknown): string {
+  if (value instanceof Error) {
+    return value.message || "error desconegut";
+  }
   if (typeof value === "string" && value.trim()) {
     return value.trim();
-  }
-  if (value instanceof Error && value.message) {
-    return value.message;
   }
   return "error desconegut";
 }
 
 /** Embolcalla l'error amb el prefix i conserva el nom i la pila originals. */
 export function engineErrorForReport(value: unknown): Error {
-  const original = value instanceof Error ? value : null;
-  const wrapped = new Error(`${PREFIX}${describe(value)}`);
+  const wrapped = new Error(`${PREFIX}${messageOf(value)}`);
 
-  if (original) {
-    wrapped.name = original.name;
-    if (original.stack) {
-      wrapped.stack = original.stack;
+  if (value instanceof Error) {
+    wrapped.name = value.name;
+    // Sense pila pròpia no s'hi posa la d'aquest fitxer: el panell no ha de
+    // veure un marc fals, i agruparia caigudes distintes a la mateixa fila.
+    if (value.stack) {
+      wrapped.stack = value.stack;
     }
   }
 

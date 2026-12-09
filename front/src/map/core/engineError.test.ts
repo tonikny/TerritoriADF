@@ -16,5 +16,6 @@ describe("engineErrorForReport", () => {
   it("accepta un valor que no és un error", () => {
     expect(engineErrorForReport("boom").message).toBe("Motor de mapa: boom");
     expect(engineErrorForReport(undefined).message).toBe("Motor de mapa: error desconegut");
+    expect(engineErrorForReport(new Error("")).message).toBe("Motor de mapa: error desconegut");
   });
 });

@@ -6,18 +6,24 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { reportEngineUsage, reportClientError } = vi.hoisted(() => ({
+const { reportEngineUsage, reportClientError, initialEngine } = vi.hoisted(() => ({
   reportEngineUsage: vi.fn(),
   reportClientError: vi.fn(),
+  initialEngine: { current: "maplibre" as "maplibre" | "leaflet" },
 }));
 
 vi.mock("@/map/core/engineUsage", () => ({ reportEngineUsage }));
 vi.mock("@/shared/errors/clientErrorReporter", () => ({ reportClientError }));
+vi.mock("@/map/core/engineSelection", async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  resolveEngine: () => initialEngine.current,
+}));
 
 import { useMapEngine } from "./useMapEngine";
 
 afterEach(() => {
   vi.clearAllMocks();
+  initialEngine.current = "maplibre";
 });
 
 function mountEngine() {
@@ -25,7 +31,7 @@ function mountEngine() {
 }
 
 describe("useMapEngine", () => {
-  it("canvia a Leaflet i informa el cas de failure", () => {
+  it("canvia a Leaflet i informa el cas de failure si venia de MapLibre", () => {
     const { result } = mountEngine();
 
     act(() => {
@@ -51,5 +57,18 @@ describe("useMapEngine", () => {
         stack: error.stack,
       }),
     );
+  });
+
+  it("una caiguda de Leaflet no compta failure, però sí que s'informa", () => {
+    initialEngine.current = "leaflet";
+    const { result } = mountEngine();
+
+    act(() => {
+      result.current.handleFatalError(new Error("boom"));
+    });
+
+    expect(reportEngineUsage).not.toHaveBeenCalled();
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(result.current.engine).toBe("leaflet");
   });
 });
