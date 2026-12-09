@@ -1,4 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
+import {
+  ACCESS_EVENT_KINDS,
+  ACCESS_EVENT_RESULTS,
+  MONITORING_ISSUE_ORIGINS,
+  MONITORING_ISSUE_STATUSES,
+} from "@territoriadf/contracts/monitoring";
 import { sqlite } from "../db/index.js";
 import { foreignKeyViolations } from "../db/pragmas.js";
 import { logger } from "../utils/logger.js";
@@ -176,6 +183,75 @@ check(
   badSyncError.c === 0,
   badSyncError.c === 0 ? "unió discriminada correcta" : `${badSyncError.c} files fora de la unió`,
 );
+
+/**
+ * Claus `CHECK` (migració `0020_check_constraints`).
+ *
+ * La migració reconstrueix cada taula (CREATE + còpia + DROP + RENAME): si una
+ * fila antiga incompleix una regla, la còpia falla i la migració queda a
+ * mitges. Aquesta porta compta abans què cal netejar. Les llistes surten de les
+ * constants del contracte, com a l'esquema.
+ */
+const quoted = (values: readonly string[]) => values.map((value) => `'${value}'`).join(", ");
+const checkRules: Array<{ table: string; columns: string; where: string }> = [
+  { table: "hidrants", columns: "sync_status", where: `sync_status NOT IN (${quoted(SYNC_STATUSES)})` },
+  {
+    table: "hidrants",
+    columns: "lat, lon",
+    where: "lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180",
+  },
+  { table: "users", columns: "role", where: "role NOT IN ('admin', 'coordinador', 'voluntari')" },
+  { table: "users", columns: "token_version", where: "token_version < 0" },
+  {
+    table: "incidencies",
+    columns: "estat, prioritat, precisio, visibilitat",
+    where: `estat NOT IN ('OBERT', 'EN_PROGRES', 'RESOLT', 'TANCAT')
+       OR prioritat NOT IN ('BAIXA', 'MITJANA', 'ALTA')
+       OR precisio NOT IN ('DESCONEGUDA', 'MUNICIPI', 'AREA', 'EXACTA')
+       OR visibilitat NOT IN ('PUBLICA', 'TOTES_ADFS', 'ADF_PRIVADA')
+       OR lat NOT BETWEEN -90 AND 90 OR lon NOT BETWEEN -180 AND 180`,
+  },
+  {
+    table: "telegram_bots",
+    columns: "estat",
+    where:
+      "estat NOT IN ('NO_CONFIGURAT', 'BOT_CONFIGURAT', 'GRUP_PENDENT', 'CONFIGURAT', 'DESACTIVAT')",
+  },
+  {
+    table: "monitoring_issues",
+    columns: "status, origin, counters",
+    where: `status NOT IN (${quoted(MONITORING_ISSUE_STATUSES)})
+       OR origin NOT IN (${quoted(MONITORING_ISSUE_ORIGINS)})
+       OR count < 0 OR reopen_count < 0 OR dismissed_count < 0`,
+  },
+  {
+    table: "monitoring_events",
+    columns: "status_code",
+    // `0` són els errors del navegador, que no tenen resposta HTTP.
+    where: "status_code <> 0 AND status_code NOT BETWEEN 100 AND 599",
+  },
+  {
+    table: "access_events",
+    columns: "kind, result",
+    where: `kind NOT IN (${quoted(ACCESS_EVENT_KINDS)}) OR result NOT IN (${quoted(ACCESS_EVENT_RESULTS)})`,
+  },
+  {
+    table: "audit_log",
+    columns: "entity",
+    where: "entity NOT IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot')",
+  },
+];
+
+for (const rule of checkRules) {
+  const bad = sqlite
+    .prepare(`SELECT count(*) AS c FROM "${rule.table}" WHERE ${rule.where}`)
+    .get() as { c: number };
+  check(
+    `CHECK a ${rule.table}.${rule.columns}`,
+    bad.c === 0,
+    bad.c === 0 ? "cap fila fora de regla" : `${bad.c} files fora de regla`,
+  );
+}
 
 let failed = 0;
 for (const result of checks) {
