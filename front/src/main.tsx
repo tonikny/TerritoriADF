@@ -32,7 +32,7 @@ ENGINE_LOADERS[engineDecision.engine]().catch(() => {});
 
 // Quin motor s'ha resolt i per què, anònim i una vegada per càrrega (V4-20):
 // és la dada que permet decidir el futur de Leaflet sense deduir-ho.
-reportEngineUsage(engineDecision.engine, engineDecision.reason);
+reportEngineUsage(engineDecision);
 
 // Abans de muntar React: el que caigui durant el primer render també ha de
 // poder arribar al backend.

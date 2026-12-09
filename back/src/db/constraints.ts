@@ -4,8 +4,7 @@ import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
 import {
   ACCESS_EVENT_KINDS,
   ACCESS_EVENT_RESULTS,
-  MAP_ENGINE_REASONS,
-  MAP_ENGINES,
+  LEAFLET_CASE_REASONS,
   MONITORING_ISSUE_ORIGINS,
   MONITORING_ISSUE_STATUSES,
 } from "@territoriadf/contracts/monitoring";
@@ -199,17 +198,13 @@ export function requestStatsConstraints(
   };
 }
 
-export function mapEngineConstraints(t: Cols<"day" | "engine" | "reason" | "count">) {
+export function mapEngineConstraints(t: Cols<"day" | "reason" | "count">) {
   return {
     dayIdx: index("idx_map_engine_daily_day").on(t.day),
-    pk: primaryKey({ columns: [t.day, t.engine, t.reason] }),
-    engineCheck: check(
-      "map_engine_daily_engine_check",
-      sql`${t.engine} IN (${inList(MAP_ENGINES)})`,
-    ),
+    pk: primaryKey({ columns: [t.day, t.reason] }),
     reasonCheck: check(
       "map_engine_daily_reason_check",
-      sql`${t.reason} IN (${inList(MAP_ENGINE_REASONS)})`,
+      sql`${t.reason} IN (${inList(LEAFLET_CASE_REASONS)})`,
     ),
     countCheck: check("map_engine_daily_count_check", sql`${t.count} >= 0`),
   };

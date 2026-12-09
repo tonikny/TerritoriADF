@@ -1,4 +1,4 @@
-import type { MapEngineReason } from "@territoriadf/contracts/monitoring";
+import type { LeafletCaseReason } from "@territoriadf/contracts/monitoring";
 
 import { getQueryParam } from "@/utils/urlParams";
 import { storageKey } from "@/utils/storageKeys";
@@ -92,11 +92,14 @@ export function resolveEngine(
   return resolveEngineDecision(preferenceOverride, webgl2).engine;
 }
 
-/** La decisió amb el motiu: el que es compta al backend (V4-20). */
-export interface EngineDecision {
-  engine: EngineId;
-  reason: MapEngineReason;
-}
+/**
+ * La decisió amb el motiu: el que es compta al backend (V4-20). Unió
+ * discriminada perquè un motor Leaflet només pugui portar un motiu que el
+ * comptador accepta, i MapLibre no porti cap motiu enviat.
+ */
+export type EngineDecision =
+  | { engine: "leaflet"; reason: LeafletCaseReason }
+  | { engine: "maplibre"; reason: "url" | "preference" | "webgl2" };
 
 /**
  * La mateixa decisió que `resolveEngine`, amb el motiu. El motiu viatja a

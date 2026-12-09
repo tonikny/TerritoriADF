@@ -46,11 +46,11 @@ function issueItem(page: Page, title: string) {
  * Casos de Leaflet del període, sumats de l'overview. És el mateix número que
  * pinta el bloc «Motors de mapa» del resum.
  */
-async function engineCases(page: Page): Promise<number> {
+async function leafletCases(page: Page): Promise<number> {
   const response = await page.request.get("/api/monitoring/overview?days=7");
   expect(response.ok(), `${response.status()} ${await response.text()}`).toBe(true);
-  const body = (await response.json()) as { engines: Array<{ count: number }> };
-  return body.engines.reduce((sum, row) => sum + row.count, 0);
+  const body = (await response.json()) as { leaflet: Array<{ count: number }> };
+  return body.leaflet.reduce((sum, row) => sum + row.count, 0);
 }
 
 async function clientEvents(page: Page, issueId: number): Promise<ClientEvent[]> {
@@ -250,7 +250,7 @@ test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, en
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
   await expect(page.getByRole("button", { name: "Ajustos" })).toBeVisible();
 
-  const before = await engineCases(page);
+  const before = await leafletCases(page);
 
   // Des de l'origen de l'app, com el reporter del client: el guard d'origen ho
   // accepta i cap credencial no hi viatja.
@@ -260,7 +260,7 @@ test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, en
       const response = await fetch("/api/map-engine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ engine: "leaflet", reason: "no-webgl2" }),
+        body: JSON.stringify({ reason: "no-webgl2" }),
       });
       results.push(response.status);
     }
@@ -268,7 +268,7 @@ test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, en
   });
   expect(statuses).toEqual([204, 204, 204]);
 
-  await expect.poll(async () => (await engineCases(page)) >= before + 3).toBe(true);
+  await expect.poll(async () => (await leafletCases(page)) >= before + 3).toBe(true);
 
   await page.getByRole("button", { name: "Ajustos" }).click();
   await page.getByRole("button", { name: /^Resum/ }).click();

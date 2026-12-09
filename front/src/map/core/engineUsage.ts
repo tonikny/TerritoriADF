@@ -3,7 +3,7 @@
  *
  * Serveix per decidir el futur de Leaflet amb dades (V4-20): quants navegadors
  * hi cauen i per quin motiu. No hi viatja res de la persona —ni IP, ni usuari,
- * ni cap identificador—: només el motor i el motiu.
+ * ni cap identificador—: només el motiu.
  *
  * **Només s'envien els casos de Leaflet, mai els èxits de MapLibre.** Amb el
  * recompte d'èxits, unes dades falses o perdudes podien amagar caigudes i fer
@@ -14,13 +14,11 @@
  * Com el reporter d'errors, no bloqueja mai: `sendBeacon` si hi és i `fetch`
  * amb `keepalive` si no, sempre amb el rebuig ignorat.
  */
-import type { MapEngineReason } from "@territoriadf/contracts/monitoring";
-
-import type { EngineId } from "./types";
+import type { EngineDecision } from "./engineSelection";
 
 const ENDPOINT = "/api/map-engine";
 
-/** Una sola mostra per combinació i càrrega: recarregar no ha de comptar doble. */
+/** Una sola mostra per motiu i càrrega: recarregar no ha de comptar doble. */
 const sent = new Set<string>();
 
 /**
@@ -29,17 +27,17 @@ const sent = new Set<string>();
  * Els errors fatals i la preferència manual hi entren igualment, perquè acaben
  * amb Leaflet com a motor resolt.
  */
-export function reportEngineUsage(engine: EngineId, reason: MapEngineReason): void {
-  if (engine !== "leaflet") {
+export function reportEngineUsage(decision: EngineDecision): void {
+  if (decision.engine !== "leaflet") {
     return;
   }
-  const key = `${engine}|${reason}`;
-  if (sent.has(key)) {
+  const { reason } = decision;
+  if (sent.has(reason)) {
     return;
   }
-  sent.add(key);
+  sent.add(reason);
 
-  const body = JSON.stringify({ engine, reason });
+  const body = JSON.stringify({ reason });
 
   try {
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {

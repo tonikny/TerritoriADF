@@ -337,7 +337,7 @@ export const userActivityDaily = sqliteTable(
   (t) => userActivityConstraints(t),
 );
 
-// Ús dels motors de mapa (V4-20): la taula viu fora per no créixer de mida.
+// Casos de Leaflet (V4-20): la taula viu fora per no créixer de mida.
 export { mapEngineDaily } from "./mapEngineTable.js";
 
 /**

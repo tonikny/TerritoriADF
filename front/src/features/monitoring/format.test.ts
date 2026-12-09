@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  agoText,
-  barWidth,
-  clockText,
-  engineTotals,
-  msText,
-  perHundredText,
-  rateText,
-} from "./format";
+import { agoText, barWidth, clockText, msText, perHundredText, rateText } from "./format";
 
 describe("formats del monitoratge", () => {
   it("deixa un guió quan no hi ha hora", () => {
@@ -43,23 +35,6 @@ describe("formats del monitoratge", () => {
     expect(perHundredText(0, 10)).toBe("0,0 per cada 100 usuaris");
     // Sense usuaris actius no hi ha denominador.
     expect(perHundredText(3, 0)).toBe("—");
-  });
-
-  it("agrupa l'ús dels motors per motor i motiu, de més a menys", () => {
-    const totals = engineTotals([
-      { engine: "leaflet", reason: "webgl2" as const, count: 2 },
-      { engine: "maplibre", reason: "webgl2" as const, count: 90 },
-      { engine: "leaflet", reason: "no-webgl2" as const, count: 8 },
-    ]);
-
-    expect(totals.map((engine) => [engine.engine, engine.count])).toEqual([
-      ["maplibre", 90],
-      ["leaflet", 10],
-    ]);
-    expect(totals[1]?.reasons).toEqual([
-      { reason: "no-webgl2", count: 8 },
-      { reason: "webgl2", count: 2 },
-    ]);
   });
 
   it("dona una amplada proporcional amb un mínim visible", () => {

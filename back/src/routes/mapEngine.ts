@@ -1,36 +1,34 @@
-import { MAP_ENGINE_REASONS, MAP_ENGINES } from "@territoriadf/contracts/monitoring";
+import { LEAFLET_CASE_REASONS } from "@territoriadf/contracts/monitoring";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
-import { recordEngineUsage } from "../services/engineUsage.js";
+import { recordLeafletCase } from "../services/engineUsage.js";
 import { dayOf } from "../services/monitoring/dates.js";
 
 /**
- * `POST /api/map-engine` — quin motor de mapa ha resolt el navegador.
+ * `POST /api/map-engine` — el navegador ha acabat a Leaflet i per què.
  *
  * És la dada que V4-20 demanava per decidir el futur de Leaflet: quants
- * navegadors acaben a cada motor i per quin motiu. Compta resolucions, no
- * persones: el cos només porta el motor i el motiu, i no es desa ni la IP ni cap
- * identificador de sessió. Per això la ruta és oberta i respon sempre `204`; el
- * client no n'espera res.
+ * navegadors hi cauen i per quin motiu. Els èxits de MapLibre no s'envien mai;
+ * el client filtra (`front/src/map/core/engineUsage.ts`) i aquí només hi cap un
+ * motiu. Compta resolucions, no persones: no es desa ni la IP ni cap
+ * identificador de sessió, i la ruta és oberta i respon sempre `204`.
  *
  * **No hi ha fre per IP, a propòsit.** Darrere del Nginx del host, i sense
  * `TRUST_PROXY`, `request.ip` és la IP del proxy: tots els navegadors
- * compartirien una sola clau i un fre baix descartaria gairebé totes les
- * mostres. L'operació és un increment en memòria amb un espai de claus tancat
- * (dos motors × sis motius × els dies del buffer), així que no cal limitar-la
- * per protegir el disc; l'abocament a la BD va a `services/engineUsage.ts`.
- * El motiu complet és al capçal d'aquell mòdul.
+ * compartirien una sola clau i un fre baix descartaria mostres en bloc.
+ * L'operació és un increment en memòria amb un espai de claus tancat (cinc
+ * motius × els dies del buffer), així que no cal limitar-la per protegir el
+ * disc; l'abocament a la BD va a `services/engineUsage.ts`.
  */
 
-/** Cos màxim: dos enums curts i claus JSON. */
-const BODY_LIMIT_BYTES = 512;
+/** Cos màxim: un enum curt i claus JSON. */
+const BODY_LIMIT_BYTES = 256;
 
-const engineBody = z.object({
-  engine: z.enum(MAP_ENGINES).describe("Motor que s'ha resolt"),
-  reason: z.enum(MAP_ENGINE_REASONS).describe("Per què s'ha triat aquest motor"),
+const leafletCaseBody = z.object({
+  reason: z.enum(LEAFLET_CASE_REASONS).describe("Per què el navegador ha acabat a Leaflet"),
 });
 
 export function registerMapEngineRoutes(
@@ -45,16 +43,15 @@ export function registerMapEngineRoutes(
       bodyLimit: BODY_LIMIT_BYTES,
       schema: {
         tags: ["monitoring"],
-        summary: "Motor de mapa resolt pel navegador (comptador anònim)",
+        summary: "Cas de Leaflet al navegador (comptador anònim)",
         security: [],
-        body: engineBody,
+        body: leafletCaseBody,
       },
     },
     async (request, reply) => {
       // Només memòria: no pot fallar i no obre cap escriptura.
-      recordEngineUsage({
+      recordLeafletCase({
         day: dayOf(deps.clock.nowIso()),
-        engine: request.body.engine,
         reason: request.body.reason,
       });
 

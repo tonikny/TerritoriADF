@@ -449,7 +449,7 @@ describe("retenció", () => {
       access: 1,
       minimized: 0,
       stats: 1,
-      engines: 0,
+      leaflet: 0,
       activity: 0,
     });
     expect(MonitoringRepository.listIssueEvents(issue.id).map((event) => event.id)).toEqual([

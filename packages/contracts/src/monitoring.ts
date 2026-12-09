@@ -110,36 +110,27 @@ export interface RequestStat {
 }
 
 /**
- * Motors de mapa que el navegador pot resoldre (`front/src/map/core/engineSelection.ts`).
- * És un comptador anònim: ni IP, ni usuari, ni sessió (V4-20).
+ * Per què el navegador ha acabat a Leaflet: `url` (`?engine=leaflet`),
+ * `session_fallback` (la sessió ja hi va caure), `preference` (Configuració),
+ * `no-webgl2` (el navegador no pot MapLibre) o `failure` (error fatal del motor).
+ * Els èxits de MapLibre no es compten mai (vegeu `front/src/map/core/engineUsage.ts`).
  */
-export const MAP_ENGINES = ["maplibre", "leaflet"] as const;
-
-export type MapEngineId = (typeof MAP_ENGINES)[number];
-
-/**
- * Per què s'ha triat el motor: `url` (`?engine=`), `session_fallback` (la sessió
- * ja va caure a Leaflet), `preference` (Configuració), `webgl2`/`no-webgl2`
- * (automàtic) o `failure` (error fatal del motor que força el canvi).
- */
-export const MAP_ENGINE_REASONS = [
+export const LEAFLET_CASE_REASONS = [
   "url",
   "session_fallback",
   "preference",
-  "webgl2",
   "no-webgl2",
   "failure",
 ] as const;
 
-export type MapEngineReason = (typeof MAP_ENGINE_REASONS)[number];
+export type LeafletCaseReason = (typeof LEAFLET_CASE_REASONS)[number];
 
 /**
- * Fila de `map_engine_daily`: casos de Leaflet del dia, per motiu. Els èxits de
- * MapLibre no es compten (vegeu `front/src/map/core/engineUsage.ts`).
+ * Fila de `leaflet_daily`: casos de Leaflet del dia, per motiu. És un comptador
+ * anònim: ni IP, ni usuari, ni sessió (V4-20).
  */
-export interface MonitoringEngineUsage {
-  engine: MapEngineId;
-  reason: MapEngineReason;
+export interface MonitoringLeafletCase {
+  reason: LeafletCaseReason;
   count: number;
 }
 
@@ -257,7 +248,7 @@ export interface MonitoringOverview {
    * avís no hi són ni es poden deduir; per això el panell el llegeix com a ràtio
    * per cada 100 usuaris actius del període, no com a percentatge de motors.
    */
-  engines: MonitoringEngineUsage[];
+  leaflet: MonitoringLeafletCase[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */
   monitor: MonitoringMonitorHealth;
 }

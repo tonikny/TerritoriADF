@@ -8,9 +8,7 @@ import {
   agoText,
   barWidth,
   clockText,
-  ENGINE_LABELS,
   ENGINE_REASON_LABELS,
-  engineTotals,
   msText,
   perHundredText,
   rateText,
@@ -39,8 +37,8 @@ export function MonitoringSummary() {
   const overview = useMonitoringOverview(days, open);
   const data = overview.data;
   const maxRequests = Math.max(1, ...(data?.routes.map((route) => route.requests) ?? []));
-  const engines = engineTotals(data?.engines ?? []);
-  const engineTotal = engines.reduce((sum, engine) => sum + engine.count, 0);
+  const leaflet = data?.leaflet ?? [];
+  const leafletTotal = leaflet.reduce((sum, row) => sum + row.count, 0);
   const activeUsers = data?.counters.active_users ?? 0;
 
   return (
@@ -90,28 +88,19 @@ export function MonitoringSummary() {
               inexistents queden fora.
             </div>
 
-            {engines.length > 0 && (
+            {leaflet.length > 0 && (
               <div className="space-y-1 text-xs">
                 <div className="text-muted leading-snug">
-                  Motors de mapa: {engineTotal} casos de Leaflet al període ·{" "}
-                  <span className="text-ink">{perHundredText(engineTotal, activeUsers)}</span> (
+                  Motors de mapa: {leafletTotal} casos de Leaflet al període ·{" "}
+                  <span className="text-ink">{perHundredText(leafletTotal, activeUsers)}</span> (
                   {activeUsers} usuaris actius). Només es compten els navegadors que acaben a
                   Leaflet, mai els de MapLibre, i és un comptador anònim, ni IP ni usuari.
                 </div>
-                {engines.map((engine) => (
-                  <div key={engine.engine} className="border-t border-border pt-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-ink">
-                        {ENGINE_LABELS[engine.engine]} ({engine.count})
-                      </span>
-                    </div>
-                    <div className="text-muted leading-snug">
-                      {engine.reasons
-                        .map((reason) => `${ENGINE_REASON_LABELS[reason.reason]}: ${reason.count}`)
-                        .join(" · ")}
-                    </div>
-                  </div>
-                ))}
+                <div className="border-t border-border pt-1 text-muted leading-snug">
+                  {leaflet
+                    .map((row) => `${ENGINE_REASON_LABELS[row.reason]}: ${row.count}`)
+                    .join(" · ")}
+                </div>
               </div>
             )}
 

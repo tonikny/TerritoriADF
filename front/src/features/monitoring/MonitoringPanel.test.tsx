@@ -48,9 +48,9 @@ const fixtures = vi.hoisted(() => {
         },
       ],
       users: [],
-      engines: [
-        { engine: "leaflet", reason: "no-webgl2", count: 1 },
-        { engine: "leaflet", reason: "failure", count: 1 },
+      leaflet: [
+        { reason: "no-webgl2", count: 1 },
+        { reason: "failure", count: 1 },
       ],
       monitor: {
         last_tick_at: lastSeen,

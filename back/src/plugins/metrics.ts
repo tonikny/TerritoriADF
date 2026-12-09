@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
-import { flushEngineUsage } from "../services/engineUsage.js";
+import { flushLeafletCases } from "../services/engineUsage.js";
 import { dayOf, subtractDays } from "../services/monitoring/dates.js";
 import { runRetentionIfDue } from "../services/monitoringRetention.js";
 
@@ -223,9 +223,9 @@ export function resetStats(): void {
  */
 function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
-  // L'ús dels motors viu al seu buffer (`services/engineUsage.ts`): les mostres
+  // Els casos de Leaflet viuen al seu buffer (`services/engineUsage.ts`): els
   // dels últims 60 s s'hi sumen sense tocar el disc.
-  flushEngineUsage();
+  flushLeafletCases();
 
   // Les alertes han de veure el tick **anterior**: si escrivim `last_tick_at`
   // abans, la regla de «el monitoratge no desa» sempre llegiria zero.
@@ -296,11 +296,11 @@ export function registerMetrics(app: FastifyInstance, deps: ServiceDeps = defaul
   });
 
   // Si algú tanca l'aplicació (shutdown o un test), el temporitzador no queda
-  // viu i l'última mostra dels motors arriba a la BD: el buffer dels motors no
-  // té interval propi i aquesta és la garantia que no es perd en tancar.
+  // viu i l'últim cas de Leaflet arriba a la BD: aquesta és la garantia que no
+  // es perd en tancar.
   app.addHook("onClose", () => {
     stopMetricsTimer();
-    flushEngineUsage();
+    flushLeafletCases();
   });
 
   startMetricsTimer(deps);

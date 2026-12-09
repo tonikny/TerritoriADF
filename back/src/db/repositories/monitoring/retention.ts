@@ -35,7 +35,7 @@ export const retentionRepository = {
     access: number;
     minimized: number;
     stats: number;
-    engines: number;
+    leaflet: number;
     activity: number;
   } {
     return db.transaction((tx) => {
@@ -51,9 +51,9 @@ export const retentionRepository = {
         .delete(requestStats)
         .where(lt(requestStats.day, options.statsBefore))
         .run().changes;
-      // L'ús dels motors es queda els mateixos 400 dies que els resums de
+      // Els casos de Leaflet es queden els mateixos 400 dies que els resums de
       // peticions: és una dada de producte, no una traça de persona.
-      const engines = tx
+      const leaflet = tx
         .delete(mapEngineDaily)
         .where(lt(mapEngineDaily.day, options.statsBefore))
         .run().changes;
@@ -102,7 +102,7 @@ export const retentionRepository = {
         })
         .run();
 
-      return { events, access, minimized, stats, engines, activity };
+      return { events, access, minimized, stats, leaflet, activity };
     });
   },
 
