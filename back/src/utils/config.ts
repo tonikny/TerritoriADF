@@ -48,6 +48,9 @@ const configSchema = z.object({
   // a Overpass. La política d'ús d'Overpass demana un contacte vàlid; és opcional
   // perquè no és cap secret i cada desplegament hi posa el seu.
   OVERPASS_CONTACT: z.string().optional(),
+  // URL base on el desplegament publica els manuals d'ús (`docs/manuals/`).
+  // Opcional: si no hi és, l'app no mostra els enllaços.
+  MANUALS_URL: z.string().url("MANUALS_URL ha de ser una URL").optional(),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_CHAT_ID: z.string().optional(),
   GRAPHHOPPER_API_KEY: z.string().optional(),

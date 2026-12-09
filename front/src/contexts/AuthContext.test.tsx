@@ -21,6 +21,7 @@ const CONFIG: AppConfig = {
   max_hydrant_move_meters: 25,
   min_password_length: 12,
   role_permissions: { admin: [], coordinador: [], voluntari: [] },
+  manuals_url: null,
 };
 
 const USER: SessionUser = {
