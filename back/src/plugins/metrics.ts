@@ -220,7 +220,7 @@ export function resetStats(): void {
  * tick, avaluar les alertes, mirar el digest i, si toca, la retenció. Cada peça
  * va en el seu `try`: una que falli no ha d'aturar les altres.
  */
-export function tick(deps: ServiceDeps = defaultDeps): void {
+function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
 
   // Les alertes han de veure el tick **anterior**: si escrivim `last_tick_at`
@@ -258,7 +258,7 @@ let timer: NodeJS.Timeout | null = null;
  * `flushStats()` a mà) i amb `unref()` perquè un procés sense peticions no es
  * quedi viu només pel temporitzador. S'atura des del hook `onClose`.
  */
-export function startMetricsTimer(deps: ServiceDeps = defaultDeps): void {
+function startMetricsTimer(deps: ServiceDeps = defaultDeps): void {
   if (process.env.NODE_ENV === "test" || timer) {
     return;
   }
@@ -267,7 +267,7 @@ export function startMetricsTimer(deps: ServiceDeps = defaultDeps): void {
   timer.unref();
 }
 
-export function stopMetricsTimer(): void {
+function stopMetricsTimer(): void {
   if (timer) {
     clearInterval(timer);
     timer = null;

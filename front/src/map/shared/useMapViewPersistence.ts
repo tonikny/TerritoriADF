@@ -11,7 +11,7 @@ type SavedView = {
   zoom: number;
 };
 
-export function readSavedView(adfId: number | null): ViewState | null {
+function readSavedView(adfId: number | null): ViewState | null {
   if (adfId === null) {
     return null;
   }

@@ -15,13 +15,13 @@ import { redactText } from "../utils/privacy.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 
 /** Un event complet per fingerprint cada 5 min; la resta només incrementen `count`. */
-export const EVENT_WINDOW_MS = 5 * 60 * 1000;
+const EVENT_WINDOW_MS = 5 * 60 * 1000;
 
 /** Cooldown d'un avís de Telegram per fingerprint (`monitoring_issues.last_alert_at`). */
-export const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
+const ALERT_COOLDOWN_MS = 30 * 60 * 1000;
 
 /** Sense aparèixer tanta estona, la tornada d'un fingerprint és una reaparició. */
-export const REAPPEARANCE_MS = 30 * 60 * 1000;
+const REAPPEARANCE_MS = 30 * 60 * 1000;
 
 const MESSAGE_MAX = 500;
 const TOP_FRAME_MAX = 200;
@@ -39,7 +39,7 @@ const TIME_FORMAT = new Intl.DateTimeFormat("ca-ES", {
 });
 
 /** Petició on ha passat l'error: el que cal per creuar-lo amb el log. */
-export interface ErrorOccurrence {
+interface ErrorOccurrence {
   requestId: string;
   method: string;
   /** Plantilla de ruta (`/api/hidrants/:id`), no la URL. */
@@ -77,7 +77,7 @@ function escapeHtml(text: string): string {
  * `at fn (/app/x.js)`. Un desplegament mou les línies del mateix codi; sense
  * normalitzar, l'error tornaria a obrir una fila nova a cada desplegament.
  */
-export function normalizeFrame(frame: string): string {
+function normalizeFrame(frame: string): string {
   return frame.replace(/:(\d+)(?::\d+)?\)$/, ")").replace(/:(\d+)(?::\d+)?$/, "");
 }
 
@@ -179,7 +179,7 @@ export function shouldRecordEvent(at: string, lastEventAt: string | null): boole
  * Avís per fingerprint nou o reaparició. El cooldown de 30 min mana sobre tot
  * la resta: dos avisos del mateix fingerprint mai no són a menys de mitja hora.
  */
-export function shouldAlert(options: {
+function shouldAlert(options: {
   created: boolean;
   at: string;
   previousLastSeen: string | null;
@@ -259,7 +259,7 @@ export function durationText(ms: number): string {
 }
 
 /** «1 ocurrència» / «N ocurrències». */
-export function occurrencesText(count: number): string {
+function occurrencesText(count: number): string {
   return count === 1 ? "1 ocurrència" : `${count} ocurrències`;
 }
 

@@ -8,7 +8,7 @@ import { AccessTokensRepository } from "../db/repositories/accessTokensRepositor
 export const ACCESS_TTL_NEW_USER_MS = 7 * 24 * 60 * 60 * 1000;
 export const ACCESS_TTL_RESET_MS = 24 * 60 * 60 * 1000;
 
-export function sha256hex(value: string): string {
+function sha256hex(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 

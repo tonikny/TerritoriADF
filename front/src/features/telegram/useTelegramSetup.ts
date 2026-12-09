@@ -139,5 +139,3 @@ export function useTelegramSetup() {
     remove,
   };
 }
-
-export type TelegramSetup = ReturnType<typeof useTelegramSetup>;

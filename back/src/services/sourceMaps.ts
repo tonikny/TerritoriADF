@@ -51,7 +51,7 @@ const V8_FRAME =
 const GECKO_FRAME = /^(?<fn>.*)@(?<url>https?:\/\/\S+?):(?<line>\d+)(?::(?<column>\d+))?\s*$/;
 
 /** Baixa el text d'una URL; `null` si no hi ha xarxa, 404 o temps esgotat. */
-export type MapFetcher = (url: string) => Promise<string | null>;
+type MapFetcher = (url: string) => Promise<string | null>;
 
 export interface SymbolicateOptions {
   /** Hosts (amb port, si en porten) dels quals es poden demanar mapes. */
@@ -62,7 +62,7 @@ export interface SymbolicateOptions {
 }
 
 /** Forma del marc: la que escriu el navegador, que es conserva al traduir-lo. */
-export type FrameStyle = "v8" | "gecko";
+type FrameStyle = "v8" | "gecko";
 
 export interface FrameLocation {
   style: FrameStyle;

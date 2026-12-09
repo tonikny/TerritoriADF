@@ -100,7 +100,7 @@ function migrateLegacyDatabase(dbPath: string): void {
  * Camí de la BD del procés: `DB_PATH` mana (tests i eines d'operació) i, sense
  * la variable, s'usa `data/territoriadf.db` amb el renombratge de la BD antiga.
  */
-export function defaultDatabasePath(): string {
+function defaultDatabasePath(): string {
   if (process.env.DB_PATH) {
     return path.resolve(process.env.DB_PATH);
   }

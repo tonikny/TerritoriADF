@@ -7,7 +7,7 @@ export type Viewer = { role: string; adf_id: number | null } | null;
 
 /** Condició SQL de visibilitat per al visor: públic només veu PUBLICA; loguejat veu
  *  PUBLICA + TOTES_ADFS + ADF_PRIVADA de la seva ADF; admin ho veu tot. */
-export function visibilityCondition(viewer: Viewer): SQL | null | undefined {
+function visibilityCondition(viewer: Viewer): SQL | null | undefined {
   if (!viewer) {
     return eq(incidencies.visibilitat, "PUBLICA");
   }

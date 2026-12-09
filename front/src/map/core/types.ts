@@ -46,7 +46,7 @@ export type MarkerIcon =
       className?: string | undefined;
     };
 
-export type MarkerCircle = {
+type MarkerCircle = {
   radiusMeters: number;
   color: string;
   fillOpacity?: number | undefined;
@@ -71,7 +71,7 @@ export type MapMarkerSpec = {
   onDragEnd?: ((position: LatLon) => void) | undefined;
 };
 
-export type ShapeStyle = {
+type ShapeStyle = {
   fillColor?: string | undefined;
   fillOpacity?: number | undefined;
   color?: string | undefined;

@@ -20,13 +20,13 @@ const PROJECTION_POINTS = 7;
 export const HOST_RAW_DAYS = 8;
 
 /** Edat màxima de l'última mostra: per sobre, la sèrie està aturada. */
-export const HOST_MAX_AGE_MS = 15 * 60_000;
+const HOST_MAX_AGE_MS = 15 * 60_000;
 
 /** Ús de disc a què es projecta, com fa `capacity-report.sh`. */
 const FULL_PCT = 90;
 
 /** El que les regles del host necessiten, ja agregat de la sèrie. */
-export interface HostDisk {
+interface HostDisk {
   /** Dies fins que aquest muntatge arribi al 90 %, a la velocitat de la setmana. */
   daysToFull: number;
   /** Ús del muntatge a la darrera mostra, en %. */

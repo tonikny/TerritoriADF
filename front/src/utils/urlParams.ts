@@ -2,7 +2,7 @@ export function getQueryParam(key: string): string | null {
   return new URLSearchParams(window.location.search).get(key);
 }
 
-export function setUrlParam(key: string, value: string | null): void {
+function setUrlParam(key: string, value: string | null): void {
   const url = new URL(window.location.href);
   if (value) {
     url.searchParams.set(key, value);

@@ -6,7 +6,7 @@
 // de falsa sense `vi.mock` de mòduls sencers.
 
 /** Opcions de l'enviament: `silent` és el digest i qualsevol P3 (arriba sense so). */
-export interface NotifyOptions {
+interface NotifyOptions {
   silent?: boolean;
 }
 

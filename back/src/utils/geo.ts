@@ -6,7 +6,7 @@ export const MAX_HYDRANT_MOVE_METERS = 50;
 
 // Tolerància (en graus) per considerar dues coordenades iguals: ~11 cm de latitud. Mateix criteri que
 // osmConflictResolver; OSM només desa 7 decimals, així que diferències menors no són canvis reals.
-export const COORD_TOLERANCE_DEG = 0.000001;
+const COORD_TOLERANCE_DEG = 0.000001;
 
 /**
  * Indica si la posició sol·licitada difereix de l'actual més enllà de COORD_TOLERANCE_DEG.

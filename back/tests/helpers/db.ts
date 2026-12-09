@@ -42,7 +42,7 @@ const TEST_PASSWORD_HASH = bcrypt.hashSync(TEST_PASSWORD, 4);
 export const ADMIN_ID = "user-admin";
 export const COORD_278_ID = "user-coord-278";
 export const VOL_278_ID = "user-vol-278";
-export const COORD_279_ID = "user-coord-279";
+const COORD_279_ID = "user-coord-279";
 
 export const ADF_278 = 278;
 export const ADF_279 = 279;
@@ -100,7 +100,7 @@ export function createUser(options: {
 }
 
 /** Dues ADFs, un admin i un coordinador/voluntari per ADF. */
-export function seedStandardWorld(): void {
+function seedStandardWorld(): void {
   createAdf(ADF_278);
   createAdf(ADF_279);
 

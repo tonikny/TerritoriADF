@@ -39,7 +39,7 @@ function newRequestId(): string | null {
 }
 
 /** Forma curta de l'ID per ensenyar-lo al costat d'un missatge d'error. */
-export function requestIdReference(requestId: string | null | undefined): string | null {
+function requestIdReference(requestId: string | null | undefined): string | null {
   return typeof requestId === "string" && requestId.length > 0 ? requestId.slice(0, 8) : null;
 }
 
@@ -90,7 +90,7 @@ export class ApiError extends Error {
   }
 }
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Missatge presentable d'un error de la capa d'API: el del backend si n'hi ha.
  *  Hi afegeix la referència curta de la petició (`ref. 8f3c1a2b`) perquè qui

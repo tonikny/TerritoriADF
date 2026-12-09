@@ -24,8 +24,8 @@ permissions:
 
 jobs:
   # Les comprovacions barates i sense estat comparteixen un sol `npm ci`: el
-  # format, el lint, els tipus, la documentació i els contractes no necessiten
-  # res més. És el primer senyal: si falla, no cal esperar la resta.
+  # format, el lint, els tipus, la documentació, el codi mort i els contractes
+  # no necessiten res més. És el primer senyal: si falla, no cal esperar la resta.
   checks:
     name: Format, lint, tipus, doc i contractes
     if: github.event_name != 'schedule'
@@ -51,6 +51,9 @@ jobs:
 
       # La documentació versionada ha de resoldre enllaços, comandes i camins.
       - run: npm run docs:check
+
+      # Codi mort: fitxers, dependències i exports que ningú no importa.
+      - run: npm run knip
 
       - run: npm test -w packages/contracts
 

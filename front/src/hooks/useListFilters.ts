@@ -8,7 +8,7 @@ import type {
 import { ESTATS_INCIDENCIA, PRIORITATS_INCIDENCIA } from "@/utils/incidenciaConstants";
 
 /** Valor del filtre per als hidrants sense estat informat. */
-export const HIDRANT_ESTAT_DESCONEGUT = "DESCONEGUT";
+const HIDRANT_ESTAT_DESCONEGUT = "DESCONEGUT";
 
 export type HidrantEstatFilter =
   "" | "Operatiu" | "Fora de servei" | typeof HIDRANT_ESTAT_DESCONEGUT;

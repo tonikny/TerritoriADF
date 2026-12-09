@@ -18,7 +18,7 @@ export const LOG_CENSOR = "[REDACTED]";
  * dos nivells (`*.*.token`), que són les que apareixen quan el secret va dins
  * d'un cos de petició o d'un objecte d'error.
  */
-export const LOG_REDACT_PATHS = [
+const LOG_REDACT_PATHS = [
   // Capçaleres d'entrada i de sortida. El secret del webhook de Telegram
   // (`x-telegram-bot-api-secret-token`) és una credencial més: qui el tingui pot
   // fer-se passar per Telegram davant del backend.
