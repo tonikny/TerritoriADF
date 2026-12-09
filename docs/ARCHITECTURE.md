@@ -70,6 +70,14 @@ territoriadf/
 
 L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés i Telegram); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
 
+Un mòdul gran es parteix i el fitxer de l'entrada només ajunta les peces, perquè els cridadors i els tests continuen veient un sol objecte o una sola funció:
+
+- `monitoringRepository.ts` → `repositories/monitoring/` (per domini) i `hidrantsRepository.ts` → `repositories/hidrants/` (consultes, escriptures bàsiques i estat de sincronització).
+- `services/osmPushSync.ts` → `services/osmPush/` (`items`: crear, actualitzar i esborrar un hidrant; `notify`: l'avís de conflictes).
+- `routes/monitoring.ts`, `routes/osm.ts` i `routes/telegram.ts` → un directori germà amb els `register*Routes()` de cada grup de rutes i un `shared.ts` només per al que fan servir dos mòduls o més (guards i, al monitoratge, les respostes). Un esquema d'una sola ruta viu al mòdul que la declara.
+
+`back/eslint.config.mjs` imposa 300 línies de codi per fitxer i no té cap excepció (V6-05 i V4-19): qui arribi al sostre parteix el fitxer, com aquests.
+
 La connexió s'obre amb `createDatabase(path)` (`back/src/db/database.ts`), que retorna `{ sqlite, db, inTransaction, close }`; la del procés viu a `back/src/db/index.ts` i `buildApp({ database })` la decideix per a l'aplicació que construeix (ADR 0016). `runMigrations(handle)` (`back/src/db/migrate.ts`) és l'únic lloc del procediment de migració: el fan servir `npm run db:migrate -w back` i el setup de la suite.
 
 Els tests del front viuen al costat del codi que proven (`*.test.ts` / `*.test.tsx`), no en una carpeta `tests/` separada.
