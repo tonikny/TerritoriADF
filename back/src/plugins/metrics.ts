@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { flushEngineUsage } from "../services/engineUsage.js";
 import { dayOf, subtractDays } from "../services/monitoring/dates.js";
 import { runRetentionIfDue } from "../services/monitoringRetention.js";
 
@@ -222,6 +223,9 @@ export function resetStats(): void {
  */
 function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
+  // L'ús dels motors viu al seu buffer (`services/engineUsage.ts`): les mostres
+  // dels últims 60 s s'hi sumen sense tocar el disc.
+  flushEngineUsage();
 
   // Les alertes han de veure el tick **anterior**: si escrivim `last_tick_at`
   // abans, la regla de «el monitoratge no desa» sempre llegiria zero.

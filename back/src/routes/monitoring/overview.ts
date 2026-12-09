@@ -116,6 +116,7 @@ export function registerOverviewRoutes(
         daily: dailySeries(byDay, today, days),
         routes,
         users,
+        engines: MonitoringRepository.engineUsage(from, today),
         monitor: monitorHealth(),
       };
 

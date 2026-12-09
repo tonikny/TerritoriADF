@@ -444,7 +444,14 @@ describe("retenció", () => {
     });
 
     // El vell s'esborra abans que la minimització hi passi.
-    expect(removed).toEqual({ events: 1, access: 1, minimized: 0, stats: 1, activity: 0 });
+    expect(removed).toEqual({
+      events: 1,
+      access: 1,
+      minimized: 0,
+      stats: 1,
+      engines: 0,
+      activity: 0,
+    });
     expect(MonitoringRepository.listIssueEvents(issue.id).map((event) => event.id)).toEqual([
       "event-fresc",
     ]);

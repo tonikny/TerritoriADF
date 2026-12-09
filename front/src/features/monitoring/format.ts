@@ -1,5 +1,11 @@
 // Formats curts del panell de monitoratge. Són purs perquè es puguin provar
 // sense pintar res: la resta del panell només decideix què es mostra.
+import type {
+  MapEngineId,
+  MapEngineReason,
+  MonitoringEngineUsage,
+} from "@territoriadf/contracts/monitoring";
+
 import { timeAgo } from "@/utils/timeAgo";
 
 /** «fa 3 min» a partir d'un ISO; «—» quan no hi ha hora. */
@@ -40,6 +46,59 @@ export function barWidth(value: number, max: number): string {
   }
   return `${Math.max(2, Math.round((value / max) * 100))}%`;
 }
+
+/**
+ * Agrupa l'ús de motors per motor, de més a menys, amb els motius de cadascun.
+ * És el que pinta la secció «Motors de mapa» del resum (V4-20).
+ */
+export function engineTotals(rows: readonly MonitoringEngineUsage[]): {
+  engine: MapEngineId;
+  count: number;
+  reasons: { reason: MapEngineReason; count: number }[];
+}[] {
+  const byEngine = new Map<
+    MapEngineId,
+    { engine: MapEngineId; count: number; reasons: { reason: MapEngineReason; count: number }[] }
+  >();
+
+  for (const row of rows) {
+    const entry = byEngine.get(row.engine) ?? { engine: row.engine, count: 0, reasons: [] };
+    entry.count += row.count;
+    entry.reasons.push({ reason: row.reason, count: row.count });
+    byEngine.set(row.engine, entry);
+  }
+
+  return [...byEngine.values()]
+    .map((entry) => ({
+      ...entry,
+      reasons: entry.reasons.sort((a, b) => b.count - a.count),
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
+/** Percentatge amb una decimal sobre un total: «82,4 %». */
+export function shareText(value: number, total: number): string {
+  if (total <= 0) {
+    return "—";
+  }
+  return `${((value / total) * 100).toFixed(1).replace(".", ",")} %`;
+}
+
+/** Etiqueta de cada motor de mapa al panell. */
+export const ENGINE_LABELS = {
+  maplibre: "MapLibre",
+  leaflet: "Leaflet",
+} as const;
+
+/** Etiqueta de cada motiu pel qual s'ha triat el motor. */
+export const ENGINE_REASON_LABELS = {
+  url: "URL",
+  session_fallback: "sessió",
+  preference: "preferència",
+  webgl2: "WebGL2",
+  "no-webgl2": "sense WebGL2",
+  failure: "error fatal",
+} as const;
 
 /** Etiqueta curta de cada tipus d'event d'accés. */
 export const ACCESS_KIND_LABELS = {

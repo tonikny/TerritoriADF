@@ -13,7 +13,8 @@ import { enqueueClientError } from "../services/clientErrorIssues.js";
 /**
  * `POST /api/client-errors` — errors que només veu el navegador.
  *
- * És l'única ruta d'escriptura oberta sense sessió: els errors de la pantalla
+ * És una de les dues rutes d'escriptura obertes sense sessió (l'altra, el
+ * comptador anònim del motor de mapa, `POST /api/map-engine`): els errors de la pantalla
  * de login també compten i el client no hi pot enviar credencials. Per això el
  * cos és petit i tancat (4 KB, camps acotats) i hi ha un fre per IP de 20
  * peticions per minut. El guard d'origen (`plugins/originGuard.ts`) ja rebutja

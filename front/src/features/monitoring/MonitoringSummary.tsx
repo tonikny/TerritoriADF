@@ -4,7 +4,17 @@ import { apiErrorMessage } from "@/shared/api/client";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { compactSelectClass } from "@/styles/uiStyles";
-import { agoText, barWidth, clockText, msText, rateText } from "./format";
+import {
+  agoText,
+  barWidth,
+  clockText,
+  ENGINE_LABELS,
+  ENGINE_REASON_LABELS,
+  engineTotals,
+  msText,
+  rateText,
+  shareText,
+} from "./format";
 import { useMonitoringOverview } from "./useMonitoring";
 
 /** Número gran amb la seva etiqueta. */
@@ -29,6 +39,8 @@ export function MonitoringSummary() {
   const overview = useMonitoringOverview(days, open);
   const data = overview.data;
   const maxRequests = Math.max(1, ...(data?.routes.map((route) => route.requests) ?? []));
+  const engines = engineTotals(data?.engines ?? []);
+  const engineTotal = engines.reduce((sum, engine) => sum + engine.count, 0);
 
   return (
     <CollapsibleSection
@@ -76,6 +88,32 @@ export function MonitoringSummary() {
               {data.counters.api_errors} errors 5xx); les {data.counters.unmatched} a rutes
               inexistents queden fora.
             </div>
+
+            {engines.length > 0 && (
+              <div className="space-y-1 text-xs">
+                <div className="text-muted leading-snug">
+                  Motors de mapa: {engineTotal} resolucions al període. És un comptador anònim (ni
+                  IP ni usuari); les càrregues sense avís no hi surten.
+                </div>
+                {engines.map((engine) => (
+                  <div key={engine.engine} className="border-t border-border pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-ink">
+                        {ENGINE_LABELS[engine.engine]} ({engine.count})
+                      </span>
+                      <span className="tabular-nums text-muted">
+                        {shareText(engine.count, engineTotal)}
+                      </span>
+                    </div>
+                    <div className="text-muted leading-snug">
+                      {engine.reasons
+                        .map((reason) => `${ENGINE_REASON_LABELS[reason.reason]}: ${reason.count}`)
+                        .join(" · ")}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="text-xs text-muted leading-snug">
               Últim tick: {agoText(data.monitor.last_tick_at)} · Últim digest:{" "}

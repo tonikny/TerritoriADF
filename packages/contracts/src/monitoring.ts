@@ -109,6 +109,37 @@ export interface RequestStat {
   ms_le_1000: number;
 }
 
+/**
+ * Motors de mapa que el navegador pot resoldre (`front/src/map/core/engineSelection.ts`).
+ * És un comptador anònim: ni IP, ni usuari, ni sessió (V4-20).
+ */
+export const MAP_ENGINES = ["maplibre", "leaflet"] as const;
+
+export type MapEngineId = (typeof MAP_ENGINES)[number];
+
+/**
+ * Per què s'ha triat el motor: `url` (`?engine=`), `session_fallback` (la sessió
+ * ja va caure a Leaflet), `preference` (Configuració), `webgl2`/`no-webgl2`
+ * (automàtic) o `failure` (error fatal del motor que força el canvi).
+ */
+export const MAP_ENGINE_REASONS = [
+  "url",
+  "session_fallback",
+  "preference",
+  "webgl2",
+  "no-webgl2",
+  "failure",
+] as const;
+
+export type MapEngineReason = (typeof MAP_ENGINE_REASONS)[number];
+
+/** Fila de `map_engine_daily`: resolucions de motor del dia, per motiu. */
+export interface MonitoringEngineUsage {
+  engine: MapEngineId;
+  reason: MapEngineReason;
+  count: number;
+}
+
 /** Fila de `user_activity_daily`: peticions d'un usuari en un dia. */
 export interface UserActivityDay {
   /** `YYYY-MM-DD` en hora local d'Europa/Madrid. */
@@ -217,6 +248,12 @@ export interface MonitoringOverview {
   routes: MonitoringRouteSummary[];
   /** Els 10 usuaris amb més peticions del període. */
   users: MonitoringActiveUser[];
+  /**
+   * Resolucions de motor de mapa del període, per motor i motiu. És la dada que
+   * fa decidible el futur de Leaflet (V4-20); les càrregues sense informar no hi
+   * són i no es poden deduir.
+   */
+  engines: MonitoringEngineUsage[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */
   monitor: MonitoringMonitorHealth;
 }

@@ -6,9 +6,11 @@ import {
   markEngineFailure,
   readEnginePreference,
   resolveEngine,
+  resolveEngineDecision,
   storeEnginePreference,
   type EnginePreference,
 } from "@/map/core/engineSelection";
+import { reportEngineUsage } from "@/map/core/engineUsage";
 import type { EngineId, FocusCommand, ViewState } from "@/map/core/types";
 
 /**
@@ -36,7 +38,9 @@ export function useMapEngine({
       setPreference(next);
       storeEnginePreference(next);
       clearFocus();
-      setEngine(resolveEngine(next));
+      const decision = resolveEngineDecision(next);
+      setEngine(decision.engine);
+      reportEngineUsage(decision.engine, decision.reason);
       if (view) {
         requestFocus({ kind: "point", position: view.center, zoom: view.zoom });
       }
@@ -48,6 +52,8 @@ export function useMapEngine({
     markEngineFailure();
     clearFocus();
     setEngine("leaflet");
+    // Un error fatal és la dada que més importa: quantes sessions cauen a Leaflet.
+    reportEngineUsage("leaflet", "failure");
     if (view) {
       requestFocus({ kind: "point", position: view.center, zoom: view.zoom });
     }

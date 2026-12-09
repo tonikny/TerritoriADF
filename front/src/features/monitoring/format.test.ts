@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agoText, barWidth, clockText, msText, rateText } from "./format";
+import { agoText, barWidth, clockText, engineTotals, msText, rateText, shareText } from "./format";
 
 describe("formats del monitoratge", () => {
   it("deixa un guió quan no hi ha hora", () => {
@@ -27,6 +27,29 @@ describe("formats del monitoratge", () => {
     expect(msText(12.4)).toBe("12 ms");
     expect(rateText(1.28)).toBe("1,3 ‰");
     expect(rateText(0)).toBe("0,0 ‰");
+  });
+
+  it("calcula el percentatge d'un total i el guió sense mostra", () => {
+    expect(shareText(90, 100)).toBe("90,0 %");
+    expect(shareText(1, 3)).toBe("33,3 %");
+    expect(shareText(0, 0)).toBe("—");
+  });
+
+  it("agrupa l'ús dels motors per motor i motiu, de més a menys", () => {
+    const totals = engineTotals([
+      { engine: "leaflet", reason: "webgl2" as const, count: 2 },
+      { engine: "maplibre", reason: "webgl2" as const, count: 90 },
+      { engine: "leaflet", reason: "no-webgl2" as const, count: 8 },
+    ]);
+
+    expect(totals.map((engine) => [engine.engine, engine.count])).toEqual([
+      ["maplibre", 90],
+      ["leaflet", 10],
+    ]);
+    expect(totals[1]?.reasons).toEqual([
+      { reason: "no-webgl2", count: 8 },
+      { reason: "webgl2", count: 2 },
+    ]);
   });
 
   it("dona una amplada proporcional amb un mínim visible", () => {

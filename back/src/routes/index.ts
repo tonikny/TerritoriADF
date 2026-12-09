@@ -14,6 +14,7 @@ import { registerE2ERoutes } from "./e2e.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerHidrantRoutes } from "./hidrants.js";
 import { registerIncidenciaRoutes } from "./incidencies.js";
+import { registerMapEngineRoutes } from "./mapEngine.js";
 import { registerMonitoringRoutes } from "./monitoring.js";
 import { registerOsmRoutes } from "./osm.js";
 import { registerOverpassRoutes } from "./overpass.js";
@@ -35,6 +36,7 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerHealthRoutes(app);
   registerAppConfigRoutes(app);
   registerClientErrorRoutes(app);
+  registerMapEngineRoutes(app, deps);
   registerAuthRoutes(app);
   registerAccessRoutes(app);
   registerAdfDetailRoutes(app);

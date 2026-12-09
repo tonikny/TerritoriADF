@@ -1,3 +1,5 @@
+import type { MapEngineReason } from "@territoriadf/contracts/monitoring";
+
 import { getQueryParam } from "@/utils/urlParams";
 import { storageKey } from "@/utils/storageKeys";
 import type { EngineId } from "./types";
@@ -87,21 +89,48 @@ export function resolveEngine(
   preferenceOverride?: EnginePreference,
   webgl2: boolean = detectWebgl2(),
 ): EngineId {
+  return resolveEngineDecision(preferenceOverride, webgl2).engine;
+}
+
+/** La decisió amb el motiu: el que es compta al backend (V4-20). */
+export interface EngineDecision {
+  engine: EngineId;
+  reason: MapEngineReason;
+}
+
+/**
+ * La mateixa decisió que `resolveEngine`, amb el motiu. El motiu viatja a
+ * `POST /api/map-engine` per poder dir quants navegadors cauen a Leaflet i per
+ * què, sense haver de deduir-ho de la versió ni del navegador.
+ */
+export function resolveEngineDecision(
+  preferenceOverride?: EnginePreference,
+  webgl2: boolean = detectWebgl2(),
+): EngineDecision {
   const preference = preferenceOverride ?? readEnginePreference();
   // Un `?engine=` explícit ha de poder forçar el motor encara que la sessió
   // hagi caigut abans a Leaflet per un error fatal.
   const urlEngine = preferenceOverride === undefined ? getQueryParam("engine") : null;
   if (urlEngine === "maplibre" || urlEngine === "leaflet") {
-    return urlEngine === "maplibre" && webgl2 ? "maplibre" : "leaflet";
+    if (urlEngine === "maplibre") {
+      return webgl2
+        ? { engine: "maplibre", reason: "url" }
+        : { engine: "leaflet", reason: "no-webgl2" };
+    }
+    return { engine: "leaflet", reason: "url" };
   }
   if (hasSessionFallback()) {
-    return "leaflet";
+    return { engine: "leaflet", reason: "session_fallback" };
   }
   if (preference === "leaflet") {
-    return "leaflet";
+    return { engine: "leaflet", reason: "preference" };
   }
   if (preference === "maplibre") {
-    return webgl2 ? "maplibre" : "leaflet";
+    return webgl2
+      ? { engine: "maplibre", reason: "preference" }
+      : { engine: "leaflet", reason: "no-webgl2" };
   }
-  return webgl2 ? "maplibre" : "leaflet";
+  return webgl2
+    ? { engine: "maplibre", reason: "webgl2" }
+    : { engine: "leaflet", reason: "no-webgl2" };
 }

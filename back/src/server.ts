@@ -3,6 +3,7 @@ import { buildApp } from "./app.js";
 import { config } from "./utils/config.js";
 import { logger } from "./utils/logger.js";
 import { flushStats } from "./plugins/metrics.js";
+import { flushEngineUsage } from "./services/engineUsage.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
 import { telegramConfigured } from "./utils/telegram.js";
 
@@ -76,8 +77,10 @@ const start = async (): Promise<void> => {
       /* noop */
     }
     stopMqttService();
-    // Últim abocament de les mètriques: l'interval de 60 s pot no haver arribat.
+    // Últim abocament de les mètriques i de l'ús dels motors: l'interval de
+    // 60 s pot no haver arribat.
     flushStats();
+    flushEngineUsage();
     try {
       database.close();
     } catch {

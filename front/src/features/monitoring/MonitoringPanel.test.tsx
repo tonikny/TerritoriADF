@@ -48,6 +48,10 @@ const fixtures = vi.hoisted(() => {
         },
       ],
       users: [],
+      engines: [
+        { engine: "maplibre", reason: "webgl2", count: 90 },
+        { engine: "leaflet", reason: "no-webgl2", count: 10 },
+      ],
       monitor: {
         last_tick_at: lastSeen,
         last_digest_on: "2026-12-04",
