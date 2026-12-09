@@ -70,7 +70,13 @@ territoriadf/
 
 L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés i Telegram); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
 
-Un repositori gran es parteix i el fitxer de l'entitat només ajunta les peces, perquè els cridadors i els tests continuen veient un sol objecte: `monitoringRepository.ts` ho fa amb `repositories/monitoring/` (per domini) i `hidrantsRepository.ts` amb `repositories/hidrants/` (consultes, escriptures bàsiques i estat de sincronització). Les peces noves queden per sota de les 300 línies de codi que imposa `max-lines`, i la llista de sostres de `back/eslint.config.mjs` només pot minvar (V6-05, V7-05).
+Un mòdul gran es parteix i el fitxer de l'entrada només ajunta les peces, perquè els cridadors i els tests continuen veient un sol objecte o una sola funció:
+
+- `monitoringRepository.ts` → `repositories/monitoring/` (per domini) i `hidrantsRepository.ts` → `repositories/hidrants/` (consultes, escriptures bàsiques i estat de sincronització).
+- `services/osmPushSync.ts` → `services/osmPush/` (`items`: crear, actualitzar i esborrar un hidrant; `notify`: l'avís de conflictes).
+- `routes/monitoring.ts`, `routes/osm.ts` i `routes/telegram.ts` → un directori germà amb els `register*Routes()` de cada grup de rutes i un `shared.ts` amb els esquemes i els guards.
+
+`back/eslint.config.mjs` imposa 300 línies de codi per fitxer i no té cap excepció (V6-05 i V4-19): qui arribi al sostre parteix el fitxer, com aquests.
 
 La connexió s'obre amb `createDatabase(path)` (`back/src/db/database.ts`), que retorna `{ sqlite, db, inTransaction, close }`; la del procés viu a `back/src/db/index.ts` i `buildApp({ database })` la decideix per a l'aplicació que construeix (ADR 0016). `runMigrations(handle)` (`back/src/db/migrate.ts`) és l'únic lloc del procediment de migració: el fan servir `npm run db:migrate -w back` i el setup de la suite.
 

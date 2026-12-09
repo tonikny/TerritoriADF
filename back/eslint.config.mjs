@@ -58,49 +58,16 @@ export default tseslint.config(
       "@typescript-eslint/no-unsafe-return": "error",
     },
   },
-  // V6-05: el creixement té fre. Es compten les línies de codi (sense buides
-  // ni comentaris), i el límit és el dels mòduls del monitoratge. Els sostres
-  // de sota són el deute que queda: només poden minvar.
+  // V6-05 i V4-19: el creixement té fre i el sostre és el mateix per a tothom.
+  // Es compten les línies de codi (sense buides ni comentaris) i no hi ha cap
+  // excepció: qui arribi a 300 parteix el fitxer en mòduls, com fan `services/
+  // monitoring/`, `services/osmPush/`, `routes/osm/`, `repositories/hidrants/`
+  // o `routes/telegram/`.
   {
     files: ["src/**/*.ts"],
 
     rules: {
       "max-lines": maxLinesAt(300),
-    },
-  },
-
-  // Sostres de mida (V6-05/V7-05): cada excepció té el nombre de línies de codi
-  // que té avui. Si creix, falla; si es parteix, baixa el sostre i no s'hi
-  // afegeix res de nou.
-  {
-    files: ["src/db/schema.ts"],
-
-    rules: {
-      "max-lines": maxLinesAt(328),
-    },
-  },
-
-  {
-    files: ["src/routes/osm.ts"],
-
-    rules: {
-      "max-lines": maxLinesAt(364),
-    },
-  },
-
-  {
-    files: ["src/routes/telegram.ts"],
-
-    rules: {
-      "max-lines": maxLinesAt(332),
-    },
-  },
-
-  {
-    files: ["src/services/osmPushSync.ts"],
-
-    rules: {
-      "max-lines": maxLinesAt(404),
     },
   },
 );
