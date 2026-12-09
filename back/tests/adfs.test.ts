@@ -124,9 +124,11 @@ describe("endpoints de plataforma", () => {
       max_hydrant_move_meters: number;
       min_password_length: number;
       role_permissions: Record<string, string[]>;
+      manuals_url: string | null;
     }>();
     expect(body.max_hydrant_move_meters).toBe(50);
     expect(body.min_password_length).toBe(8);
+    expect(body.manuals_url).toBeNull();
     expect(body.role_permissions.admin).toContain("manage_adfs");
     expect(body.role_permissions.voluntari).not.toContain("manage_users");
   });
