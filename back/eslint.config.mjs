@@ -73,14 +73,6 @@ export default tseslint.config(
   // que té avui. Si creix, falla; si es parteix, baixa el sostre i no s'hi
   // afegeix res de nou.
   {
-    files: ["src/db/repositories/hidrantsRepository.ts"],
-
-    rules: {
-      "max-lines": maxLinesAt(391),
-    },
-  },
-
-  {
     files: ["src/db/schema.ts"],
 
     rules: {
