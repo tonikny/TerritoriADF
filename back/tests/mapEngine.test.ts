@@ -111,6 +111,25 @@ describe("POST /api/map-engine", () => {
     expect(response.json()).toMatchObject({ code: "ORIGIN_NOT_ALLOWED" });
   });
 
+  it("aboca el buffer pendent en tancar l'aplicació", async () => {
+    const local = await createTestApp();
+    const response = await local.inject({
+      method: "POST",
+      url: "/api/map-engine",
+      payload: { engine: "leaflet", reason: "failure" },
+      headers: { host: "localhost", origin: "http://localhost" },
+    });
+    expect(response.statusCode).toBe(204);
+    // Encara no hi és: el buffer només viu en memòria.
+    expect(mapEngineDailyCount()).toBe(0);
+
+    await local.close();
+
+    expect(MonitoringRepository.listEngineUsage(dayOf(new Date().toISOString()))).toEqual([
+      { engine: "leaflet", reason: "failure", count: 1 },
+    ]);
+  });
+
   it("el resum del monitoratge retorna l'ús dels motors del període", async () => {
     await report({ engine: "maplibre", reason: "webgl2" });
     await report({ engine: "leaflet", reason: "failure" });

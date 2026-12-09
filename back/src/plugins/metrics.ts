@@ -295,9 +295,12 @@ export function registerMetrics(app: FastifyInstance, deps: ServiceDeps = defaul
     done();
   });
 
-  // Si algú tanca l'aplicació (shutdown o un test), el temporitzador no queda viu.
+  // Si algú tanca l'aplicació (shutdown o un test), el temporitzador no queda
+  // viu i l'última mostra dels motors arriba a la BD: el buffer dels motors no
+  // té interval propi i aquesta és la garantia que no es perd en tancar.
   app.addHook("onClose", () => {
     stopMetricsTimer();
+    flushEngineUsage();
   });
 
   startMetricsTimer(deps);
