@@ -57,7 +57,7 @@ Quan obres un hidrant o una incidència, el contingut del panell canvia per la s
 | Vermell apagat | Fora de servei, sense revisió aquest any |
 | Negre          | No hi ha data de revisió coneguda        |
 
-A la pestanya **Ajuda** tens la llegenda en un acordió i l'enllaç al manual del públic.
+A la pestanya **Ajuda** tens la llegenda en un acordió i pots obrir el manual del públic sense sortir de l'app.
 
 ---
 

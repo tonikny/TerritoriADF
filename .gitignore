@@ -72,3 +72,10 @@ mosquitto/config/mosquitto.conf
 # Git no hi entra sol perquè té .git propi; ho deixem explícit per a
 # `git add -A` i perquè cap eina no el confongui amb codi del projecte.
 /local-doc/
+
+# Visualització amb CodeCharta
+territoriadf.cc.json.gz
+
+# visualització amb Arclens
+.arclens/cache.json
+graph.json
