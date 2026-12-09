@@ -1,13 +1,21 @@
-import {
-  sqliteTable,
-  text,
-  integer,
-  real,
-  unique,
-  index,
-  primaryKey,
-} from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
+import {
+  accessEventConstraints,
+  accessTokenConstraints,
+  auditLogConstraints,
+  hidrantConstraints,
+  incidenciaConstraints,
+  incidenciaEventConstraints,
+  monitoringEventConstraints,
+  monitoringIssueConstraints,
+  mqttUserConstraints,
+  requestStatsConstraints,
+  telegramBotConstraints,
+  telegramLinkConstraints,
+  userActivityConstraints,
+  userConstraints,
+} from "./constraints.js";
 import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
 import {
   ACCESS_EVENT_KINDS,
@@ -79,11 +87,7 @@ export const hidrants = sqliteTable(
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
     updated_at: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    adfIdx: index("idx_hidrants_adf").on(t.adf_id),
-    osmIdIdx: index("idx_hidrants_osm_id").on(t.osm_id),
-    syncStatusIdx: index("idx_hidrants_sync_status").on(t.sync_status),
-  }),
+  (t) => hidrantConstraints(t),
 );
 
 export const users = sqliteTable(
@@ -100,11 +104,7 @@ export const users = sqliteTable(
     role: text("role", { enum: ["admin", "coordinador", "voluntari"] }).default("voluntari"),
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    usernameIdx: index("idx_users_username").on(t.username),
-    adfIdx: index("idx_users_adf").on(t.adf_id),
-    unq: unique().on(t.username),
-  }),
+  (t) => userConstraints(t),
 );
 
 /** Enllaços d'accés d'un sol ús (/acces/<token>): només es desa el hash del token. */
@@ -121,10 +121,7 @@ export const accessTokens = sqliteTable(
     used_at: text("used_at"), // ISO un cop consumit
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    codeUnq: unique().on(t.code_hash), // un sol ús
-    userIdIdx: index("idx_access_tokens_user_id").on(t.user_id),
-  }),
+  (t) => accessTokenConstraints(t),
 );
 
 export const mqttUsers = sqliteTable(
@@ -140,10 +137,7 @@ export const mqttUsers = sqliteTable(
     enabled: integer("enabled", { mode: "boolean" }).default(false),
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    userIdIdx: index("idx_mqtt_users_user_id").on(t.user_id),
-    mqttUsernameUnq: unique().on(t.mqtt_username),
-  }),
+  (t) => mqttUserConstraints(t),
 );
 
 export const incidencies = sqliteTable(
@@ -167,10 +161,7 @@ export const incidencies = sqliteTable(
     creat_at: text("creat_at").default(sql`CURRENT_TIMESTAMP`),
     actualitzat_at: text("actualitzat_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    adfIdx: index("idx_incidencies_adf").on(t.adf_id),
-    estatIdx: index("idx_incidencies_estat").on(t.estat),
-  }),
+  (t) => incidenciaConstraints(t),
 );
 
 export const incidencia_events = sqliteTable(
@@ -186,9 +177,7 @@ export const incidencia_events = sqliteTable(
     dades: text("dades", { mode: "json" }).$type<IncidenciaEventDades>().default({}),
     creat_at: text("creat_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    incidenciaIdx: index("idx_events_incidencia").on(t.incidencia_id),
-  }),
+  (t) => incidenciaEventConstraints(t),
 );
 
 export const telegramBots = sqliteTable(
@@ -212,11 +201,7 @@ export const telegramBots = sqliteTable(
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
     updated_at: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    adfUnq: unique().on(t.adf_id), // una ADF = un bot actiu
-    botUnq: unique().on(t.bot_id), // un bot = una ADF
-    chatUnq: unique().on(t.chat_id), // un grup = una ADF
-  }),
+  (t) => telegramBotConstraints(t),
 );
 
 export const telegramLinks = sqliteTable(
@@ -231,9 +216,7 @@ export const telegramLinks = sqliteTable(
     used_at: text("used_at"), // ISO un cop consumit
     created_at: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   },
-  (t) => ({
-    codeUnq: unique().on(t.code_hash), // un sol ús
-  }),
+  (t) => telegramLinkConstraints(t),
 );
 
 // --- Monitoratge intern ---
@@ -279,12 +262,7 @@ export const monitoringIssues = sqliteTable(
     // cooldown sobrevisqui un reinici.
     last_alert_at: text("last_alert_at"),
   },
-  (t) => ({
-    fingerprintUnq: unique().on(t.fingerprint),
-    lastSeenIdx: index("idx_monitoring_issues_last_seen").on(t.last_seen),
-    // El panell filtra per estat i ordena per `last_seen` (ADR 0025, M-08).
-    statusLastSeenIdx: index("idx_monitoring_issues_status_last_seen").on(t.status, t.last_seen),
-  }),
+  (t) => monitoringIssueConstraints(t),
 );
 
 /** Una ocurrència completa d'un error agrupat (retenció: 30 dies). */
@@ -302,10 +280,7 @@ export const monitoringEvents = sqliteTable(
     stack: text("stack"), // truncat a ~20 marcs
     context: text("context", { mode: "json" }).$type<MonitoringEventContext>().default({}),
   },
-  (t) => ({
-    issueAtIdx: index("idx_monitoring_events_issue_at").on(t.issue_id, t.at),
-    atIdx: index("idx_monitoring_events_at").on(t.at),
-  }),
+  (t) => monitoringEventConstraints(t),
 );
 
 /**
@@ -325,12 +300,7 @@ export const accessEvents = sqliteTable(
     user_agent: text("user_agent"), // truncat a 200 caràcters
     request_id: text("request_id"),
   },
-  (t) => ({
-    atIdx: index("idx_access_events_at").on(t.at),
-    userAtIdx: index("idx_access_events_user_at").on(t.user_id, t.at),
-    // El resum compta per resultat en una finestra de temps (ADR 0025, M-08).
-    resultAtIdx: index("idx_access_events_result_at").on(t.result, t.at),
-  }),
+  (t) => accessEventConstraints(t),
 );
 
 /** Resum diari per petició (retenció: 400 dies). */
@@ -352,10 +322,7 @@ export const requestStats = sqliteTable(
     ms_le_300: integer("ms_le_300").notNull().default(0),
     ms_le_1000: integer("ms_le_1000").notNull().default(0),
   },
-  (t) => ({
-    dayIdx: index("idx_request_stats_day").on(t.day),
-    pk: primaryKey({ columns: [t.day, t.method, t.route] }),
-  }),
+  (t) => requestStatsConstraints(t),
 );
 
 /** Peticions d'un usuari en un dia (retenció: 400 dies). */
@@ -367,9 +334,7 @@ export const userActivityDaily = sqliteTable(
     requests: integer("requests").notNull().default(0),
     last_at: text("last_at"),
   },
-  (t) => ({
-    pk: primaryKey({ columns: [t.day, t.user_id] }),
-  }),
+  (t) => userActivityConstraints(t),
 );
 
 /**
@@ -405,9 +370,5 @@ export const auditLog = sqliteTable(
     adf_id: integer("adf_id"),
     summary: text("summary").notNull(), // truncat a 500 caràcters
   },
-  (t) => ({
-    atIdx: index("idx_audit_log_at").on(t.at),
-    entityIdx: index("idx_audit_log_entity_entity_id").on(t.entity, t.entity_id),
-    adfAtIdx: index("idx_audit_log_adf_at").on(t.adf_id, t.at),
-  }),
+  (t) => auditLogConstraints(t),
 );

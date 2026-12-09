@@ -104,6 +104,69 @@ describe("taules STRICT (0019)", () => {
   });
 });
 
+describe("claus CHECK (0020)", () => {
+  /** Una BD migrada i buida, llesta per provar una restricció. */
+  function migrated(): DatabaseHandle {
+    const { handle } = open();
+    runMigrations(handle);
+    return handle;
+  }
+
+  it("accepta els valors de les llistes i rebutja la resta", () => {
+    const handle = migrated();
+
+    handle.sqlite
+      .prepare(
+        "INSERT INTO hidrants (id, lat, lon, sync_status) VALUES ('ok', 41.6, 1.5, 'REVIEW')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO hidrants (id, lat, lon, sync_status) VALUES ('dolent', 41.6, 1.5, 'INVENTAT')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("rebutja coordenades fora de rang, rols i entitats desconeguts", () => {
+    const handle = migrated();
+
+    expect(() =>
+      handle.sqlite.prepare("INSERT INTO hidrants (id, lat, lon) VALUES ('fora', 200, 1.5)").run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO users (id, username, password_hash, role) VALUES ('u', 'u', 'x', 'superadmin')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO audit_log (at, actor_id, action, entity, summary) VALUES ('2026-01-01T00:00:00Z', 'u', 'prova', 'no_existeix', 'prova')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("rebutja comptadors negatius", () => {
+    const handle = migrated();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO monitoring_issues (fingerprint, code, method, route, count, first_seen, last_seen) VALUES ('fp', 'INTERNAL_ERROR', 'GET', '/api/x', -1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+});
+
 describe("inTransaction", () => {
   it("desfà les escriptures si la funció llança", () => {
     const { handle } = open();
