@@ -65,6 +65,7 @@ Com funciona amb detall: [docs/OSM_SYNC.md](docs/OSM_SYNC.md).
 - **Producció**: el projecte s'orquestra amb Docker Compose. Les comandes principals (`docker:deploy`, `docker:logs`, etc) són a [docs/DEV.md](docs/DEV.md).
 - **Tests**: [docs/TESTING.md](docs/TESTING.md).
 - **App instal·lable i mode sense connexió**: [docs/PWA.md](docs/PWA.md).
+- **Manuals d'ús per rol**: [públic](docs/manuals/public.md), [voluntari](docs/manuals/voluntari.md), [coordinador](docs/manuals/coordinador.md) i [administrador](docs/manuals/admin.md).
 
 ---
 
