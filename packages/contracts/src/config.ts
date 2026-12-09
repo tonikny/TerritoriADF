@@ -12,6 +12,4 @@ export interface AppConfig {
   min_password_length: number;
   /** Capacitats de cada rol, per a la vista prèvia de l'admin. */
   role_permissions: Record<Role, readonly Permission[]>;
-  /** URL base dels manuals d'ús; `null` si el desplegament no els publica. */
-  manuals_url: string | null;
 }

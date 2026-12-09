@@ -2,39 +2,32 @@ import { describe, expect, it } from "vitest";
 
 import { manualsForRole } from "./manuals";
 
-const BASE = "https://example.test/manuals/";
-
-function files(role: string | null): string[] {
-  return manualsForRole(role, BASE).map((manual) => manual.file);
+function keys(role: string | null): string[] {
+  return manualsForRole(role).map((manual) => manual.key);
 }
 
 describe("manualsForRole", () => {
   it("l'admin veu tots els manuals", () => {
-    expect(files("admin")).toEqual(["admin.md", "coordinador.md", "voluntari.md", "public.md"]);
+    expect(keys("admin")).toEqual(["admin", "coordinador", "voluntari", "public"]);
   });
 
   it("el coordinador veu el seu i els inferiors", () => {
-    expect(files("coordinador")).toEqual(["coordinador.md", "voluntari.md", "public.md"]);
+    expect(keys("coordinador")).toEqual(["coordinador", "voluntari", "public"]);
   });
 
   it("el voluntari veu el seu i el del públic", () => {
-    expect(files("voluntari")).toEqual(["voluntari.md", "public.md"]);
+    expect(keys("voluntari")).toEqual(["voluntari", "public"]);
   });
 
   it("el públic i els rols desconeguts només veuen el manual del públic", () => {
-    expect(files("public")).toEqual(["public.md"]);
-    expect(files(null)).toEqual(["public.md"]);
-    expect(files("altres")).toEqual(["public.md"]);
+    expect(keys("public")).toEqual(["public"]);
+    expect(keys(null)).toEqual(["public"]);
+    expect(keys("altres")).toEqual(["public"]);
   });
 
-  it("resol l'URL base sense duplicar la barra final", () => {
-    expect(manualsForRole("voluntari", BASE)[0]?.url).toBe(
-      "https://example.test/manuals/voluntari.md",
-    );
-  });
+  it("carrega el contingut del manual inclòs al bundle", async () => {
+    const [admin] = manualsForRole("admin");
 
-  it("sense URL base no retorna cap manual", () => {
-    expect(manualsForRole("admin", null)).toEqual([]);
-    expect(manualsForRole("admin", "")).toEqual([]);
+    await expect(admin!.loadContent()).resolves.toContain("# Manual de l'administrador");
   });
 });

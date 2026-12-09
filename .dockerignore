@@ -39,8 +39,10 @@ mosquitto/certs
 **/*.tgz
 **/*.tar.gz
 
-# Documentació (docs/ és públic; local-doc/ és el repo privat niat)
-docs
+# Documentació: el build del front només necessita els manuals d'ús.
+docs/**
+!docs/manuals/
+!docs/manuals/**
 *.md
 local-doc
 

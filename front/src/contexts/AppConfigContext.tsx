@@ -17,7 +17,6 @@ interface AppConfigContextType {
   maxHidrantMoveMeters: number | null;
   minPasswordLength: number;
   rolePermissions: AppConfig["role_permissions"] | null;
-  manualsUrl: string | null;
 }
 
 const AppConfigContext = createContext<AppConfigContextType | undefined>(undefined);
@@ -39,7 +38,6 @@ export const AppConfigProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       minPasswordLength:
         typeof minLength === "number" && minLength > 0 ? minLength : DEFAULT_MIN_PASSWORD_LENGTH,
       rolePermissions: data?.role_permissions ?? null,
-      manualsUrl: data?.manuals_url?.trim() || null,
     };
   }, [data]);
 
