@@ -12,8 +12,8 @@ import {
   ENGINE_REASON_LABELS,
   engineTotals,
   msText,
+  perHundredText,
   rateText,
-  shareText,
 } from "./format";
 import { useMonitoringOverview } from "./useMonitoring";
 
@@ -41,6 +41,7 @@ export function MonitoringSummary() {
   const maxRequests = Math.max(1, ...(data?.routes.map((route) => route.requests) ?? []));
   const engines = engineTotals(data?.engines ?? []);
   const engineTotal = engines.reduce((sum, engine) => sum + engine.count, 0);
+  const activeUsers = data?.counters.active_users ?? 0;
 
   return (
     <CollapsibleSection
@@ -92,18 +93,16 @@ export function MonitoringSummary() {
             {engines.length > 0 && (
               <div className="space-y-1 text-xs">
                 <div className="text-muted leading-snug">
-                  Motors de mapa: {engineTotal} casos de Leaflet al període. Només es compten els
-                  navegadors que acaben a Leaflet (mai els de MapLibre); és un comptador anònim, ni
-                  IP ni usuari. Compara'l amb els usuaris actius del període.
+                  Motors de mapa: {engineTotal} casos de Leaflet al període ·{" "}
+                  <span className="text-ink">{perHundredText(engineTotal, activeUsers)}</span> (
+                  {activeUsers} usuaris actius). Només es compten els navegadors que acaben a
+                  Leaflet, mai els de MapLibre, i és un comptador anònim, ni IP ni usuari.
                 </div>
                 {engines.map((engine) => (
                   <div key={engine.engine} className="border-t border-border pt-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-ink">
                         {ENGINE_LABELS[engine.engine]} ({engine.count})
-                      </span>
-                      <span className="tabular-nums text-muted">
-                        {shareText(engine.count, engineTotal)}
                       </span>
                     </div>
                     <div className="text-muted leading-snug">

@@ -254,8 +254,8 @@ export interface MonitoringOverview {
   /**
    * Casos de Leaflet del període, per motiu: la dada que fa decidible el futur
    * de Leaflet (V4-20). Els èxits de MapLibre no s'envien, i les càrregues sense
-   * avís no hi són ni es poden deduir; per això el percentatge es llegeix contra
-   * els usuaris actius del període, no contra els motors.
+   * avís no hi són ni es poden deduir; per això el panell el llegeix com a ràtio
+   * per cada 100 usuaris actius del període, no com a percentatge de motors.
    */
   engines: MonitoringEngineUsage[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */

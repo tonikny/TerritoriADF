@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { agoText, barWidth, clockText, engineTotals, msText, rateText, shareText } from "./format";
+import {
+  agoText,
+  barWidth,
+  clockText,
+  engineTotals,
+  msText,
+  perHundredText,
+  rateText,
+} from "./format";
 
 describe("formats del monitoratge", () => {
   it("deixa un guió quan no hi ha hora", () => {
@@ -29,10 +37,12 @@ describe("formats del monitoratge", () => {
     expect(rateText(0)).toBe("0,0 ‰");
   });
 
-  it("calcula el percentatge d'un total i el guió sense mostra", () => {
-    expect(shareText(90, 100)).toBe("90,0 %");
-    expect(shareText(1, 3)).toBe("33,3 %");
-    expect(shareText(0, 0)).toBe("—");
+  it("passa els casos de Leaflet a una ràtio per cada 100 usuaris", () => {
+    expect(perHundredText(5, 200)).toBe("2,5 per cada 100 usuaris");
+    expect(perHundredText(1, 3)).toBe("33,3 per cada 100 usuaris");
+    expect(perHundredText(0, 10)).toBe("0,0 per cada 100 usuaris");
+    // Sense usuaris actius no hi ha denominador.
+    expect(perHundredText(3, 0)).toBe("—");
   });
 
   it("agrupa l'ús dels motors per motor i motiu, de més a menys", () => {

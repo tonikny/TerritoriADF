@@ -76,12 +76,18 @@ export function engineTotals(rows: readonly MonitoringEngineUsage[]): {
     .sort((a, b) => b.count - a.count);
 }
 
-/** Percentatge amb una decimal sobre un total: «82,4 %». */
-export function shareText(value: number, total: number): string {
-  if (total <= 0) {
+/**
+ * Casos per cada 100 usuaris actius: «2,5 per cada 100 usuaris». És la xifra que
+ * fa decidible el futur de Leaflet: els avisos són cars de comptar i poc fiables
+ * com a mostra, però el nombre d'usuaris actius sí que és real (sortit de les
+ * peticions autenticades). «—» sense cap usuari actiu: no hi ha denominador.
+ */
+export function perHundredText(cases: number, activeUsers: number): string {
+  if (activeUsers <= 0) {
     return "—";
   }
-  return `${((value / total) * 100).toFixed(1).replace(".", ",")} %`;
+  const rate = ((cases / activeUsers) * 100).toFixed(1).replace(".", ",");
+  return `${rate} per cada 100 usuaris`;
 }
 
 /** Etiqueta de cada motor de mapa al panell. */
