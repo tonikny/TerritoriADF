@@ -1,6 +1,8 @@
 /**
  * Ús dels motors de mapa: comptador **en memòria** que s'aboca a
- * `map_engine_daily` cada 60 s i a l'aturada.
+ * `map_engine_daily` cada 60 s i a l'aturada. Només hi arriben els casos en què
+ * el navegador ha resolt **Leaflet** (sense WebGL2, fallback de sessió, error
+ * fatal o preferència manual): el client no envia els èxits de MapLibre.
  *
  * Per què no s'escriu a la BD dins de la petició ni hi ha un fre per IP:
  *

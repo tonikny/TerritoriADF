@@ -133,7 +133,10 @@ export const MAP_ENGINE_REASONS = [
 
 export type MapEngineReason = (typeof MAP_ENGINE_REASONS)[number];
 
-/** Fila de `map_engine_daily`: resolucions de motor del dia, per motiu. */
+/**
+ * Fila de `map_engine_daily`: casos de Leaflet del dia, per motiu. Els èxits de
+ * MapLibre no es compten (vegeu `front/src/map/core/engineUsage.ts`).
+ */
 export interface MonitoringEngineUsage {
   engine: MapEngineId;
   reason: MapEngineReason;
@@ -249,9 +252,10 @@ export interface MonitoringOverview {
   /** Els 10 usuaris amb més peticions del període. */
   users: MonitoringActiveUser[];
   /**
-   * Resolucions de motor de mapa del període, per motor i motiu. És la dada que
-   * fa decidible el futur de Leaflet (V4-20); les càrregues sense informar no hi
-   * són i no es poden deduir.
+   * Casos de Leaflet del període, per motiu: la dada que fa decidible el futur
+   * de Leaflet (V4-20). Els èxits de MapLibre no s'envien, i les càrregues sense
+   * avís no hi són ni es poden deduir; per això el percentatge es llegeix contra
+   * els usuaris actius del període, no contra els motors.
    */
   engines: MonitoringEngineUsage[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */

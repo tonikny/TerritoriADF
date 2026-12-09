@@ -92,8 +92,9 @@ export function MonitoringSummary() {
             {engines.length > 0 && (
               <div className="space-y-1 text-xs">
                 <div className="text-muted leading-snug">
-                  Motors de mapa: {engineTotal} resolucions al període. És un comptador anònim (ni
-                  IP ni usuari); les càrregues sense avís no hi surten.
+                  Motors de mapa: {engineTotal} casos de Leaflet al període. Només es compten els
+                  navegadors que acaben a Leaflet (mai els de MapLibre); és un comptador anònim, ni
+                  IP ni usuari. Compara'l amb els usuaris actius del període.
                 </div>
                 {engines.map((engine) => (
                   <div key={engine.engine} className="border-t border-border pt-1">
