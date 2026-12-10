@@ -26,6 +26,8 @@ vi.mock("@/contexts/AdfContext", () => ({
     adfs: [
       { id: 278, nom: "ADF 278" },
       { id: 279, nom: "ADF 279" },
+      // ADF nova sense cap usuari: ha de sortir igualment a la gestió.
+      { id: 280, nom: "ADF 280" },
     ],
   }),
 }));
@@ -104,5 +106,14 @@ describe("useUserManagement en canviar de visor", () => {
     expect(result.current.pwDraft).toBeNull();
     expect(result.current.expanded).toEqual([]);
     expect(result.current.visibleGroups.map(([adfId]) => adfId)).toEqual([278]);
+  });
+
+  it("mostra una ADF nova encara que no tingui cap usuari", () => {
+    auth.user = ADMIN;
+    const { result } = renderHook(() => useUserManagement());
+
+    const empty = result.current.visibleGroups.find(([adfId]) => adfId === 280);
+    expect(empty).toBeDefined();
+    expect(empty?.[1]).toEqual([]);
   });
 });
