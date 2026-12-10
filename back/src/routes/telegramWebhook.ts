@@ -8,6 +8,8 @@ import {
   TelegramBotsRepository,
   TelegramLinksRepository,
 } from "../db/repositories/telegramRepository.js";
+import { defaultDeps } from "../services/deps.js";
+import { recordTelegramIssue } from "../services/telegramIssues.js";
 import { sendMessage, sha256hex } from "../services/telegramService.js";
 import { decrypt } from "../utils/crypto.js";
 
@@ -184,6 +186,17 @@ export function registerTelegramWebhookRoutes(app: FastifyInstance): void {
             estat: "GRUP_PENDENT",
             updated_at: new Date().toISOString(),
           });
+          // Les notificacions queden aturades: ho apuntem al monitoratge i avisem
+          // l'administració. Al grup no s'hi pot escriure, el bot ja no hi és.
+          recordTelegramIssue({
+            adfId: bot.adf_id,
+            code: "TELEGRAM_BOT_LEFT",
+            route: "telegram:webhook",
+            message: newStatus,
+          });
+          void defaultDeps.notifier.notifyAdmins(
+            `🔴 El bot @${bot.bot_username ?? "?"} ha sortit del grup de l'ADF ${bot.adf_id}. Les notificacions estan aturades: torna a vincular-lo al panell.`,
+          );
         }
       }
 

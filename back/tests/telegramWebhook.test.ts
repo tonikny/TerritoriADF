@@ -9,6 +9,7 @@ import {
   TelegramLinksRepository,
   type TelegramBotInsert,
 } from "../src/db/repositories/telegramRepository.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { extractCode } from "../src/routes/telegramWebhook.js";
 import { encrypt } from "../src/utils/crypto.js";
 import { sha256hex } from "../src/services/telegramService.js";
@@ -183,12 +184,18 @@ describe("POST /api/telegram/webhook/:secret", () => {
     expect(TelegramBotsRepository.findByAdf(ADF_278)!.chat_id).toBeNull();
   });
 
-  it("si el bot surt o és expulsat del grup, torna a GRUP_PENDENT", async () => {
+  it("si el bot surt o és expulsat del grup, torna a GRUP_PENDENT i ho apunta", async () => {
     createBot({ chat_id: 777, estat: "CONFIGURAT" });
 
     await hook({ my_chat_member: { new_chat_member: { status: "kicked" } } });
 
     expect(TelegramBotsRepository.findByAdf(ADF_278)!.estat).toBe("GRUP_PENDENT");
+    const issue = MonitoringRepository.listIssues().find((i) => i.code === "TELEGRAM_BOT_LEFT");
+    expect(issue).toMatchObject({
+      fingerprint: `TELEGRAM_BOT_LEFT|adf|${ADF_278}`,
+      route: "telegram:webhook",
+      message: "kicked",
+    });
   });
 
   it("my_chat_member no toca res si el bot no tenia grup", async () => {
