@@ -10,6 +10,7 @@ import { ActionGlyph } from "@/shared/ui/Glyphs";
 export function TelegramConfiguredPanel({
   groupName,
   botUsername,
+  inviteLink,
   customMsg,
   sendPending,
   linkPending,
@@ -21,6 +22,7 @@ export function TelegramConfiguredPanel({
 }: {
   groupName?: string | undefined;
   botUsername?: string | undefined;
+  inviteLink?: string | undefined;
   customMsg: string;
   sendPending: boolean;
   linkPending: boolean;
@@ -36,6 +38,27 @@ export function TelegramConfiguredPanel({
         ✅ <strong>Grup vinculat:</strong> {groupName ?? "desconegut"}
         {botUsername ? ` (bot @${botUsername})` : ""}
       </p>
+      <div className="space-y-1">
+        {inviteLink ? (
+          <p className="m-0 text-sm">
+            <strong>Enllaç per entrar al grup:</strong>{" "}
+            <a
+              href={inviteLink}
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-primary break-all"
+            >
+              {inviteLink}
+            </a>
+          </p>
+        ) : (
+          <p className="m-0 text-sm text-muted">
+            Telegram no dona cap enllaç d'invitació. Perquè els voluntaris puguin entrar-hi, fes el
+            bot administrador del grup amb el permís d'invitacions.
+          </p>
+        )}
+        <p className="m-0 text-sm text-muted">Comparteix l'enllaç amb qui ha d'entrar al grup.</p>
+      </div>
       <div className="space-y-1">
         <textarea
           value={customMsg}

@@ -50,6 +50,9 @@ const configSchema = z.object({
   OVERPASS_CONTACT: z.string().optional(),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_CHAT_ID: z.string().optional(),
+  // Base de l'API de Telegram. Només es canvia per apuntar-la a un servidor de
+  // proves (els tests de navegador en munten un); en producció és la de debò.
+  TELEGRAM_API_URL: z.string().default("https://api.telegram.org"),
   GRAPHHOPPER_API_KEY: z.string().optional(),
   FASTIFY_LOGLEVEL: z.string().default("info"),
   // Sense valor per defecte: si falten, el backend no arrenca. Així una instal·lació

@@ -54,10 +54,14 @@ function readLS(key: string): string | null {
 /** Lector per defecte de "veure com": `view_role` + `active_adf_id` de `localStorage`. */
 export function viewAsHeadersFromStorage(): Record<string, string> {
   const role = readLS(VIEW_ROLE_KEY);
-  if (role !== "coordinador" && role !== "voluntari") {
+  if (role !== "coordinador" && role !== "voluntari" && role !== "public") {
     return {};
   }
   const headers: Record<string, string> = { "x-view-role": role };
+  // La vista pública no té ADF efectiva: la capçalera no hi aporta res.
+  if (role === "public") {
+    return headers;
+  }
   const adf = readLS(ACTIVE_ADF_KEY);
   if (adf && /^\d+$/.test(adf.trim())) {
     headers["x-view-adf-id"] = adf.trim();

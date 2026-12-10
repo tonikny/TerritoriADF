@@ -1,7 +1,14 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { storagePath } from "./e2e/fixtures/accounts";
-import { BACKEND_URL, DEV_FRONT_PORT, DEV_FRONT_URL, backendEnv, frontEnv } from "./e2e/servers";
+import {
+  BACKEND_URL,
+  DEV_FRONT_PORT,
+  DEV_FRONT_URL,
+  TELEGRAM_STUB_URL,
+  backendEnv,
+  frontEnv,
+} from "./e2e/servers";
 
 /**
  * Tests de navegador (fase B de l'AUDITv6 i fase C de l'AUDITv7; decisions a
@@ -72,6 +79,15 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      // API de Telegram de proves: el backend l'apunta amb `TELEGRAM_API_URL`.
+      command: "npm run e2e:telegram-stub -w back",
+      url: `${TELEGRAM_STUB_URL}/healthz`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
     {
       command: "npm run e2e:serve -w back",
       url: `${BACKEND_URL}/healthz`,

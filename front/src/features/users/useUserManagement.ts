@@ -36,7 +36,7 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Er
 export function useUserManagement() {
   // Longitud mínima de contrasenya definida al backend (GET /api/config).
   const { minPasswordLength } = useAppConfig();
-  const { user, logout, actualRole, viewRole, setViewRole } = useAuth();
+  const { user, actualUser, logout, actualRole, viewRole, setViewRole } = useAuth();
   const { adfs } = useAdf();
   const isAdmin = user?.role === "admin";
   const canManage = isAdmin || user?.role === "coordinador";
@@ -75,8 +75,13 @@ export function useUserManagement() {
     setPwDraft(null);
   }
 
+  // Els grups surten del catàleg d'ADFs, no només dels usuaris: una ADF nova
+  // sense cap usuari també ha de sortir per poder-hi crear el primer.
   const groups = useMemo(() => {
     const map = new Map<number, ManagedUser[]>();
+    for (const adf of adfs) {
+      map.set(adf.id, []);
+    }
     for (const u of rows) {
       const k = u.adf_id ?? 0;
       if (!map.has(k)) {
@@ -85,7 +90,7 @@ export function useUserManagement() {
       map.get(k)!.push(u);
     }
     return [...map.entries()].sort((a, b) => a[0] - b[0]);
-  }, [rows]);
+  }, [rows, adfs]);
 
   const adfNom = (id: number) => {
     const found = adfs.find((a) => a.id === id);
@@ -249,6 +254,7 @@ export function useUserManagement() {
 
   return {
     user,
+    actualUser,
     actualRole,
     viewRole,
     setViewRole,

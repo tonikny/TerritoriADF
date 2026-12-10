@@ -156,6 +156,37 @@ describe("mode «veure com»: visibilitat d'incidències", () => {
   });
 });
 
+describe("mode «veure com»: vista pública", () => {
+  it("l'admin amb `x-view-role: public` veu el mateix que un anònim", async () => {
+    const anonymous = await app.inject({
+      method: "GET",
+      url: `/api/incidencies?adf=${ADF_278}`,
+    });
+    const asPublic = await app.inject({
+      method: "GET",
+      url: `/api/incidencies?adf=${ADF_278}`,
+      headers: { cookie: adminCookie, "x-view-role": "public" },
+    });
+
+    expect(asPublic.statusCode).toBe(200);
+    expect(featureIds(asPublic.json<HidrantFeatures>())).toEqual(
+      featureIds(anonymous.json<HidrantFeatures>()),
+    );
+    expect(featureIds(asPublic.json<HidrantFeatures>())).toEqual(["inc-public-278"]);
+  });
+
+  it("la vista pública no pot mutar: la petició és anònima", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/incidencies",
+      headers: { cookie: adminCookie, "x-view-role": "public" },
+      payload: { titol: "Foc", tipus: "FOC", lat: 41.6, lon: 1.6 },
+    });
+
+    expect(response.statusCode).toBe(401);
+  });
+});
+
 describe("mode «veure com»: cap sessió que no sigui admin no escala", () => {
   it("un coordinador que envia les capçaleres continua veient només la seva ADF", async () => {
     const response = await app.inject({
@@ -186,6 +217,17 @@ describe("mode «veure com»: cap sessió que no sigui admin no escala", () => {
 
     expect(response.statusCode).toBe(403);
     expect(response.json<ErrorBody>().code).toBe("ADF_FORBIDDEN");
+  });
+
+  it("un coordinador que envia `x-view-role: public` no perd la seva sessió", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/incidencies?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie, "x-view-role": "public" },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(featureIds(response.json<HidrantFeatures>())).toEqual(VISIBLES_278);
   });
 
   it("un valor de rol que no és una degradació s'ignora", async () => {

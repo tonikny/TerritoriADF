@@ -19,11 +19,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const E2E_DIR = path.join(ROOT, ".e2e");
 
 /** `storageState` absolut: no depèn del directori des d'on s'executa Playwright. */
-export function storagePath(name: "admin" | "coordinator"): string {
+export function storagePath(name: "admin" | "coordinator" | "volunteer"): string {
   return path.join(E2E_DIR, "auth", `${name}.json`);
 }
 
 export const ACCOUNTS = {
   admin: { username: "admin", storageState: storagePath("admin") },
   coordinator: { username: "278/001", storageState: storagePath("coordinator") },
+  // El mateix voluntari del seed (`278/GI/001`): serveix per mirar el que veu
+  // algú que no pot configurar res.
+  volunteer: { username: "278/GI/001", storageState: storagePath("volunteer") },
 } as const;

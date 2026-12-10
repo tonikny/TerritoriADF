@@ -15,7 +15,8 @@ import { storageKey } from "@/utils/storageKeys";
 /** Usuari de la sessió (contracte compartit amb el backend). */
 type User = SessionUser;
 
-type ViewRole = "admin" | "coordinador" | "voluntari";
+/** Vista «veure com» de l'admin; `admin` no es desa (és la vista real). */
+export type ViewRole = "admin" | "coordinador" | "voluntari" | "public";
 
 const VIEW_ROLE_KEY = storageKey("view_role");
 
@@ -67,6 +68,8 @@ function clearQueryCache(): void {
 
 interface AuthContextType {
   user: User | null;
+  /** Usuari de la sessió real, encara que la vista «veure com» el substitueixi. */
+  actualUser: User | null;
   actualRole: string | null;
   viewRole: ViewRole | null;
   setViewRole: (role: ViewRole | null) => void;
@@ -89,7 +92,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [viewRole, setViewRoleState] = useState<ViewRole | null>(() => {
     const saved = localStorage.getItem(VIEW_ROLE_KEY);
-    return saved === "admin" || saved === "coordinador" || saved === "voluntari" ? saved : null;
+    return saved === "admin" ||
+      saved === "coordinador" ||
+      saved === "voluntari" ||
+      saved === "public"
+      ? saved
+      : null;
   });
 
   /**
@@ -154,21 +162,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Usuari efectiu: si l'admin "veu com" un altre rol, s'apliquen el rol i permisos d'aquell rol
-  // i l'ADF activa passa a ser la seva (com a membre d'aquesta ADF).
+  // i l'ADF activa passa a ser la seva (com a membre d'aquesta ADF). La vista «públic»
+  // deixa l'usuari efectiu sense sessió, com un visitant.
+  const viewAsRole = viewRole === "coordinador" || viewRole === "voluntari" ? viewRole : null;
   const user =
-    rawUser && viewRole && viewRole !== "admin"
-      ? {
-          ...rawUser,
-          role: viewRole,
-          permissions: [...(rolePermissions?.[viewRole] ?? [])],
-          adf_id: rawUser.adf_id ?? activeAdfId ?? null,
-        }
-      : rawUser;
+    viewRole === "public"
+      ? null
+      : rawUser && viewAsRole
+        ? {
+            ...rawUser,
+            role: viewAsRole,
+            permissions: [...(rolePermissions?.[viewAsRole] ?? [])],
+            adf_id: rawUser.adf_id ?? activeAdfId ?? null,
+          }
+        : rawUser;
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        actualUser: rawUser,
         actualRole: rawUser?.role ?? null,
         viewRole,
         setViewRole,

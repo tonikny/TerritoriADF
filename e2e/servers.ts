@@ -14,10 +14,12 @@ export const E2E_DIR = path.resolve(HERE, "..", ".e2e");
 export const BACK_PORT = 3105;
 export const DEV_FRONT_PORT = 3103;
 export const PROD_FRONT_PORT = 3107;
+export const TELEGRAM_STUB_PORT = 3106;
 
 export const BACKEND_URL = `http://127.0.0.1:${BACK_PORT}`;
 export const DEV_FRONT_URL = `http://127.0.0.1:${DEV_FRONT_PORT}`;
 export const PROD_FRONT_URL = `http://127.0.0.1:${PROD_FRONT_PORT}`;
+export const TELEGRAM_STUB_URL = `http://127.0.0.1:${TELEGRAM_STUB_PORT}`;
 
 export function inheritedEnv(): Record<string, string> {
   const inherited: Record<string, string> = {};
@@ -51,6 +53,8 @@ export function backendEnv(frontPort: number): Record<string, string> {
     FASTIFY_LOGLEVEL: "warn",
     TELEGRAM_BOT_TOKEN: "",
     TELEGRAM_CHAT_ID: "",
+    // Els punts de Telegram (getChat, sendMessage...) van al servidor de proves.
+    TELEGRAM_API_URL: TELEGRAM_STUB_URL,
     OSM_ACCESS_TOKEN: "",
     GRAPHHOPPER_API_KEY: "",
     MONITOR_STATE_DIR: path.join(E2E_DIR, "monitor"),

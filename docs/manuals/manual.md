@@ -317,6 +317,8 @@ Si canvies de mòbil o les credencials fallen: **Seguiment → Tornar a configur
 
 Si la teva ADF té Telegram connectat, els avisos d'incidències i de canvis d'hidrants arriben al grup de l'ADF. No cal fer res a l'app: els envia el servidor.
 
+A **Ajustos → Notificacions de Telegram** pots veure si la teva ADF ja el té connectat i el nom del grup. Si Telegram dona un enllaç d'invitació, també surt un botó per entrar-hi. Si no surt, demana a qui gestiona la teva ADF que t'afegeixi al grup.
+
 ---
 
 ## 22. Problemes habituals del dia a dia {#problemes-voluntari}
@@ -448,6 +450,10 @@ Ves a **Ajustos → Notificacions de Telegram**. Són quatre passos; l'assistent
 
 Si algun dia treuen el bot del grup, el pas 4 torna a aparèixer per tornar-lo a vincular sense crear-ne un de nou.
 
+Un cop vinculat, la mateixa secció mostra l'**enllaç per entrar al grup**: comparteix-lo amb qui hi hagi d'entrar. Si no en surt cap, fes el bot administrador del grup amb el permís d'invitacions.
+
+Si un avís no es pot enviar, la fitxa ho diu: «L'últim enviament al grup ha fallat», amb l'hora i el motiu. També en rep un avís el bot d'administració de l'app, com a molt un cada mitja hora per ADF. Quan un enviament torna a sortir bé, l'avís desapareix sol.
+
 Consell: fes una prova després de configurar-lo (crea una incidència de prova i tanca-la) per comprovar que arriba l'avís.
 
 ---
@@ -541,10 +547,11 @@ Es genera **un enllaç d'accés** d'un sol ús que caduca. Copia'l i envia'l: é
 
 ### «Veure com»
 
-A la targeta de dalt de **Usuaris** tens el selector **Veure com**. Serveix per comprovar què veuria un coordinador o un voluntari, sense canviar el teu usuari.
+A la targeta de dalt de **Usuaris** tens el selector **Veure com**. Serveix per comprovar què veuria un coordinador, un voluntari o un visitant sense sessió, sense canviar el teu usuari.
 
 - Escull un rol i l'app amaga el que aquell rol no pot fer.
-- Torna a **Administrador** per recuperar els teus permisos.
+- **Públic (sense sessió)** mostra el mapa tal com el veu qui no ha entrat: només dades públiques i cap acció d'edició.
+- Torna a **Administrador** per recuperar els teus permisos. Amb la vista pública, el formulari d'entrada queda desactivat i el selector és a la pestanya **Usuaris**.
 - Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
 
 ---
@@ -661,16 +668,17 @@ Les alertes greus arriben també per Telegram al bot d'administració.
 
 <!-- min: admin -->
 
-| Situació                                      | Solució                                                                                                                |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| «Usuari o contrasenya incorrectes»            | Comprova majúscules i el número. Si cal, genera un enllaç nou des de la seva fila.                                     |
-| Els límits d'una ADF no es calculen           | Comprova que les relacions OSM existeixen i són les correctes; després **Recalcular límits**.                          |
-| No puc pujar un hidrant a OSM                 | Mira l'estat: si és **REVIEW**, corregeix les dades; si és **CONFLICT**, resol la diferència primer.                   |
-| Un hidrant surt com a `MISSING_IN_OSM`        | Algú l'ha esborrat a OSM. Decideix si el tornes a crear o el descartes.                                                |
-| Un usuari no pot entrar i l'enllaç ha caducat | Genera un enllaç nou des de la seva fila.                                                                              |
-| El panell de monitoratge no carrega           | Torna-ho a provar; si persisteix, mira la salut del servei al servidor.                                                |
-| Cal esborrar una ADF                          | Comprova abans quins usuaris i hidrants hi ha. L'esborrat no es pot desfer.                                            |
-| Els avisos de Telegram no arriben             | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
-| Un voluntari no veu els hidrants              | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, baixa'n els hidrants d'OSM.                    |
+| Situació                                           | Solució                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| «Usuari o contrasenya incorrectes»                 | Comprova majúscules i el número. Si cal, genera un enllaç nou des de la seva fila.                                     |
+| Els límits d'una ADF no es calculen                | Comprova que les relacions OSM existeixen i són les correctes; després **Recalcular límits**.                          |
+| No puc pujar un hidrant a OSM                      | Mira l'estat: si és **REVIEW**, corregeix les dades; si és **CONFLICT**, resol la diferència primer.                   |
+| Un hidrant surt com a `MISSING_IN_OSM`             | Algú l'ha esborrat a OSM. Decideix si el tornes a crear o el descartes.                                                |
+| Un usuari no pot entrar i l'enllaç ha caducat      | Genera un enllaç nou des de la seva fila.                                                                              |
+| El panell de monitoratge no carrega                | Torna-ho a provar; si persisteix, mira la salut del servei al servidor.                                                |
+| Cal esborrar una ADF                               | Comprova abans quins usuaris i hidrants hi ha. L'esborrat no es pot desfer.                                            |
+| Els avisos de Telegram no arriben                  | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
+| La fitxa diu «L'últim enviament al grup ha fallat» | Comprova que el bot és al grup i que hi pot escriure. Quan un enviament torni a sortir bé, l'avís desapareix sol.      |
+| Un voluntari no veu els hidrants                   | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, baixa'n els hidrants d'OSM.                    |
 
 ---

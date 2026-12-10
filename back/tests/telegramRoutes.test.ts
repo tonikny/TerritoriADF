@@ -10,7 +10,9 @@ import {
   type TelegramBotInsert,
 } from "../src/db/repositories/telegramRepository.js";
 import { decrypt, encrypt } from "../src/utils/crypto.js";
-import { sha256hex } from "../src/services/telegramService.js";
+import { clearInviteLinkCache, sha256hex } from "../src/services/telegramService.js";
+import { recordTelegramIssue } from "../src/services/telegramIssues.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import { ADF_278, ADF_279, resetWorld } from "./helpers/db.js";
 import {
@@ -54,6 +56,8 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetWorld();
+  // L'enllaç es recorda a memòria: cada test ha de començar sense res desat.
+  clearInviteLinkCache();
   fetchMock = telegramFetch();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -64,7 +68,7 @@ afterEach(() => {
 });
 
 describe("autorització", () => {
-  it("exigeix sessió i el permís manage_telegram", async () => {
+  it("exigeix sessió; qualsevol membre de l'ADF pot llegir l'estat", async () => {
     const anonymous = await app.inject({
       method: "GET",
       url: `/api/adfs/${ADF_278}/telegram/status`,
@@ -76,7 +80,15 @@ describe("autorització", () => {
       url: `/api/adfs/${ADF_278}/telegram/status`,
       headers: { cookie: volontariCookie },
     });
-    expect(volunteer.statusCode).toBe(403);
+    expect(volunteer.statusCode).toBe(200);
+
+    // L'abast ADF continua manant: el voluntari de 278 no llegeix la 279.
+    const otherAdf = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_279}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(otherAdf.statusCode).toBe(403);
   });
 
   it("no deixa un coordinador tocar una altra ADF", async () => {
@@ -125,6 +137,110 @@ describe("GET /api/adfs/:id/telegram/status", () => {
     });
 
     expect(response.json<{ status: string }>().status).toBe("GRUP_PENDENT");
+  });
+
+  it("un voluntari de l'ADF veu l'estat i el nom del grup, però no les dades del bot", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: "CONFIGURAT", group_name: "Grup ADF" });
+  });
+
+  it("el voluntari rep l'enllaç d'invitació si Telegram el dona", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/getChat")
+        ? json({ ok: true, result: { invite_link: "https://t.me/+abc" } })
+        : json({ ok: true, result: true }),
+    );
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+
+    expect(response.json()).toEqual({
+      status: "CONFIGURAT",
+      group_name: "Grup ADF",
+      invite_link: "https://t.me/+abc",
+    });
+
+    // Refrescar l'estat no torna a preguntar l'enllaç a Telegram.
+    await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(callsTo(fetchMock, "getChat")).toHaveLength(1);
+
+    clearInviteLinkCache();
+    await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(callsTo(fetchMock, "getChat")).toHaveLength(2);
+  });
+
+  it("l'admin també rep l'enllaç, perquè el pugui compartir", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/getChat")
+        ? json({ ok: true, result: { invite_link: "https://t.me/+abc" } })
+        : json({ ok: true, result: true }),
+    );
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: adminCookie },
+    });
+
+    expect(response.json()).toMatchObject({ invite_link: "https://t.me/+abc" });
+  });
+
+  it("l'admin veu l'últim enviament fallit; el voluntari no", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    recordTelegramIssue({
+      adfId: ADF_278,
+      code: "TELEGRAM_SEND_FAILED",
+      route: "telegram:sendToAdf",
+      message: "Forbidden: bot was kicked",
+    });
+
+    const admin = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: adminCookie },
+    });
+    expect(admin.json()).toMatchObject({
+      last_failure: { code: "TELEGRAM_SEND_FAILED", message: "Forbidden: bot was kicked" },
+    });
+    expect(typeof admin.json<{ last_failure: { at: string } }>().last_failure.at).toBe("string");
+
+    const volunteer = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(volunteer.json()).not.toHaveProperty("last_failure");
+
+    // Les taules del monitoratge no es buiden entre tests: es tanca el fallo
+    // perquè no arribi a les proves següents.
+    const issue = MonitoringRepository.findIssueByFingerprint(
+      `TELEGRAM_SEND_FAILED|adf|${ADF_278}`,
+    );
+    MonitoringRepository.setIssueStatus(issue!.id, "resolved", {
+      at: new Date().toISOString(),
+      resolvedBy: null,
+    });
   });
 
   it("retorna l'estat real amb el nom del bot i del grup", async () => {

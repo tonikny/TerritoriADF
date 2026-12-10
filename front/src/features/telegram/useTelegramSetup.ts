@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { viewerKey } from "@/shared/query/keys";
 import { adfLabel } from "@/utils/adfLabel";
 import { useTelegramActions, useTelegramStatus } from "./useTelegram";
 
@@ -21,19 +22,29 @@ export function useTelegramSetup() {
   const [visible, setVisible] = useState(false);
 
   const adfId = activeAdf?.id ?? null;
+  // La resposta depèn del visor: la del bot només arriba amb `manage_telegram`.
+  const viewer = viewerKey(user);
   const perms = user?.permissions ?? [];
-  const canManage =
-    !!activeAdf &&
-    can(perms, "manage_telegram") &&
-    (user?.role === "admin" || activeAdf.id === user?.adf_id);
+  // L'estat el poden llegir tots els membres de l'ADF (el voluntari vol saber si
+  // els avisos li arribaran i a quin grup); configurar-lo només ho fa qui té el permís.
+  const canRead = !!activeAdf && !!user && (user.role === "admin" || activeAdf.id === user.adf_id);
+  const canManage = canRead && can(perms, "manage_telegram");
 
-  // En col·lapsar el panell o tancar el bottom sheet no es fan crides.
-  const statusQuery = useTelegramStatus(adfId, canManage && telegramOpen && visible);
-  const actions = useTelegramActions(adfId);
+  // En col·lapsar el panell o tancar el bottom sheet no es fan crides. Només
+  // qui configura refresca l'estat sol; el voluntari el llegeix una vegada.
+  const statusQuery = useTelegramStatus(
+    adfId,
+    viewer,
+    canRead && telegramOpen && visible,
+    canManage,
+  );
+  const actions = useTelegramActions(adfId, viewer);
   const status = statusQuery.data?.status ?? null;
   const botUsername = statusQuery.data?.bot_username ?? undefined;
   const botName = statusQuery.data?.bot_name ?? undefined;
   const groupName = statusQuery.data?.group_name ?? undefined;
+  const inviteLink = statusQuery.data?.invite_link ?? undefined;
+  const lastFailure = statusQuery.data?.last_failure ?? undefined;
 
   const groupAdf = activeAdf ? adfLabel(activeAdf.id, activeAdf.nom) : "";
   const botReady = status === "BOT_CONFIGURAT" || status === "GRUP_PENDENT";
@@ -112,11 +123,14 @@ export function useTelegramSetup() {
     user,
     activeAdf,
     setVisible,
+    canRead,
     canManage,
     status,
     botName,
     botUsername,
     groupName,
+    inviteLink,
+    lastFailure,
     groupAdf,
     botReady,
     configured,

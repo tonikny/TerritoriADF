@@ -26,6 +26,47 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     await context.close();
   });
 
+  test("la vista pública amaga el formulari d'entrada i es pot desfer", async ({
+    page,
+    engine,
+    panel,
+  }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Usuaris" }).click();
+    await panel.locator("#view-role").selectOption("public");
+
+    // Com un visitant: sense formulari d'entrada i amb el selector per tornar.
+    await expect(panel.getByText(/Accés a/)).toHaveCount(0);
+    await expect(panel.getByText(/formulari d'entrada/)).toBeVisible();
+    await expect(panel.locator("#view-role")).toHaveValue("public");
+
+    await panel.locator("#view-role").selectOption("admin");
+    await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
+  });
+
+  test("un voluntari veu la secció de Telegram però no la pot configurar", async ({
+    browser,
+    engine,
+  }) => {
+    const context = await browser.newContext({
+      storageState: ACCOUNTS.volunteer.storageState,
+    });
+    const page = await context.newPage();
+    await blockThirdParty(page);
+    const panel = page.locator("aside");
+
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Ajustos" }).click();
+    await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
+
+    // El seed deixa un bot connectat: només el text de lectura, cap pas de
+    // l'assistent (l'enllaç d'invitació té el seu propi recorregut).
+    await expect(panel.getByText(/al grup «Grup ADF»/)).toBeVisible();
+    await expect(panel.getByText("Nou grup")).toHaveCount(0);
+
+    await context.close();
+  });
+
   test("un admin que veu com un coordinador perd el panell i l'API el limita", async ({
     page,
     engine,

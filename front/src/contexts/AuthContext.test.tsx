@@ -70,6 +70,7 @@ function RoleSwitchProbe() {
     <>
       <span data-testid="role">{user?.role ?? "cap"}</span>
       <button onClick={() => setViewRole("coordinador")}>coordinador</button>
+      <button onClick={() => setViewRole("public")}>públic</button>
     </>
   );
 }
@@ -210,5 +211,29 @@ describe("AuthProvider", () => {
     expect(probeHeaders[probeHeaders.length - 1]).toMatchObject({
       "x-view-role": "coordinador",
     });
+  });
+
+  it("«veure com» públic deixa l'usuari efectiu sense sessió i envia la capçalera", async () => {
+    sessionUser = USER;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppConfigProvider>
+          <AuthProvider>
+            <RoleSwitchProbe />
+          </AuthProvider>
+        </AppConfigProvider>
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("admin"));
+    fireEvent.click(screen.getByText("públic"));
+
+    await waitFor(() => expect(screen.getByTestId("role").textContent).toBe("cap"));
+
+    // La petició següent surt amb la vista pública ja desada a `localStorage`.
+    fetchMock.mockClear();
+    await request("/api/probe");
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ "x-view-role": "public" });
   });
 });

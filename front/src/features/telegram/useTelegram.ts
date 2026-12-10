@@ -13,22 +13,32 @@ import { queryKeys } from "@/shared/query/keys";
 /** El panell refresca l'estat mentre és visible; la consulta es comparteix per ADF. */
 const POLL_MS = 10_000;
 
-export function useTelegramStatus(adfId: number | null, enabled: boolean) {
+/**
+ * Estat de Telegram d'una ADF. `poll` només és per a qui configura: la resta de
+ * membres el llegeixen una vegada a l'obrir el panell i prou (un refresc de la
+ * pàgina en torna a portar l'estat actual).
+ */
+export function useTelegramStatus(
+  adfId: number | null,
+  viewer: string,
+  enabled: boolean,
+  poll: boolean,
+) {
   return useQuery({
-    queryKey: queryKeys.telegramStatus(adfId),
+    queryKey: queryKeys.telegramStatus(adfId, viewer),
     queryFn: ({ signal }) => getTelegramStatus(adfId!, signal),
     enabled: enabled && adfId !== null,
     // En obrir el panell es vol l'estat d'ara mateix, no el de fa 30 s.
     staleTime: 0,
     // `refetchIntervalInBackground` és fals per defecte: no polla amb la pestanya amagada.
-    refetchInterval: POLL_MS,
+    refetchInterval: poll ? POLL_MS : false,
   });
 }
 
 /** Accions de configuració: escriuen l'estat nou a la mateixa entrada de caché. */
-export function useTelegramActions(adfId: number | null) {
+export function useTelegramActions(adfId: number | null, viewer: string) {
   const queryClient = useQueryClient();
-  const key = queryKeys.telegramStatus(adfId);
+  const key = queryKeys.telegramStatus(adfId, viewer);
 
   const register = useMutation({
     mutationFn: (token: string) => registerTelegramBot(adfId!, token),

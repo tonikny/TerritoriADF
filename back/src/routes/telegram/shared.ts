@@ -21,6 +21,13 @@ export const manage = [
   requireAdfScope([{ from: "params", key: "id" }]),
 ];
 
+/**
+ * Lectura de l'estat: qualsevol membre de l'ADF (i l'admin) pot veure si té
+ * Telegram i a quin grup arriben els avisos. Només les mutacions demanen
+ * `manage_telegram`.
+ */
+export const read = [requireAuth, requireAdfScope([{ from: "params", key: "id" }])];
+
 /** El mateix avís quan el token no es pot desxifrar, a l'enllaç i a la prova. */
 export const TOKEN_UNREADABLE =
   "El token del bot no es pot desxifrar. Enganxa'l de nou a «Introdueix el token»: el grup es mantindrà vinculat.";

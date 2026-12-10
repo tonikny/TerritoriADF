@@ -3,13 +3,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  clearInviteLinkCache,
   deleteWebhook,
+  getChatInviteLink,
   getMe,
   sendMessage,
   sendToAdf,
   setWebhook,
   sha256hex,
 } from "../src/services/telegramService.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { sendTelegramMessage } from "../src/utils/telegram.js";
 import { config } from "../src/utils/config.js";
 import { ADF_278, resetWorld } from "./helpers/db.js";
@@ -154,6 +157,42 @@ describe("sendTelegramMessage (bot global)", () => {
   });
 });
 
+describe("getChatInviteLink", () => {
+  beforeEach(() => {
+    clearInviteLinkCache();
+  });
+
+  it("demana getChat una vegada i el recorda", async () => {
+    fetchMock.mockResolvedValue(json({ ok: true, result: { invite_link: "https://t.me/+abc" } }));
+
+    await expect(getChatInviteLink("token", 777)).resolves.toBe("https://t.me/+abc");
+    await expect(getChatInviteLink("token", 777)).resolves.toBe("https://t.me/+abc");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("torna a preguntar quan l'enllaç recordat caduca", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue(json({ ok: true, result: { invite_link: "https://t.me/+abc" } }));
+
+      await getChatInviteLink("token", 777);
+      vi.advanceTimersByTime(11 * 60_000);
+      await getChatInviteLink("token", 777);
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sense permís torna null i no tomba l'estat", async () => {
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Bad Request" }, 400));
+
+    await expect(getChatInviteLink("token", 777)).resolves.toBeNull();
+  });
+});
+
 describe("sendToAdf", () => {
   it("no fa res si l'ADF no té cap bot configurat", async () => {
     await sendToAdf(ADF_278, "hola");
@@ -185,6 +224,56 @@ describe("sendToAdf", () => {
     fetchMock.mockRejectedValue(new Error("xarxa"));
 
     await expect(sendToAdf(ADF_278, "avís")).resolves.toBeUndefined();
+  });
+
+  it("deixa el fallo al monitoratge perquè l'admin el vegi", async () => {
+    createTelegramBot();
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Forbidden: bot was kicked" }, 403));
+
+    await sendToAdf(ADF_278, "avís");
+
+    const issue = MonitoringRepository.listIssues().find((i) => i.code === "TELEGRAM_SEND_FAILED");
+    expect(issue).toMatchObject({
+      fingerprint: `TELEGRAM_SEND_FAILED|adf|${ADF_278}`,
+      origin: "server",
+      route: "telegram:sendToAdf",
+      message: "Forbidden: bot was kicked",
+    });
+    // El monitoratge agrupa: el comptador puja (les taules no es buiden entre tests).
+    expect(issue!.count).toBeGreaterThanOrEqual(1);
+  });
+
+  it("avisa el bot d'administració dels enviaments fallits, una vegada per ADF", async () => {
+    createTelegramBot();
+    config.TELEGRAM_BOT_TOKEN = "888:admin";
+    config.TELEGRAM_CHAT_ID = "999";
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes("888:admin")
+        ? json({ ok: true, result: true })
+        : json({ ok: false, description: "Forbidden: bot was kicked" }, 403),
+    );
+
+    await sendToAdf(ADF_278, "un");
+    await sendToAdf(ADF_278, "dos");
+    await sendToAdf(ADF_278, "tres");
+
+    const adminMessages = fetchMock.mock.calls.filter(([url]) => String(url).includes("888:admin"));
+    expect(adminMessages).toHaveLength(1);
+    const body = JSON.parse(String((adminMessages[0]![1] as RequestInit).body)) as { text: string };
+    expect(body.text).toContain("ADF 278");
+    expect(body.text).toContain("Comprova el bot i el grup");
+  });
+
+  it("resol el fallo quan l'enviament torna a sortir bé", async () => {
+    createTelegramBot();
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Forbidden: bot was kicked" }, 403));
+    await sendToAdf(ADF_278, "avís");
+
+    fetchMock.mockResolvedValue(json({ ok: true, result: true }));
+    await sendToAdf(ADF_278, "avís");
+
+    const issue = MonitoringRepository.listIssues().find((i) => i.code === "TELEGRAM_SEND_FAILED");
+    expect(issue?.status).toBe("resolved");
   });
 
   it("ignora els bots que no estan en estat CONFIGURAT", async () => {
