@@ -26,7 +26,7 @@ RUN npm ci -w front --no-audit --no-fund --ignore-scripts
 # l'hagi de poder resoldre.
 COPY packages ./packages
 COPY front ./front
-# Els manuals d'ús s'importen des del front amb `?raw` (docs/manuals/).
+# El manual d'ús s'importa des del front amb `?raw` (docs/manuals/).
 COPY docs/manuals ./docs/manuals
 RUN npm run build -w packages/contracts
 
