@@ -58,6 +58,10 @@ export function viewAsHeadersFromStorage(): Record<string, string> {
     return {};
   }
   const headers: Record<string, string> = { "x-view-role": role };
+  // La vista pública no té ADF efectiva: la capçalera no hi aporta res.
+  if (role === "public") {
+    return headers;
+  }
   const adf = readLS(ACTIVE_ADF_KEY);
   if (adf && /^\d+$/.test(adf.trim())) {
     headers["x-view-adf-id"] = adf.trim();

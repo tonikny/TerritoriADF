@@ -30,8 +30,9 @@ describe("mode «veure com» al client d'API", () => {
     });
   });
 
-  it("envia la vista pública encara que no hi hagi ADF", () => {
+  it("la vista pública no porta ADF", () => {
     localStorage.setItem(VIEW_ROLE_KEY, "public");
+    localStorage.setItem(ACTIVE_ADF_KEY, "278");
 
     expect(viewAsHeadersFromStorage()).toEqual({ "x-view-role": "public" });
   });
