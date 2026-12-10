@@ -89,3 +89,46 @@ describe("buildOscXml", () => {
     expect(xml).toContain('id="7002"');
   });
 });
+
+/**
+ * El changeset i el `.osc` es consumeixen fora de l'aplicació: el primer va a
+ * l'API d'OSM i el segon s'obre amb JOSM. Un canvi d'espais en blanc o de
+ * declaració del serialitzador no fa fallar cap `toContain`, però pot fer que
+ * l'editor o el servidor rebutgi el fitxer. Aquestes snapshots fixen la sortida
+ * exacta de les dues variants (`prettyPrint` fals i veritable): si canvien,
+ * s'ha de mirar el diff i decidir, no acceptar-lo a cegues.
+ */
+describe("sortida exacta de l'XML", () => {
+  it("el changeset de pujada", () => {
+    const xml = buildChangesetXml("TerritoriADF: alta d'hidrant (ADF 278)");
+
+    expect(xml).toMatchInlineSnapshot(
+      `"<?xml version="1.0" encoding="UTF-8"?><osm version="0.6"><changeset><tag k="comment" v="TerritoriADF: alta d'hidrant (ADF 278)"/><tag k="created_by" v="TerritoriADF/1.0"/><tag k="source" v="survey"/></changeset></osm>"`,
+    );
+  });
+
+  it("l'OSC per a JOSM", () => {
+    const xml = buildOscXml([
+      {
+        action: "modify",
+        osmId: 7001,
+        version: 4,
+        lat: 41.6,
+        lon: 1.6,
+        tags: { "addr:street": "Carrer OSM" },
+        changesetId: 0,
+      },
+    ]);
+
+    expect(xml).toMatchInlineSnapshot(`
+      "<?xml version="1.0" encoding="UTF-8"?>
+      <osmChange version="0.6" generator="TerritoriADF">
+        <modify>
+          <node lat="41.6" lon="1.6" changeset="0" id="7001" version="4">
+            <tag k="addr:street" v="Carrer OSM"/>
+          </node>
+        </modify>
+      </osmChange>"
+    `);
+  });
+});
