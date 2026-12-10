@@ -11,6 +11,8 @@ import {
 } from "../src/db/repositories/telegramRepository.js";
 import { decrypt, encrypt } from "../src/utils/crypto.js";
 import { sha256hex } from "../src/services/telegramService.js";
+import { recordTelegramIssue } from "../src/services/telegramIssues.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import { ADF_278, ADF_279, resetWorld } from "./helpers/db.js";
 import {
@@ -170,16 +172,58 @@ describe("GET /api/adfs/:id/telegram/status", () => {
     expect(callsTo(fetchMock, "getChat")).toHaveLength(1);
   });
 
-  it("l'admin no demana l'enllaç d'invitació", async () => {
+  it("l'admin també rep l'enllaç, perquè el pugui compartir", async () => {
     createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/getChat")
+        ? json({ ok: true, result: { invite_link: "https://t.me/+abc" } })
+        : json({ ok: true, result: true }),
+    );
 
-    await app.inject({
+    const response = await app.inject({
       method: "GET",
       url: `/api/adfs/${ADF_278}/telegram/status`,
       headers: { cookie: adminCookie },
     });
 
-    expect(callsTo(fetchMock, "getChat")).toHaveLength(0);
+    expect(response.json()).toMatchObject({ invite_link: "https://t.me/+abc" });
+  });
+
+  it("l'admin veu l'últim enviament fallit; el voluntari no", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    recordTelegramIssue({
+      adfId: ADF_278,
+      code: "TELEGRAM_SEND_FAILED",
+      route: "telegram:sendToAdf",
+      message: "Forbidden: bot was kicked",
+    });
+
+    const admin = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: adminCookie },
+    });
+    expect(admin.json()).toMatchObject({
+      last_failure: { code: "TELEGRAM_SEND_FAILED", message: "Forbidden: bot was kicked" },
+    });
+    expect(typeof admin.json<{ last_failure: { at: string } }>().last_failure.at).toBe("string");
+
+    const volunteer = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(volunteer.json()).not.toHaveProperty("last_failure");
+
+    // Les taules del monitoratge no es buiden entre tests: es tanca el fallo
+    // perquè no arribi a les proves següents.
+    const issue = MonitoringRepository.findIssueByFingerprint(
+      `TELEGRAM_SEND_FAILED|adf|${ADF_278}`,
+    );
+    MonitoringRepository.setIssueStatus(issue!.id, "resolved", {
+      at: new Date().toISOString(),
+      resolvedBy: null,
+    });
   });
 
   it("retorna l'estat real amb el nom del bot i del grup", async () => {

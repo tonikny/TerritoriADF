@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
 import { decrypt } from "../utils/crypto.js";
 import { logger } from "../utils/logger.js";
-import { recordTelegramIssue } from "./telegramIssues.js";
+import { clearTelegramIssue, recordTelegramIssue } from "./telegramIssues.js";
 
 const log = logger.child({ module: "telegram", operation: "service" });
 
@@ -105,9 +105,13 @@ export async function sendToAdf(adfId: number, text: string) {
   }
   try {
     await sendMessage(token, row.chat_id, text);
+    // Si l'últim enviament havia fallat, el problema ja no hi és: es resol sol
+    // perquè el panell de configuració deixi d'avisar.
+    clearTelegramIssue(adfId, "TELEGRAM_SEND_FAILED");
   } catch (err) {
     log.error({ err, adfId }, "Error enviant notificació de Telegram a l'ADF");
-    // El coordinador no ho veu: l'admin ho troba com un error més del monitoratge.
+    // El fallo queda al monitoratge i la fitxa de Telegram el mostra a qui la
+    // gestiona; el digest i el panell el fan visible a l'admin.
     recordTelegramIssue({
       adfId,
       code: "TELEGRAM_SEND_FAILED",

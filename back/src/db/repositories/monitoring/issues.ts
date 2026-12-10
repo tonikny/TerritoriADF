@@ -103,6 +103,15 @@ export const issuesRepository = {
     db.update(monitoringIssues).set({ last_alert_at: at }).where(eq(monitoringIssues.id, id)).run();
   },
 
+  /** Una fila pel seu fingerprint; els serveis que agrupen per clau el fan servir. */
+  findIssueByFingerprint(fingerprint: string): MonitoringIssue | undefined {
+    return db
+      .select()
+      .from(monitoringIssues)
+      .where(eq(monitoringIssues.fingerprint, fingerprint))
+      .get() as MonitoringIssue | undefined;
+  },
+
   findIssueById(id: number): MonitoringIssue | undefined {
     return db.select().from(monitoringIssues).where(eq(monitoringIssues.id, id)).get() as
       MonitoringIssue | undefined;

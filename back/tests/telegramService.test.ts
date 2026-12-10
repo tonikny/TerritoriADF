@@ -205,6 +205,18 @@ describe("sendToAdf", () => {
     expect(issue!.count).toBeGreaterThanOrEqual(1);
   });
 
+  it("resol el fallo quan l'enviament torna a sortir bé", async () => {
+    createTelegramBot();
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Forbidden: bot was kicked" }, 403));
+    await sendToAdf(ADF_278, "avís");
+
+    fetchMock.mockResolvedValue(json({ ok: true, result: true }));
+    await sendToAdf(ADF_278, "avís");
+
+    const issue = MonitoringRepository.listIssues().find((i) => i.code === "TELEGRAM_SEND_FAILED");
+    expect(issue?.status).toBe("resolved");
+  });
+
   it("ignora els bots que no estan en estat CONFIGURAT", async () => {
     createTelegramBot({ estat: "GRUP_PENDENT", chat_id: null });
 

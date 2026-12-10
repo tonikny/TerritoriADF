@@ -44,6 +44,7 @@ export function useTelegramSetup() {
   const botName = statusQuery.data?.bot_name ?? undefined;
   const groupName = statusQuery.data?.group_name ?? undefined;
   const inviteLink = statusQuery.data?.invite_link ?? undefined;
+  const lastFailure = statusQuery.data?.last_failure ?? undefined;
 
   const groupAdf = activeAdf ? adfLabel(activeAdf.id, activeAdf.nom) : "";
   const botReady = status === "BOT_CONFIGURAT" || status === "GRUP_PENDENT";
@@ -129,6 +130,7 @@ export function useTelegramSetup() {
     botUsername,
     groupName,
     inviteLink,
+    lastFailure,
     groupAdf,
     botReady,
     configured,

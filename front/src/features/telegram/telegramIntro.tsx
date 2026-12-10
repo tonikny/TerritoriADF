@@ -62,7 +62,9 @@ export function telegramIntro(s: TelegramIntroState): ReactNode {
             </a>
             .
           </>
-        ) : null}
+        ) : (
+          <> Si encara no hi ets, demana a un coordinador de la teva ADF que t'hi afegeixi.</>
+        )}
       </>
     );
   }

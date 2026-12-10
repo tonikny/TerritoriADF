@@ -81,6 +81,17 @@ describe("telegramIntro", () => {
     expect(link?.textContent).toBe("Entra al grup de Telegram");
   });
 
+  it("sense enllaç, el voluntari sap a qui demanar-lo", () => {
+    const text = textOf({
+      ...base,
+      configured: true,
+      status: "CONFIGURAT",
+      groupName: "Grup ADF",
+    });
+
+    expect(text).toContain("demana a un coordinador de la teva ADF que t'hi afegeixi");
+  });
+
   it("el voluntari sap que encara no hi ha Telegram", () => {
     expect(textOf(base)).toContain("encara no té Telegram connectat");
     expect(textOf({ ...base, status: null })).toContain("encara no té Telegram connectat");

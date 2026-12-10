@@ -10,6 +10,7 @@ import {
 } from "../../db/repositories/telegramRepository.js";
 import { hasPermission } from "../../permissions.js";
 import { audit } from "../../services/audit.js";
+import { latestTelegramFailure } from "../../services/telegramIssues.js";
 import {
   deleteWebhook,
   getChatInviteLink,
@@ -62,11 +63,11 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
       const user = request.authUser;
       const canManage = !!user && hasPermission(user.role, "manage_telegram");
 
-      // Enllaç per entrar al grup, només per als membres que no el gestionen:
-      // qui el configura no en té cap necessitat i la consulta no es repeteix
-      // cada 10 s.
+      // L'enllaç serveix al voluntari per entrar-hi i al coordinador per
+      // enviar-lo a qui hi ha d'entrar. Telegram no sempre el dona: si el bot
+      // no hi pot convidar, el camp no surt.
       let inviteLink: string | null = null;
-      if (!canManage && token && bot.chat_id !== null) {
+      if (token && bot.chat_id !== null) {
         try {
           inviteLink = await getChatInviteLink(token, bot.chat_id);
         } catch {
@@ -74,10 +75,15 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
         }
       }
 
+      // Un enviament fallit o un bot fora del grup només interessa a qui el pot
+      // arreglar; el voluntari no hi pot fer res.
+      const lastFailure = canManage ? latestTelegramFailure(adfId) : null;
+
       const body: TelegramStatusResponse = {
         status,
         group_name: bot.group_name,
         ...(inviteLink ? { invite_link: inviteLink } : {}),
+        ...(lastFailure ? { last_failure: lastFailure } : {}),
         ...(canManage ? { bot_username: bot.bot_username, bot_name: bot.bot_name } : {}),
       };
       return reply.send(body);
