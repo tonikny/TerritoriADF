@@ -3,7 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  clearInviteLinkCache,
   deleteWebhook,
+  getChatInviteLink,
   getMe,
   sendMessage,
   sendToAdf,
@@ -152,6 +154,42 @@ describe("sendTelegramMessage (bot global)", () => {
 
     fetchMock.mockRejectedValueOnce(new Error("xarxa"));
     await expect(sendTelegramMessage("hola")).resolves.toBeUndefined();
+  });
+});
+
+describe("getChatInviteLink", () => {
+  beforeEach(() => {
+    clearInviteLinkCache();
+  });
+
+  it("demana getChat una vegada i el recorda", async () => {
+    fetchMock.mockResolvedValue(json({ ok: true, result: { invite_link: "https://t.me/+abc" } }));
+
+    await expect(getChatInviteLink("token", 777)).resolves.toBe("https://t.me/+abc");
+    await expect(getChatInviteLink("token", 777)).resolves.toBe("https://t.me/+abc");
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("torna a preguntar quan l'enllaç recordat caduca", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue(json({ ok: true, result: { invite_link: "https://t.me/+abc" } }));
+
+      await getChatInviteLink("token", 777);
+      vi.advanceTimersByTime(11 * 60_000);
+      await getChatInviteLink("token", 777);
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sense permís torna null i no tomba l'estat", async () => {
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Bad Request" }, 400));
+
+    await expect(getChatInviteLink("token", 777)).resolves.toBeNull();
   });
 });
 

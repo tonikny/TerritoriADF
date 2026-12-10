@@ -10,7 +10,7 @@ import {
   type TelegramBotInsert,
 } from "../src/db/repositories/telegramRepository.js";
 import { decrypt, encrypt } from "../src/utils/crypto.js";
-import { sha256hex } from "../src/services/telegramService.js";
+import { clearInviteLinkCache, sha256hex } from "../src/services/telegramService.js";
 import { recordTelegramIssue } from "../src/services/telegramIssues.js";
 import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
@@ -56,6 +56,8 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetWorld();
+  // L'enllaç es recorda a memòria: cada test ha de començar sense res desat.
+  clearInviteLinkCache();
   fetchMock = telegramFetch();
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -169,7 +171,22 @@ describe("GET /api/adfs/:id/telegram/status", () => {
       group_name: "Grup ADF",
       invite_link: "https://t.me/+abc",
     });
+
+    // Refrescar l'estat no torna a preguntar l'enllaç a Telegram.
+    await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
     expect(callsTo(fetchMock, "getChat")).toHaveLength(1);
+
+    clearInviteLinkCache();
+    await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(callsTo(fetchMock, "getChat")).toHaveLength(2);
   });
 
   it("l'admin també rep l'enllaç, perquè el pugui compartir", async () => {

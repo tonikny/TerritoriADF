@@ -64,16 +64,10 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
       const canManage = !!user && hasPermission(user.role, "manage_telegram");
 
       // L'enllaç serveix al voluntari per entrar-hi i al coordinador per
-      // enviar-lo a qui hi ha d'entrar. Telegram no sempre el dona: si el bot
-      // no hi pot convidar, el camp no surt.
-      let inviteLink: string | null = null;
-      if (token && bot.chat_id !== null) {
-        try {
-          inviteLink = await getChatInviteLink(token, bot.chat_id);
-        } catch {
-          // Telegram pot no donar enllaç (bot sense permís al grup): se n'omet.
-        }
-      }
+      // enviar-lo a qui hi ha d'entrar. El servei el recorda a memòria, així
+      // que refrescar l'estat no vol dir preguntar-ho a Telegram cada cop.
+      const inviteLink =
+        token && bot.chat_id !== null ? await getChatInviteLink(token, bot.chat_id) : null;
 
       // Un enviament fallit o un bot fora del grup només interessa a qui el pot
       // arreglar; el voluntari no hi pot fer res.

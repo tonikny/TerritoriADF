@@ -90,13 +90,46 @@ export async function sendMessage(
   });
 }
 
+/** Quant temps es recorda un enllaç i quant un «no n'hi ha» (per si es corregeix). */
+const INVITE_LINK_TTL_MS = 10 * 60_000;
+const INVITE_LINK_MISSING_TTL_MS = 60_000;
+
+const inviteLinkCache = new Map<number, { link: string | null; at: number }>();
+
+/** Buidar la memòria de l'enllaç: els tests ho fan abans de cada cas. */
+export function clearInviteLinkCache(): void {
+  inviteLinkCache.clear();
+}
+
 /**
  * Enllaç perquè una persona nova entri al grup. Telegram només el dona si el
  * bot hi pot convidar (administrador amb permís d'invitacions); si no, `null`.
+ *
+ * Es desa a memòria per xat: l'estat de Telegram es consulta sovint (qui
+ * configura el panell el refresca cada 10 s) i no cal preguntar-ho cada cop.
+ * Un `null` es recorda menys estona, perquè donar permís al bot es noti aviat.
  */
 export async function getChatInviteLink(token: string, chatId: number): Promise<string | null> {
-  const chat = (await callBot(token, "getChat", { chat_id: chatId })) as { invite_link?: unknown };
-  return typeof chat.invite_link === "string" ? chat.invite_link : null;
+  const cached = inviteLinkCache.get(chatId);
+  if (cached) {
+    const ttl = cached.link ? INVITE_LINK_TTL_MS : INVITE_LINK_MISSING_TTL_MS;
+    if (Date.now() - cached.at < ttl) {
+      return cached.link;
+    }
+  }
+
+  let link: string | null = null;
+  try {
+    const chat = (await callBot(token, "getChat", { chat_id: chatId })) as {
+      invite_link?: unknown;
+    };
+    link = typeof chat.invite_link === "string" ? chat.invite_link : null;
+  } catch (err) {
+    // Sense permís per veure el xat no hi ha enllaç; no ha de tombar l'estat.
+    log.warn({ err, chatId }, "No s'ha pogut demanar l'enllaç d'invitació");
+  }
+  inviteLinkCache.set(chatId, { link, at: Date.now() });
+  return link;
 }
 
 /** Envia una notificació a l'ADF si té un bot configurat i vinculat a un grup. */
