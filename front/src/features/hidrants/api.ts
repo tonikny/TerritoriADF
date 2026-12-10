@@ -1,6 +1,7 @@
 // Funcions pures de la feature d'hidrants: només URL, mètode i forma de les
 // dades. L'estat (caché, càrrega, errors) el gestiona TanStack Query a
 // `features/hidrants/useHidrantData.ts`.
+import type { HidrantHistory } from "@territoriadf/contracts/audit";
 import type {
   HidrantFeature,
   HidrantServiceTags,
@@ -34,6 +35,21 @@ export async function getHidrants(adfId: number, signal?: AbortSignal): Promise<
     signal,
   });
   return data.features ?? [];
+}
+
+/**
+ * Historial de revisions d'un hidrant. Només surt amb sessió i dins l'ADF
+ * demanada; l'ADF viatja a la query perquè el backend hi apliqui l'abast.
+ */
+export function getHidrantHistory(
+  id: string,
+  adfId: number,
+  signal?: AbortSignal,
+): Promise<HidrantHistory> {
+  return request<HidrantHistory>(`/api/hidrants/${encodeURIComponent(id)}/history`, {
+    query: { adf: adfId },
+    signal,
+  });
 }
 
 export function createHidrant(adfId: number, input: HidrantCreateInput): Promise<{ id: string }> {
