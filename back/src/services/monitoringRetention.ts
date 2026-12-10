@@ -10,10 +10,10 @@ import { dayOf, subtractDays } from "./monitoring/dates.js";
 const log = logger.child({ module: "monitoring", operation: "retention" });
 
 /**
- * Dies que es guarden les dades de cada taula (ADR 0019 i `docs/ARCHITECTURE.md` §2.4).
+ * Dies que es guarden les dades de cada taula (ADR 0019, ADR 0022 i ADR 0032).
  * Els accessos són dades personals: 90 dies, i la IP sencera només 30.
  */
-const RETENTION_DAYS = { events: 30, access: 90, summaries: 400, audit: 400 } as const;
+const RETENTION_DAYS = { events: 30, access: 90, summaries: 400, audit: 365 * 5 } as const;
 
 /** Als 30 dies, la IP es trunca (/24 o /64) i l'agent s'esborra. */
 const MINIMIZE_DAYS = 30;
@@ -56,7 +56,7 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
     minimizeBefore: `${subtractDays(today, MINIMIZE_DAYS)}T00:00:00.000Z`,
   });
 
-  // L'auditoria és historial d'accions: es guarda com els resums (ADR 0022).
+  // L'auditoria és historial de revisions: es guarda 5 anys (ADR 0032).
   const auditRows = AuditRepository.purgeBefore(
     `${subtractDays(today, RETENTION_DAYS.audit)}T00:00:00.000Z`,
   );

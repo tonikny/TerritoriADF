@@ -14,6 +14,7 @@ import {
 import { clampToMaxDistance, hasPositionChanged, MAX_HYDRANT_MOVE_METERS } from "../utils/geo.js";
 import { parseOsmTags, parseServiceTags, parseSyncError } from "../utils/jsonColumns.js";
 import { assertPointInAdf } from "./adfArea.js";
+import { hidrantRevision } from "./hidrantRevision.js";
 
 export const HidrantsService = {
   async forceSync(adfId: number, force = false, deps: ServiceDeps = defaultDeps) {
@@ -94,7 +95,13 @@ export const HidrantsService = {
       sync_status: "PENDING_CREATE",
     });
 
-    return { id, sync_status: "PENDING_CREATE" };
+    // L'historial comença aquí: abans no hi havia res.
+    const changes = hidrantRevision(
+      { osm_tags: {}, sync_status: null },
+      { osm_tags, service_tags: service_tags ?? {}, sync_status: "PENDING_CREATE", lat, lon },
+    );
+
+    return { id, sync_status: "PENDING_CREATE", changes };
   },
 
   updateLocal(
@@ -208,7 +215,26 @@ export const HidrantsService = {
       sync_status: newSyncStatus,
     });
 
-    return { success: true, sync_status: newSyncStatus };
+    // Què ha canviat, per a l'historial (`details` de `audit_log`, ADR 0032).
+    const beforeTags = parseOsmTags(current.osm_tags, current.id) ?? {};
+    const changes = hidrantRevision(
+      {
+        osm_tags: beforeTags,
+        service_tags: parseServiceTags(current.service_tags, current.id) ?? {},
+        sync_status: current.sync_status,
+        lat: current.lat,
+        lon: current.lon,
+      },
+      {
+        osm_tags: osm_tags ?? beforeTags,
+        service_tags: service_tags ?? parseServiceTags(current.service_tags, current.id) ?? {},
+        sync_status: newSyncStatus,
+        lat: lat ?? current.lat,
+        lon: lon ?? current.lon,
+      },
+    );
+
+    return { success: true, sync_status: newSyncStatus, changes };
   },
 
   deleteLocal(id: string, adfId: number) {
@@ -225,13 +251,32 @@ export const HidrantsService = {
     // hi ha res a esborrar allà. En tots dos casos la fila desapareix directament de la
     // BD; marcar-lo PENDING_DELETE faria que el push intentés esborrar a OSM un node
     // inexistent i el deixés en ERROR.
-    if (current.sync_status === "PENDING_CREATE" || current.sync_status === "MISSING_IN_OSM") {
+    const hardDelete =
+      current.sync_status === "PENDING_CREATE" || current.sync_status === "MISSING_IN_OSM";
+    if (hardDelete) {
       HidrantsRepository.delete(id);
     } else {
       HidrantsRepository.markForDeletion(id);
     }
 
-    return { success: true };
+    const changes = hidrantRevision(
+      {
+        osm_tags: current.osm_tags,
+        service_tags: current.service_tags,
+        sync_status: current.sync_status,
+        lat: current.lat,
+        lon: current.lon,
+      },
+      {
+        osm_tags: current.osm_tags,
+        service_tags: current.service_tags,
+        sync_status: hardDelete ? null : "PENDING_DELETE",
+        lat: current.lat,
+        lon: current.lon,
+      },
+    );
+
+    return { success: true, changes };
   },
 
   getSyncStats(adfId?: number) {

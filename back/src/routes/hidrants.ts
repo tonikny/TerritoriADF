@@ -5,9 +5,12 @@ import { hidrantServiceTagsSchema, hidrantUiFieldsSchema } from "@territoriadf/c
 import type { OsmPullSyncResult } from "@territoriadf/contracts/osm";
 
 import { HidrantsService } from "../services/hidrantsService.js";
+import { AuditRepository } from "../db/repositories/auditRepository.js";
+import { parseAuditDetails } from "../utils/jsonColumns.js";
 import { BadRequestError } from "../errors.js";
 import { audit } from "../services/audit.js";
 import {
+  ADF_FROM_QUERY,
   ADF_FROM_QUERY_OR_BODY,
   requireAdfScope,
   requireAuth,
@@ -58,6 +61,9 @@ const syncBodySchema = z
 
 const idParamsSchema = z.object({ id: z.string().min(1) });
 
+/** Files que retorna l'historial d'un hidrant; més enllà no es llegeix. */
+const HISTORY_LIMIT = 100;
+
 function adfIdFrom(adf: number | undefined, bodyAdfId?: number): number {
   const adfId = adf ?? bodyAdfId;
   if (!adfId) {
@@ -91,6 +97,47 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         .header("Pragma", "no-cache")
         .header("Expires", "0")
         .send(geoJson);
+    },
+  );
+
+  // --- GET /api/hidrants/:id/history: historial de revisions ---
+  // Només amb sessió i dins l'ADF de l'usuari: el rastre diu qui ha canviat què
+  // i no s'ha de poder llegir des d'una altra ADF (ADR 0032).
+  typed.get(
+    "/api/hidrants/:id/history",
+    {
+      preHandler: [requireAuth, requireAdfScope(ADF_FROM_QUERY, { required: true })],
+      schema: {
+        tags: ["hidrants"],
+        summary: "Historial de revisions d'un hidrant",
+        params: idParamsSchema,
+        querystring: adfQuerySchema,
+      },
+    },
+    async (request, reply) => {
+      const adfId = adfIdFrom(request.query.adf);
+      const { id } = request.params;
+      // No es comprova que el hidrant existeixi: l'historial ha de sobreviure a
+      // l'esborrament. L'abast és `adf_id` a la consulta, així que un id d'una
+      // altra ADF retorna una llista buida i no les seves files.
+      const rows = AuditRepository.list({
+        entity: "hidrant",
+        entityId: id,
+        adfId,
+        limit: HISTORY_LIMIT,
+      });
+
+      return reply.header("Cache-Control", "no-store").send({
+        items: rows.map((row) => ({
+          id: row.id,
+          at: row.at,
+          action: row.action,
+          actor_id: row.actor_id,
+          actor_name: row.actor_name,
+          summary: row.summary,
+          details: parseAuditDetails(row.details, String(row.id)),
+        })),
+      });
     },
   );
 
@@ -154,6 +201,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         entityId: result.id,
         adfId,
         summary: `Hidrant creat a ${lat.toFixed(5)}, ${lon.toFixed(5)} (${result.sync_status})`,
+        details: result.changes,
       });
       return reply.code(201).send(result);
     },
@@ -195,6 +243,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         entityId: id,
         adfId,
         summary: `Hidrant actualitzat: ${fields.length > 0 ? fields.join(", ") : "sense canvis"} (${result.sync_status})`,
+        details: result.changes,
       });
       return reply.send(result);
     },
@@ -225,6 +274,7 @@ export function registerHidrantRoutes(app: FastifyInstance): void {
         entityId: request.params.id,
         adfId,
         summary: "Hidrant esborrat o marcat per esborrar",
+        details: result.changes,
       });
       return reply.send(result);
     },

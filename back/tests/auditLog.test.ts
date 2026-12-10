@@ -49,6 +49,7 @@ describe("auditoria de mutacions", () => {
     expect(rows()).toEqual([
       expect.objectContaining({
         actor_id: ADMIN_ID,
+        actor_name: "admin",
         effective_actor_id: null,
         action: "hidrant.create",
         entity: "hidrant",
@@ -180,6 +181,28 @@ describe("lectura i retenció", () => {
     expect(AuditRepository.list({ adfId: ADF_278 }).map((row) => row.entity)).toEqual(["hidrant"]);
   });
 
+  it("desa els canvis abans i després d'una edició", async () => {
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/hidrants?adf=278",
+      headers: { cookie: adminCookie },
+      payload: { lat: 41.6, lon: 1.6 },
+    });
+    const id = created.json<{ id: string }>().id;
+
+    await app.inject({
+      method: "PUT",
+      url: `/api/hidrants/${id}?adf=278`,
+      headers: { cookie: adminCookie },
+      payload: { service_tags: { observacions: "Clau al veí" } },
+    });
+
+    const [update] = rows().filter((row) => row.action === "hidrant.update");
+    expect(update?.details?.changes).toEqual(
+      expect.arrayContaining([{ field: "observacions", from: null, to: "Clau al veí" }]),
+    );
+  });
+
   it("esborra el que passa del tall i conserva el que hi queda", () => {
     for (const at of ["2025-01-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"]) {
       AuditRepository.insert({
@@ -195,6 +218,7 @@ describe("lectura i retenció", () => {
     }
 
     expect(AuditRepository.purgeBefore("2026-01-01T00:00:00.000Z")).toBe(1);
+    // 2025-01-01 ja té més de 5 anys a la data del projecte; la retenció el treu.
     expect(rows().map((row) => row.at)).toEqual(["2026-12-01T00:00:00.000Z"]);
   });
 });
