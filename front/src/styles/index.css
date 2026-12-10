@@ -74,6 +74,10 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    /* Barlow aplica la forma localitzada catalana a `l·l` i posa el punt a
+       dalt de la primera ela (`ldot`, yMax 908). Amb `locl` desactivat es fa
+       servir el punt volat normal, centrat entre les dues eles. */
+    font-feature-settings: "locl" 0;
     font-size: 16px;
     /* Barlow 400 és massa prim per a text petit sobre paper; el 500 aguanta
        l'exterior sense arribar a semblar negreta. Els títols pugen a 600. */

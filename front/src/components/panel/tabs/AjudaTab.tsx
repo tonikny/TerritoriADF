@@ -1,10 +1,10 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { secondaryButtonClass } from "@/styles/uiStyles";
-import { manualsForRole, type Manual } from "@/utils/manuals";
+import { manualForRole, type Manual } from "@/utils/manuals";
 
 // El visor de Markdown (react-markdown) només cal quan s'obre un manual.
 const ManualDialog = lazy(() =>
@@ -20,7 +20,7 @@ import {
 
 export function AjudaTab() {
   const { user } = useAuth();
-  const manuals = manualsForRole(user?.role);
+  const manual = useMemo(() => manualForRole(user?.role), [user?.role]);
   const [openManual, setOpenManual] = useState<Manual | null>(null);
   const currentYear = new Date().getFullYear();
   const itemClass = "flex items-center gap-3.75 mb-2.5";
@@ -31,24 +31,17 @@ export function AjudaTab() {
       <h3 className="panel-title mb-3">Ajuda</h3>
 
       <div className="border border-border rounded-lg p-3 mb-4 text-sm">
-        <div className="font-semibold text-ink mb-1">Manuals d'ús</div>
-        <p className="m-0 mb-2 text-muted">
-          Obre el manual del teu rol o dels rols que tens per sota sense sortir de l'app.
-        </p>
-        <div className="flex flex-col gap-1.5">
-          {manuals.map((manual) => (
-            <button
-              key={manual.key}
-              type="button"
-              onClick={() => setOpenManual(manual)}
-              aria-haspopup="dialog"
-              className={`${secondaryButtonClass} w-full`}
-            >
-              <Glyph name="help" size={16} />
-              {manual.label}
-            </button>
-          ))}
-        </div>
+        <div className="font-semibold text-ink mb-1">Manual d'ús</div>
+        <p className="m-0 mb-2 text-muted">Obre el manual sense sortir de l'app.</p>
+        <button
+          type="button"
+          onClick={() => setOpenManual(manual)}
+          aria-haspopup="dialog"
+          className={`${secondaryButtonClass} w-full`}
+        >
+          <Glyph name="help" size={16} />
+          Obre el manual
+        </button>
       </div>
 
       <CollapsibleSection title="Llegenda">

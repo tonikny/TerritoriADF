@@ -1,0 +1,676 @@
+# Manual d'ús
+
+Aquest manual explica com fer servir TerritoriADF: el mapa, els hidrants, les incidències i el seguiment.
+
+**Què pots fer**
+
+- Veure el mapa d'una ADF i moure't per la zona.
+- Consultar els hidrants i les incidències.
+- Canviar el mapa base, les capes i la mida del text.
+- Instal·lar-ho com una app al mòbil.
+
+---
+
+## 1. Obrir el mapa {#obrir-el-mapa}
+
+1. Obre l'adreça de la instància al navegador. Te la pot donar qualsevol persona que faci servir l'app.
+2. A la pestanya **ADF**, tria l'ADF que vols consultar a la llista desplegable.
+3. El mapa carrega els hidrants i les incidències públiques d'aquella ADF.
+
+No cal iniciar sessió. Les pestanyes **Seguiment** i **Usuaris** et demanaran un compte; no les necessites per consultar el mapa.
+
+---
+
+## 2. El panell i les pestanyes {#panell-pestanyes}
+
+- **Ordinador:** el mapa ocupa l'esquerra i el panell la dreta. Els botons de les pestanyes són a dalt del panell.
+- **Mòbil:** el panell és una fulla a baix. Toca la barra per obrir-la i veuràs les pestanyes a baix de tot.
+
+Pestanyes: **ADF**, **Seguiment**, **Informes**, **Usuaris**, **Ajustos** i **Ajuda**. Sense sessió, **Seguiment** i **Usuaris** et demanaran un compte.
+
+Quan obres un hidrant o una incidència, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
+
+---
+
+## 3. El mapa {#el-mapa}
+
+- **Zoom:** botons `+` i `−`, o els dits (pinça) al mòbil.
+- **Moure't:** arrossega el mapa.
+- **Capes** (icona de capes, a dalt a la dreta): mapa base (OpenStreetMap, OpenTopoMap, Raster IGN, Ortoimagen IGN), superposicions tècniques (risc d'incendi, perill, probabilitat d'ignició, biomassa) i què es veu (hidrants i incidències). Amb el motor MapLibre també hi ha **Relleu 3D** i el seu botó **x2**.
+- **Pantalla completa:** amplia el mapa a tota la pantalla. Es torna a prémer per sortir.
+- **Escala i zoom** es mostren a baix a l'esquerra.
+
+---
+
+## 4. Colors dels hidrants (llegenda) {#colors-hidrants}
+
+| Icona          | Vol dir                                  |
+| -------------- | ---------------------------------------- |
+| Verd           | Operatiu i revisat aquest any            |
+| Verd apagat    | Operatiu, però no revisat aquest any     |
+| Vermell        | Fora de servei i revisat aquest any      |
+| Vermell apagat | Fora de servei, sense revisió aquest any |
+| Negre          | No hi ha data de revisió coneguda        |
+
+A la pestanya **Ajuda** tens la llegenda en un acordió i pots obrir aquest manual sense sortir de l'app.
+
+---
+
+## 5. Consultar un hidrant {#consultar-hidrant}
+
+1. Toca la icona d'un hidrant al mapa.
+2. S'obre la seva fitxa amb les dades: estat, data de revisió, tipus, posició, acoblaments, pressió, diàmetres, carrer i número, barri.
+3. Si el hidrant té fotos, surten a la fitxa.
+
+A baix de la fitxa tens aquests botons:
+
+- **Compartir ubicació:** copia un enllaç al porta-retalls. Qui el rebi obrirà el mapa amb aquest hidrant obert.
+- **Obrir en navegador GPS:** obre Google Maps o Apple Maps amb el punt, per anar-hi.
+- Amb sessió, també tens **Mostra ruta:** dibuixa la ruta des de la teva posició. Cal el GPS activat.
+
+---
+
+## 6. Consultar les incidències {#consultar-incidencies}
+
+Al mapa surten les incidències marcades com a **públiques**. Cada tipus té una icona:
+
+| Icona | Tipus                       |
+| ----- | --------------------------- |
+| ⚠️    | Incidència genèrica         |
+| 🔥    | Foc de vegetació / forestal |
+| 💨    | Columna de fum              |
+| 🚗    | Accident de trànsit         |
+
+La prioritat surt amb un color: 🟢 baixa, 🟠 mitjana, 🔴 alta.
+
+1. Toca la icona d'una incidència al mapa (o obre-la des de **Informes → Incidències**).
+2. A la fitxa veuràs el títol, el tipus, la prioritat, l'estat i l'historial de canvis.
+3. L'estat pot ser **Obert**, **En progrés**, **Resolt** o **Tancat**.
+
+Si una incidència no surt al mapa, no és pública.
+
+---
+
+## 7. Buscar a les llistes (Informes) {#buscar-llistes}
+
+La pestanya **Informes** té dues llistes plegables: **Hidrants** i **Incidències**.
+
+- A **Hidrants** pots escriure a **Cerca per carrer/barri...** i filtrar per estat.
+- A **Incidències** pots filtrar per estat i per prioritat.
+- Toca qualsevol fila per obrir aquell hidrant o aquella incidència al mapa.
+
+---
+
+## 8. Ajustos {#ajustos}
+
+A **Ajustos** pots:
+
+- Canviar la **mida del text** de l'app.
+- Triar el **motor de mapa**: automàtic, MapLibre o Leaflet. L'automàtic va bé a la majoria de dispositius.
+
+---
+
+## 9. Instal·lar-ho al mòbil {#installar-mobil}
+
+- **Android amb Chrome:** en obrir el lloc surt un avís «Instal·la». Si no surt: menú (⋮) → **Instal·la l'aplicació**.
+- **Android amb Firefox:** menú (⋮) → **Instal·la**.
+- **iPhone:** botó **Compartir** → **Afegeix a la pantalla d'inici**.
+
+L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
+
+---
+
+## 10. Privacitat i límits {#privacitat-limits}
+
+- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text i motor) i l'ADF que has triat.
+- Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències ni veure dades privades de les ADFs.
+- Les posicions de les unitats no són públiques i no surten sense sessió.
+- Cal connexió a internet per carregar les dades.
+
+---
+
+## 11. Problemes habituals de consulta {#problemes-public}
+
+| Situació                          | Solució                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| El mapa surt gris o buit          | Comprova la connexió i recarrega la pàgina.                                     |
+| No surt cap hidrant               | A la pestanya **ADF**, comprova que has triat una ADF.                          |
+| Una incidència no apareix         | Només surten les incidències públiques.                                         |
+| No puc editar ni crear res        | Sense sessió és un mapa de consulta: per treballar-hi cal un compte de l'ADF.   |
+| La pàgina va lenta al mòbil       | Tanca pestanyes, desactiva el relleu 3D i deixa només les capes que necessites. |
+| No trobo l'adreça de la instància | Demana-la a qualsevol persona que faci servir l'app.                            |
+
+---
+
+## 12. El primer dia {#primer-dia}
+
+<!-- min: voluntari -->
+
+1. Qui gestiona la teva ADF et donarà un **enllaç d'accés** i el teu **nom d'usuari**.
+2. Obre l'enllaç al navegador. És d'un sol ús i caduca; si ja no funciona, demana'n un altre.
+3. Tria una **contrasenya** (mínim el que demani la pantalla) i desa-la.
+4. Instal·la l'app al mòbil ([vegeu com fer-ho](#installar-mobil)).
+5. Entra a la pestanya **ADF** i tria la teva ADF a la llista desplegable.
+6. Baixa el mapa: **ADF → Mapa offline → Descarregar mapa**.
+
+A partir d'aquí ja pots treballar.
+
+---
+
+## 13. Entrar i sortir {#entrar-sortir}
+
+<!-- min: voluntari -->
+
+1. Obre l'adreça de la instància al navegador (o l'app instal·lada).
+2. Ves a la pestanya **Usuaris**.
+3. Escriu l'**usuari** i la **contrasenya** i prem **Inicia sessió**.
+
+L'usuari té aquesta forma: **número d'ADF + barra + tres xifres**. Per exemple, un usuari de l'ADF 278 seria `278/012`. Si ets del Grup d'Intervenció (GI), porta `GI` al mig: `278/GI/012`.
+
+Per sortir, prem **Tanca sessió** a la mateixa pestanya. Fes-ho sempre en un telèfon o ordinador compartit: les dades de l'ADF queden a la memòria del navegador fins que tanques la sessió.
+
+Sense sessió iniciada el mapa es veu, però no pots editar res ni veure dades privades.
+
+Si no recordes la contrasenya, demana un enllaç d'accés nou a qui gestiona la teva ADF.
+
+---
+
+## 14. Canviar l'estat d'un hidrant en un toc {#canviar-estat}
+
+<!-- min: voluntari -->
+
+Quan arribes a un hidrant i el revises:
+
+1. Obre'l al mapa.
+2. Prem **✅ Operatiu (Avui)** o **❌ Fora de servei (Avui)**.
+
+Això desa l'estat i posa la data de revisió d'avui. És la manera més ràpida de fer la revisió anual.
+
+Si necessites escriure més coses (pressió, observacions, moure el punt), fes servir l'edició completa ([editar un hidrant](#editar-hidrant)).
+
+---
+
+## 15. Editar un hidrant {#editar-hidrant}
+
+<!-- min: voluntari -->
+
+1. Obre el hidrant i prem **Editar** (icona del llapis) a dalt de la fitxa.
+2. Canvia el que calgui. Camps que veuràs:
+   - **Estat:** Operatiu / Fora de servei.
+   - **Data revisió:** el dia que l'has revisat.
+   - **Tipus:** Columna o Subterrani.
+   - **Posició:** Calçada, Vorera o Verd.
+   - **Acoblaments:** 1, 2, 3 o 4.
+   - **Pressió (bar):** el número que marca el manòmetre.
+   - **Diàmetres (mm):** un per cada acoblament (45, 70 o 100).
+   - **Carrer**, **Núm**, **Barri/Urbanització**.
+   - **Observacions:** el que has de recordar (clau, accés, porta tancada…). Aquesta informació no es publica a OpenStreetMap; la veu qualsevol ADF amb sessió.
+3. Si el punt és mal situat, **arrossega el marcador** al lloc correcte. Hi ha un límit de distància per seguretat; si el mous massa, no deixa desar.
+4. Prem **Guardar**.
+
+Si tanques amb canvis sense desar, l'app t'avisa abans de perdre'ls.
+
+---
+
+## 16. Crear un hidrant nou {#crear-hidrant}
+
+<!-- min: voluntari -->
+
+1. Ves al punt exacte on és el hidrant.
+2. Fes un **clic dret** (ordinador) o una **pulsació llarga** (mòbil) sobre el mapa.
+3. Tria **Nou Hidrant**.
+4. Emplena els camps d'[editar un hidrant](#editar-hidrant). L'estat i la data de revisió es posen en crear-lo.
+5. Desa.
+
+**Important**
+
+- Només pots crear dins del límit de la teva ADF. Si el punt és fora, surt «Coordenades fora del límit de l'ADF».
+- El hidrant nou queda com a **pendent de pujar a OpenStreetMap**. No has de fer res: més endavant es publicarà.
+- No esborris ni tornis a crear un hidrant per corregir-lo: edita'l.
+
+---
+
+## 17. Reportar i seguir una incidència {#reportar-incidencia}
+
+<!-- min: voluntari -->
+
+1. Fes **clic dret** o **pulsació llarga** al punt de la incidència.
+2. Tria **Incidència**.
+3. Emplena:
+   - **Títol:** curt i clar. Exemple: «Fum a prop de Can Gall».
+   - **Tipus:** incidència genèrica, foc de vegetació, columna de fum o accident de trànsit.
+   - **Prioritat:** baixa (no urgent), mitjana (cal atenció), alta (urgent, perillós).
+   - **Precisió de l'ubicació:** exacta, àrea, municipi o desconeguda.
+   - **Observacions inicials:** tot el que ajudi.
+4. Prem **Reportar Incidència**.
+
+La incidència surt al mapa de seguida i, si la teva ADF té Telegram, arriba un avís al grup.
+
+La incidència es crea com a **🔒 Només la pròpia ADF**. Si necessites que la vegi més gent, posa't en contacte amb qui gestiona la teva ADF.
+
+### Fer el seguiment d'una incidència
+
+1. Obre la incidència al mapa (o des de **Informes → Incidències**).
+2. Prem **Editar**.
+3. Canvia **Estat** (Obert, En progrés, Resolt, Tancat), **Prioritat**, **Tipus** o **Precisió**.
+4. Afegeix un **Comentari** si cal explicar què ha passat.
+5. **Guardar**.
+
+Cada canvi queda a l'historial de la incidència, amb data i autor. No s'esborra res: es va construint el relat.
+
+El camp de visibilitat surt en gris: les teves incidències es queden a la teva ADF.
+
+---
+
+## 18. Visibilitat de les incidències {#visibilitat-incidencies}
+
+<!-- min: coordinador -->
+
+Pots triar qui veu una incidència:
+
+- **🔒 Només la pròpia ADF:** el cas normal.
+- **👥 Totes les ADFs:** per a coses que afecten més d'una ADF.
+- **🌍 Pública:** qualsevol que obri el mapa sense sessió la pot veure.
+
+Pensa-ho abans de fer una cosa pública: un cop publicada, qualsevol la pot veure.
+
+---
+
+## 19. El teu seguiment (OwnTracks) {#seguiment-owntracks}
+
+<!-- min: voluntari -->
+
+Serveix perquè la teva ADF et vegi al mapa mentre estàs treballant. No és obligatori.
+
+1. Ves a **Seguiment**.
+2. **Pas 1:** instal·la **OwnTracks** des de Google Play (Android) o l'App Store (iPhone).
+3. Dona-li permís de **localització precisa** i **desactiva l'estalvi de bateria** per a OwnTracks, o el telèfon la aturarà.
+4. **Pas 2:** prem **Activar**. L'app genera les teves credencials.
+5. **Pas 3:** prem **Carregar configuració** per obrir OwnTracks ja configurada, o **Baixar credencials** per obtenir el fitxer `.otrc` i importar-lo a OwnTracks.
+   - Per carregar la configuració des del navegador cal tenir activat **«Permet configuració externa»** a OwnTracks (Ajustos → Avançat).
+   - El fitxer `.otrc` porta les teves credencials: no el comparteixis.
+6. **Pas 4:** obre OwnTracks i deixa-la oberta. Pot funcionar en segon pla amb la pantalla bloquejada. Si la tanques («Sortir» al menú), deixes de compartir la posició.
+
+Consells
+
+- El navegador **no pot** mantenir el seguiment en segon pla. Per això cal OwnTracks.
+- El botó de posició de l'app només et posa al mapa a tu; no et comparteix amb ningú.
+- A **Seguiment → Usuaris connectats** veus qui comparteix posició en aquell moment dins de la teva ADF. Toca'n un per centrar el mapa.
+
+Si canvies de mòbil o les credencials fallen: **Seguiment → Tornar a configurar l'app**. Si la configuració no es pot desxifrar, prem **Tornar a activar** per generar-ne de noves.
+
+---
+
+## 20. Què passa amb els canvis i OpenStreetMap {#canvis-osm}
+
+<!-- min: voluntari -->
+
+- Quan crees o edites un hidrant, el canvi queda a l'app marcada com a pendent.
+- Els canvis es publiquen a OpenStreetMap en una revisió posterior. Si hi ha un conflicte (algú altre ha canviat el mateix hidrant a OSM), es resol en aquella revisió.
+- No cal que facis res més. Si el teu canvi triga a sortir a OSM, és normal.
+
+---
+
+## 21. Avisos {#avisos}
+
+<!-- min: voluntari -->
+
+Si la teva ADF té Telegram connectat, els avisos d'incidències i de canvis d'hidrants arriben al grup de l'ADF. No cal fer res a l'app: els envia el servidor.
+
+---
+
+## 22. Problemes habituals del dia a dia {#problemes-voluntari}
+
+<!-- min: voluntari -->
+
+| Situació                                           | Solució                                                                                               |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| «Usuari o contrasenya incorrectes»                 | Comprova majúscules i el número. Si no te'n recordes, demana un enllaç d'accés nou.                   |
+| El mapa surt gris                                  | Comprova la connexió. Si ets al camp, només es veu el que havies visitat o baixat abans.              |
+| «Només pots crear… a la teva ADF»                  | Has tocat fora del límit de la teva ADF o estàs veient una altra ADF. Canvia d'ADF a la pestanya ADF. |
+| «Coordenades fora del límit de l'ADF»              | El punt és fora de la frontera. Mou-te cap a dins i torna-ho a provar.                                |
+| La posició no es mou                               | OwnTracks ha d'estar oberta. Revisa permisos de localització i desactiva l'estalvi de bateria.        |
+| Has perdut un enllaç d'accés                       | Els enllaços són d'un sol ús. Demana'n un de nou a qui gestiona la teva ADF.                          |
+| Hi ha un hidrant que no existeix                   | Marca'l **Fora de servei** i escriu a Observacions què passa.                                         |
+| He creat una incidència a l'ADF equivocada         | Canvia d'ADF a la pestanya ADF abans de crear. Si ja l'has creada, avisa qui gestiona la teva ADF.    |
+| El mapa va lent al mòbil                           | Tanca pestanyes, desactiva el relleu 3D i baixa el mapa offline de la teva zona.                      |
+| Surto del camp sense cobertura i no puc desar      | És així a propòsit: sense xarxa l'app no escriu. Apunta-ho i entra-ho en tornar.                      |
+| M'he deixat la sessió oberta en un mòbil compartit | Ves a **Usuaris → Tanca sessió**. Les dades privades s'esborren de la memòria del navegador.          |
+
+---
+
+## 23. Esborrar un hidrant {#esborrar-hidrant}
+
+<!-- min: coordinador -->
+
+Només ho has de fer si el hidrant **no existeix** (s'ha desmuntat, estava mal situat i ja hi ha el bo, etc.). Si existeix però no funciona, no l'esborris: marca'l **Fora de servei**.
+
+1. Obre el hidrant al mapa.
+2. Prem **Editar**.
+3. Prem **Esborrar hidrant**.
+4. Confirma.
+
+L'esborrat queda pendent de publicar a OpenStreetMap; no has de fer res més.
+
+---
+
+## 24. Exportar llistes a PDF {#exportar-pdf}
+
+<!-- min: coordinador -->
+
+1. A **Informes**, obre **Hidrants** o **Incidències** i filtra el que vulguis.
+2. Prem el botó **PDF** al costat del filtre.
+
+El PDF porta el nom de l'ADF, el filtre aplicat, el total i la llista. Serveix per imprimir la revisió anual o per portar-la al camp.
+
+---
+
+## 25. Compartir el seguiment amb les altres ADFs {#compartir-seguiment}
+
+<!-- min: coordinador -->
+
+Per defecte, les posicions dels teus voluntaris només les veu la teva ADF. Si l'ADF decideix compartir-les (per exemple, en un incendi gran on treballen diverses ADFs):
+
+1. Ves a **Seguiment**.
+2. A la secció **Compartir seguiment**, activa el commutador.
+
+Mentre estigui activat, les altres ADFs veuen les vostres posicions al mapa (capa **Posicions OwnTracks**) i vosaltres veieu les de les ADFs que també comparteixen. Pots desactivar-ho quan vulguis.
+
+A **ADF**, el resum de la teva ADF mostra **Seguiment compartit: Sí / No**.
+
+---
+
+## 26. Gestionar els usuaris de la teva ADF {#gestionar-usuaris}
+
+<!-- min: coordinador -->
+
+Ves a **Usuaris**. A sota de la teva targeta surt **Gestió d'usuaris** amb la teva ADF i la gent que hi ha.
+
+### Donar d'alta un voluntari o un coordinador
+
+1. Obre el grup de la teva ADF (la capçalera amb el nom i el número d'usuaris).
+2. Prem **Nou**.
+3. Emplena:
+   - **Número:** tres xifres, l'última part de l'usuari. L'app et mostra el prefix que hi posarà davant.
+   - **Grup d'Intervenció (GI):** marca-ho si és del GI. Canvia el prefix de l'usuari.
+   - **Rol:** voluntari o coordinador.
+4. Prem **Crear**.
+
+En crear-lo es genera **un enllaç d'accés**. Surt en un requadre a dalt:
+
+- **Copia'l i envia'l** per WhatsApp, Telegram o en mà. És l'única vegada que el veuràs.
+- **Caduca** (la data surt al requadre) i **només serveix un cop**.
+- La persona hi tria la seva contrasenya. No li has d'inventar cap contrasenya ni comunicar-la.
+
+Si l'enllaç es perd o caduca, genera'n un de nou amb la icona de la clau.
+
+### Generar un enllaç d'accés nou
+
+A la fila de la persona, prem la **icona de la clau**. Es genera un enllaç nou i **l'anterior deixa de funcionar**. Fes-ho servir quan algú ha oblidat la contrasenya.
+
+### Canviar el número, el GI o el rol
+
+1. A la fila de la persona, prem la **icona del llapis**.
+2. Canvia el número, marca o desmarca GI, o canvia el rol.
+3. **Guardar**.
+
+El canvi d'usuari implica canviar el nom amb què entra. Aviseu la persona.
+
+### Esborrar un usuari
+
+1. A la fila, prem la **icona de la paperera**.
+2. Confirma.
+
+Esborrar un usuari esborra també el seu registre d'accessos i la seva activitat al monitoratge. No es pot desfer.
+
+### Canviar la teva contrasenya
+
+1. A la teva pròpia fila, prem la **icona del llapis**. En lloc de l'edició normal surt **Canviar contrasenya**.
+2. Escriu la contrasenya actual, la nova i la repetició.
+3. **Guardar**.
+
+El mínim de caràcters és el que indica la pantalla.
+
+---
+
+## 27. Configurar el bot de Telegram de l'ADF {#telegram}
+
+<!-- min: coordinador -->
+
+Serveix perquè el grup de l'ADF rebi avisos quan es crea o s'edita un hidrant i quan es reporta una incidència.
+
+Ves a **Ajustos → Notificacions de Telegram**. Són quatre passos; l'assistent els va marcant com a fets.
+
+1. **Crea el grup de l'ADF a Telegram.** Botó **Nou grup**, un nom (per exemple «ADF … Avisos») i afegeix-hi la gent. Has de ser administrador del grup per afegir-hi el bot.
+2. **Crea el bot.** A Telegram, escriu a **@BotFather** → **/newbot**. Et demana dos noms: el nom visible i un nom d'usuari que ha d'acabar en `bot`. Et dona un **token**.
+3. **Enganxa el token** a l'app i prem **Validar bot**. El token és una contrasenya: es guarda xifrat i no es comparteix amb ningú.
+4. **Vincula el grup.** Prem **Vincular grup de Telegram** i, a Telegram, tria el grup del pas 1. L'enllaç té un codi d'un sol ús que caduca als 15 minuts.
+
+Si algun dia treuen el bot del grup, el pas 4 torna a aparèixer per tornar-lo a vincular sense crear-ne un de nou.
+
+Consell: fes una prova després de configurar-lo (crea una incidència de prova i tanca-la) per comprovar que arriba l'avís.
+
+---
+
+## 28. Rutina recomanada {#rutina}
+
+<!-- min: coordinador -->
+
+- **Cada setmana:** mira **Informes → Hidrants**, filtra «No revisat» i reparteix la revisió entre els voluntaris.
+- **Cada setmana:** revisa les incidències obertes i tanca les que ja no calguin.
+- **Cada mes:** comprova que el grup de Telegram rep els avisos i que la gent que ha marxat no té usuari actiu.
+- **A l'inici de campanya:** recorda a tothom d'instal·lar l'app i baixar el mapa offline.
+
+---
+
+## 29. Problemes habituals de gestió {#problemes-coordinador}
+
+<!-- min: coordinador -->
+
+| Situació                                  | Solució                                                                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| «Usuari o contrasenya incorrectes»        | Comprova majúscules i el número. Si no te'n recordes, demana un enllaç d'accés nou.                                    |
+| L'enllaç d'accés ha caducat               | Genera'n un de nou amb la icona de la clau a la fila de la persona.                                                    |
+| Un voluntari diu que no veu els hidrants  | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, pot trigar a tenir hidrants.                   |
+| Els avisos de Telegram no arriben         | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
+| Un voluntari ha creat un hidrant duplicat | Esborra el dolent (icona de la paperera) i deixa el bo.                                                                |
+| Cal nomenar un altre coordinador          | Edita la persona i canvia el rol.                                                                                      |
+| Algú marxa de l'ADF                       | Esborra l'usuari. Si només és una baixa temporal, deixa'l i genera-li un enllaç nou.                                   |
+| El mapa surt gris                         | Comprova la connexió. Al camp, només es veu el que s'havia visitat o baixat abans.                                     |
+| La posició no es mou                      | OwnTracks ha d'estar oberta, amb permisos de localització i sense estalvi de bateria.                                  |
+
+---
+
+## 30. Gestionar ADFs {#gestionar-adfs}
+
+<!-- min: admin -->
+
+Ves a **ADF**.
+
+### Crear una ADF
+
+1. Prem **+ Nova**.
+2. Emplena:
+   - **Número d'ADF:** enter de l'1 al 999.
+   - **Nom:** per exemple «ADF 278 Els Hostalets de Pierola».
+   - **Relacions OSM:** les relacions d'OpenStreetMap que formen el terme, separades per comes (per exemple `R345695, R345699`).
+3. Prem **Crear**.
+
+En desar, l'app calcula els **límits territorials** a partir de les relacions i els desa. Si el càlcul falla, surt un avís i pots reintentar-lo amb **Recalcular límits**.
+
+### Editar, recalcular i esborrar
+
+- **Icona del llapis:** canvia el nom i les relacions OSM. Si canvies les relacions, els límits es recalculen sols.
+- **Recalcular límits:** torna a baixar les fronteres d'OSM. Fes-ho si algú ha millorat les relacions.
+- **Icona de la paperera:** esborra l'ADF. **Demana confirmació i no es pot desfer.** Comprova abans quins usuaris i hidrants hi ha.
+
+### Qui veu què
+
+- Tothom veu la llista d'ADFs i pot canviar d'ADF activa.
+- Les **relacions OSM** del resum només les veuen els administradors.
+- El **seguiment compartit** el veuen coordinadors i administradors.
+
+---
+
+## 31. Usuaris de qualsevol ADF {#usuaris-totes-adfs}
+
+<!-- min: admin -->
+
+A **Usuaris → Gestió d'usuaris** veus tots els usuaris agrupats per ADF, amb els que no tenen ADF al grup «Sense ADF».
+
+- Pots fer el mateix que un coordinador (alta, rol, enllaç d'accés, esborrar, contrasenya) **a qualsevol ADF**.
+- Els rols que pots assignar són els tres: **admin, coordinador, voluntari**.
+- En crear un usuari, la finestra mostra el grup d'ADF on l'estàs creant.
+
+Compte: nomenar un administrador dona accés total, inclosa la publicació a OSM i el monitoratge. Fes-ho només quan calgui.
+
+### Donar d'alta un usuari
+
+1. Obre el grup de l'ADF.
+2. Prem **Nou**.
+3. Emplena **Número**, **Grup d'Intervenció (GI)** i **Rol**.
+4. Prem **Crear**.
+
+Es genera **un enllaç d'accés** d'un sol ús que caduca. Copia'l i envia'l: és l'única vegada que el veuràs. La persona hi tria la contrasenya.
+
+### Enllaç nou, edició i esborrat
+
+- **Icona de la clau:** genera un enllaç nou i invalida l'anterior.
+- **Icona del llapis:** canvia número, GI o rol. A la teva pròpia fila surt **Canviar contrasenya**.
+- **Icona de la paperera:** esborra l'usuari, el seu registre d'accessos i la seva activitat al monitoratge. No es pot desfer.
+
+### «Veure com»
+
+A la targeta de dalt de **Usuaris** tens el selector **Veure com**. Serveix per comprovar què veuria un coordinador o un voluntari, sense canviar el teu usuari.
+
+- Escull un rol i l'app amaga el que aquell rol no pot fer.
+- Torna a **Administrador** per recuperar els teus permisos.
+- Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
+
+---
+
+## 32. OpenStreetMap {#openstreetmap}
+
+<!-- min: admin -->
+
+Els hidrants viuen a OpenStreetMap. L'app els baixa i hi publica els canvis. Obre **ADF** i, a baix, la secció **Sincronització amb OSM**.
+
+### Baixar canvis d'OSM
+
+1. Prem el botó **OSM** de la capçalera.
+2. L'app consulta OSM i compara amb les dades locals:
+   - Els hidrants sincronitzats s'actualitzen si OSM és més nou.
+   - Els canvis locals pendents **no es toquen**; si OSM també ha canviat, passen a **conflicte**.
+   - Els hidrants que ja no són a OSM es marquen **MISSING_IN_OSM**; no s'esborren.
+
+Fes-ho abans de publicar, per treballar amb les dades més recents.
+
+### Revisar els pendents
+
+El panell agrupa els hidrants per estat:
+
+| Estat            | Vol dir                                         |
+| ---------------- | ----------------------------------------------- |
+| `PENDING_CREATE` | Hidrant nou local, per crear a OSM              |
+| `PENDING_UPDATE` | Hidrant editat localment, per actualitzar a OSM |
+| `PENDING_DELETE` | Hidrant marcat per esborrar                     |
+| `CONFLICT`       | OSM i l'app han canviat el mateix hidrant       |
+| `ERROR`          | Una operació anterior va fallar                 |
+| `REVIEW`         | Les dades tenen avisos de validació             |
+| `MISSING_IN_OSM` | Ja no és a OSM; es conserva fins que l'esborris |
+
+Pots seleccionar hidrants individuals o tots els d'una secció. Cada hidrant té les accions que toquen segons l'estat: **Pujar a OSM**, **Confirmar esborrat a OSM**, **Aplicar versió d'OSM**, **Revertir als valors d'OSM**, **Esborrar de la BD**, **Reintentar pujada** o **Pujar (ignorar avisos)**.
+
+- **Revertir als valors d'OSM** llença el canvi local i torna a l'estat d'OSM.
+- **Esborrar de la BD** treu de la base de dades un hidrant que encara no s'havia publicat.
+
+### Publicar
+
+1. Selecciona els hidrants amb la casella.
+2. A la barra que apareix, prem **Pujar (N)**. Per llençar els canvis, prem **Descartar (N)**.
+3. L'app valida i puja els canvis en un sol conjunt de canvis (changeset).
+4. Els hidrants publicats queden **SYNCED**.
+
+Si la validació troba problemes, els hidrants queden en **REVIEW**: revisa les dades, corregeix i torna a provar.
+
+### Conflictes
+
+Un conflicte vol dir que algú ha canviat el mateix hidrant a OSM després de la teva edició. Tria entre quedar-te la versió d'OSM (**Aplicar versió d'OSM**) o llençar el canvi local (**Revertir als valors d'OSM**). Decideix quina informació és la bona.
+
+---
+
+## 33. Monitoratge {#monitoratge}
+
+<!-- min: admin -->
+
+Ves a **Ajustos**. A baix hi ha les tres seccions de monitoratge, que només veu l'administrador: **Errors**, **Accessos** i **Resum**.
+
+### Errors
+
+Els errors del servidor i del navegador, agrupats per tipus. Cada grup diu quantes vegades ha passat, quan va ser l'última i quina petició el va provocar.
+
+- **Veure:** mostra el detall i la referència de la petició (`ref. …`), útil per buscar al registre del servidor.
+- **Resoldre:** el marca com a resolt. Si torna a passar, es reobre sol.
+- **Ignorar:** el deixa fora de la llista i del resum; si passa, el panell diu quantes vegades ha passat des de llavors.
+
+No esborris errors ni els resolguis sense mirar-los: són el senyal de què va malament.
+
+### Accessos
+
+Qui ha entrat, quan i amb quin resultat (correcte, fallit o bloquejat). Mai surt la contrasenya. Serveix per detectar intents d'entrada estranys. Les dades es guarden un temps limitat i després s'esborren o s'anonimitzen soles.
+
+### Resum
+
+El pols del servei: peticions, errors, latència, usuaris actius, estat d'OSM, MQTT, mida de la base de dades, motor de mapa més usat i l'últim registre automàtic. Si alguna cosa surt en vermell, mira primer la secció d'errors.
+
+Les alertes greus arriben també per Telegram al bot d'administració.
+
+---
+
+## 34. Casos pràctics {#casos-practics}
+
+<!-- min: admin -->
+
+### Una ADF nova
+
+1. Crea l'ADF amb el número, el nom i les relacions OSM.
+2. Comprova que els límits s'han calculat (superfície al resum).
+3. Baixa els hidrants d'OSM (**ADF → botó OSM**).
+4. Crea el primer coordinador a **Usuaris** i envia-li l'enllaç d'accés.
+5. El coordinador configura el bot de Telegram i dona d'alta la resta de gent.
+
+### Un hidrant està mal situat a OSM
+
+1. Corregeix-lo a l'app (mou el marcador i desa).
+2. Prem el botó **OSM** per comprovar que no hi ha conflicte.
+3. Puja'l amb **Pujar a OSM**.
+
+### Algú ha canviat dades a OSM que no quadren
+
+1. Prem el botó **OSM** per portar la versió publicada.
+2. Revisa el hidrant i corregeix el que calgui a l'app.
+3. Torna a pujar.
+
+### Cal saber què veu un voluntari
+
+**Usuaris → Veure com → Voluntari**. Comprova que no li surten accions que no pot fer i torna a **Administrador**.
+
+---
+
+## 35. Problemes habituals d'administració {#problemes-admin}
+
+<!-- min: admin -->
+
+| Situació                                      | Solució                                                                                                                |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| «Usuari o contrasenya incorrectes»            | Comprova majúscules i el número. Si cal, genera un enllaç nou des de la seva fila.                                     |
+| Els límits d'una ADF no es calculen           | Comprova que les relacions OSM existeixen i són les correctes; després **Recalcular límits**.                          |
+| No puc pujar un hidrant a OSM                 | Mira l'estat: si és **REVIEW**, corregeix les dades; si és **CONFLICT**, resol la diferència primer.                   |
+| Un hidrant surt com a `MISSING_IN_OSM`        | Algú l'ha esborrat a OSM. Decideix si el tornes a crear o el descartes.                                                |
+| Un usuari no pot entrar i l'enllaç ha caducat | Genera un enllaç nou des de la seva fila.                                                                              |
+| El panell de monitoratge no carrega           | Torna-ho a provar; si persisteix, mira la salut del servei al servidor.                                                |
+| Cal esborrar una ADF                          | Comprova abans quins usuaris i hidrants hi ha. L'esborrat no es pot desfer.                                            |
+| Els avisos de Telegram no arriben             | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
+| Un voluntari no veu els hidrants              | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, baixa'n els hidrants d'OSM.                    |
+
+---
