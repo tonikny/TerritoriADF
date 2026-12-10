@@ -1,9 +1,16 @@
 // Servei Telegram per ADF: registra bots, gestiona webhooks i envia notificacions.
 import { createHash } from "node:crypto";
+import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
 import { decrypt } from "../utils/crypto.js";
 import { logger } from "../utils/logger.js";
-import { clearTelegramIssue, recordTelegramIssue } from "./telegramIssues.js";
+import { sendTelegramMessage, telegramConfigured } from "../utils/telegram.js";
+import { escapeHtml } from "./monitoring/text.js";
+import {
+  claimTelegramFailureAlert,
+  clearTelegramIssue,
+  recordTelegramIssue,
+} from "./telegramIssues.js";
 
 const log = logger.child({ module: "telegram", operation: "service" });
 
@@ -112,11 +119,24 @@ export async function sendToAdf(adfId: number, text: string) {
     log.error({ err, adfId }, "Error enviant notificació de Telegram a l'ADF");
     // El fallo queda al monitoratge i la fitxa de Telegram el mostra a qui la
     // gestiona; el digest i el panell el fan visible a l'admin.
+    const message = err instanceof Error ? err.message : String(err);
     recordTelegramIssue({
       adfId,
       code: "TELEGRAM_SEND_FAILED",
       route: "telegram:sendToAdf",
-      message: err instanceof Error ? err.message : String(err),
+      message,
     });
+    // Qui configura ho veu a la fitxa, però pot no obrir-la: el bot
+    // d'administració en rep un avís, amb un fre per ADF perquè una ratxa de
+    // missatges fallits no en dispari un per cadascun.
+    if (telegramConfigured() && claimTelegramFailureAlert(adfId, "TELEGRAM_SEND_FAILED")) {
+      const name = AdfsRepository.findName(adfId);
+      const label = name ? `l'ADF ${adfId} (${escapeHtml(name)})` : `l'ADF ${adfId}`;
+      void sendTelegramMessage(
+        `⚠️ <b>Telegram</b>: no s'ha pogut enviar un avís al grup de ${label}.\n` +
+          `Motiu: ${escapeHtml(message)}\n` +
+          "Comprova el bot i el grup a Ajustos → Notificacions de Telegram.",
+      );
+    }
   }
 }

@@ -332,7 +332,7 @@ Telegram ha d'enviar `X-Telegram-Bot-Api-Secret-Token`; el backend el compara am
 
 Lògica a `back/src/routes/telegramWebhook.ts` (vincula amb codi `startgroup`, valida `group`/`supergroup`, conflicte grup-ADF, expiració/ús, `my_chat_member` per detectar sortida del bot).
 
-Si un enviament falla o el bot surt del grup, el backend no ho deixa només al log: obre un error agrupat al monitoratge (`TELEGRAM_SEND_FAILED` o `TELEGRAM_BOT_LEFT`, un per ADF, a `back/src/services/telegramIssues.ts`) i, quan el bot ha marxat, envia un avís al bot d'administració.
+Si un enviament falla o el bot surt del grup, el backend no ho deixa només al log: obre un error agrupat al monitoratge (`TELEGRAM_SEND_FAILED` o `TELEGRAM_BOT_LEFT`, un per ADF, a `back/src/services/telegramIssues.ts`) i, quan el bot ha marxat, envia un avís al bot d'administració. Els enviaments fallits també avisen el bot d'administració, amb un fre de 30 minuts per ADF (viu a `last_alert_at` de la mateixa fila); sense `TELEGRAM_BOT_TOKEN` i `TELEGRAM_CHAT_ID` no s'envia res ni es gasta el fre. Qui configura el bot veu el mateix fallo a la fitxa de Telegram.
 
 ### 8.1 Dev local: cal túnel
 

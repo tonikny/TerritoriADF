@@ -15,7 +15,12 @@ import {
   type TelegramFetch,
 } from "./helpers/telegram.js";
 
-const globalTelegram = vi.hoisted(() => ({ sendTelegramMessage: vi.fn() }));
+// El mòdul sencer queda substituït: cal el que importa el servei de Telegram, no
+// només el que aquest test mira.
+const globalTelegram = vi.hoisted(() => ({
+  sendTelegramMessage: vi.fn(),
+  telegramConfigured: vi.fn(() => false),
+}));
 vi.mock("../src/utils/telegram.js", () => globalTelegram);
 
 let app: FastifyInstance;

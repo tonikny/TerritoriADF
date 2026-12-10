@@ -47,6 +47,36 @@ export function recordTelegramIssue(input: {
   }
 }
 
+/** Fre dels avisos al bot d'administració: un per ADF i tipus cada mitja hora. */
+const ALERT_COOLDOWN_MS = 30 * 60_000;
+
+/**
+ * Diu si toca avisar el bot d'administració i, si és així, desa l'hora. El fre
+ * viu a `last_alert_at` de la mateixa fila del monitoratge: així no cal cap
+ * taula nova i el cooldown és per ADF (el fingerprint ja en porta l'ID).
+ *
+ * L'ha de cridar només qui ha comprovat que el bot global està configurat: si
+ * no ho està no s'envia res i el fre no s'ha de gastar.
+ */
+export function claimTelegramFailureAlert(adfId: number, code: TelegramIssueCode): boolean {
+  try {
+    const issue = MonitoringRepository.findIssueByFingerprint(`${code}|adf|${adfId}`);
+    if (!issue) {
+      return false;
+    }
+    const last = issue.last_alert_at ? Date.parse(issue.last_alert_at) : 0;
+    const now = Date.now();
+    if (Number.isFinite(last) && now - last < ALERT_COOLDOWN_MS) {
+      return false;
+    }
+    MonitoringRepository.markIssueAlerted(issue.id, new Date(now).toISOString());
+    return true;
+  } catch (err) {
+    log.error({ err, adfId, code }, "No s'ha pogut decidir l'avís de Telegram");
+    return false;
+  }
+}
+
 /**
  * El problema ja no hi és (un enviament ha tornat a sortir bé): es resol la
  * fila oberta perquè el panell de configuració deixi d'avisar.

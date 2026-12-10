@@ -205,6 +205,27 @@ describe("sendToAdf", () => {
     expect(issue!.count).toBeGreaterThanOrEqual(1);
   });
 
+  it("avisa el bot d'administració dels enviaments fallits, una vegada per ADF", async () => {
+    createTelegramBot();
+    config.TELEGRAM_BOT_TOKEN = "888:admin";
+    config.TELEGRAM_CHAT_ID = "999";
+    fetchMock.mockImplementation(async (url: string) =>
+      String(url).includes("888:admin")
+        ? json({ ok: true, result: true })
+        : json({ ok: false, description: "Forbidden: bot was kicked" }, 403),
+    );
+
+    await sendToAdf(ADF_278, "un");
+    await sendToAdf(ADF_278, "dos");
+    await sendToAdf(ADF_278, "tres");
+
+    const adminMessages = fetchMock.mock.calls.filter(([url]) => String(url).includes("888:admin"));
+    expect(adminMessages).toHaveLength(1);
+    const body = JSON.parse(String((adminMessages[0]![1] as RequestInit).body)) as { text: string };
+    expect(body.text).toContain("ADF 278");
+    expect(body.text).toContain("Comprova el bot i el grup");
+  });
+
   it("resol el fallo quan l'enviament torna a sortir bé", async () => {
     createTelegramBot();
     fetchMock.mockResolvedValue(json({ ok: false, description: "Forbidden: bot was kicked" }, 403));
