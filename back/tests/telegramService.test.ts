@@ -10,6 +10,7 @@ import {
   setWebhook,
   sha256hex,
 } from "../src/services/telegramService.js";
+import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import { sendTelegramMessage } from "../src/utils/telegram.js";
 import { config } from "../src/utils/config.js";
 import { ADF_278, resetWorld } from "./helpers/db.js";
@@ -185,6 +186,23 @@ describe("sendToAdf", () => {
     fetchMock.mockRejectedValue(new Error("xarxa"));
 
     await expect(sendToAdf(ADF_278, "avís")).resolves.toBeUndefined();
+  });
+
+  it("deixa el fallo al monitoratge perquè l'admin el vegi", async () => {
+    createTelegramBot();
+    fetchMock.mockResolvedValue(json({ ok: false, description: "Forbidden: bot was kicked" }, 403));
+
+    await sendToAdf(ADF_278, "avís");
+
+    const issue = MonitoringRepository.listIssues().find((i) => i.code === "TELEGRAM_SEND_FAILED");
+    expect(issue).toMatchObject({
+      fingerprint: `TELEGRAM_SEND_FAILED|adf|${ADF_278}`,
+      origin: "server",
+      route: "telegram:sendToAdf",
+      message: "Forbidden: bot was kicked",
+    });
+    // El monitoratge agrupa: el comptador puja (les taules no es buiden entre tests).
+    expect(issue!.count).toBeGreaterThanOrEqual(1);
   });
 
   it("ignora els bots que no estan en estat CONFIGURAT", async () => {

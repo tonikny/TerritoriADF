@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
 import { decrypt } from "../utils/crypto.js";
 import { logger } from "../utils/logger.js";
+import { recordTelegramIssue } from "./telegramIssues.js";
 
 const log = logger.child({ module: "telegram", operation: "service" });
 
@@ -97,5 +98,12 @@ export async function sendToAdf(adfId: number, text: string) {
     await sendMessage(token, row.chat_id, text);
   } catch (err) {
     log.error({ err, adfId }, "Error enviant notificació de Telegram a l'ADF");
+    // El coordinador no ho veu: l'admin ho troba com un error més del monitoratge.
+    recordTelegramIssue({
+      adfId,
+      code: "TELEGRAM_SEND_FAILED",
+      route: "telegram:sendToAdf",
+      message: err instanceof Error ? err.message : String(err),
+    });
   }
 }
