@@ -41,7 +41,7 @@
     "drizzle-orm": "^0.45.2",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
-    "mqtt": "^5.15.2",
+    "mqtt": "^5.17.0",
     "pino": "^10.4.0",
     "xmlbuilder2": "^4.1.0",
     "zod": "^4.4.3"
