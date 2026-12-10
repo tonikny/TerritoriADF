@@ -155,6 +155,10 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     // guards hi apliquen el que veu un visitant, inclòs el 401 de les mutacions.
     if (user.role === "admin" && viewRole === "public") {
       request.viewAs = true;
+      request.log.info(
+        { userId: user.id, viewRole: "public" },
+        "«Veure com»: petició resolta com a anònima",
+      );
       return;
     }
     if (user.role === "admin" && (viewRole === "coordinador" || viewRole === "voluntari")) {
@@ -165,6 +169,10 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
           : null;
       user = { ...user, role: viewRole, adf_id: viewAdfId };
       request.viewAs = true;
+      request.log.info(
+        { userId: user.id, viewRole, viewAdfId },
+        "«Veure com»: rol i ADF efectius de la vista",
+      );
     }
 
     request.authUser = user;
