@@ -1,7 +1,7 @@
 // Registre d'auditoria (ADR 0022 i ADR 0032): només s'hi afegeixen files i, quan
 // toca, se n'esborren les caducades. Cap actualització: el que va passar, va passar.
 import type { AuditDetails } from "@territoriadf/contracts/audit";
-import { and, desc, eq, lt } from "drizzle-orm";
+import { and, desc, eq, lt, ne } from "drizzle-orm";
 
 import { db } from "../index.js";
 import { auditLog } from "../schema.js";
@@ -63,8 +63,27 @@ export const AuditRepository = {
       .all();
   },
 
-  /** Retenció: esborra el que és més vell que la data de tall. */
-  purgeBefore(iso: string): number {
-    return db.delete(auditLog).where(lt(auditLog.at, iso)).run().changes;
+  /**
+   * Retenció general: esborra el que és més vell que el tall. Amb
+   * `exceptEntity`, deixa les files de l'entitat que té una altra política.
+   */
+  purgeBefore(iso: string, options: { exceptEntity?: AuditEntity } = {}): number {
+    const before = lt(auditLog.at, iso);
+    return db
+      .delete(auditLog)
+      .where(
+        options.exceptEntity === undefined
+          ? before
+          : and(before, ne(auditLog.entity, options.exceptEntity)),
+      )
+      .run().changes;
+  },
+
+  /** Retenció d'una entitat, per a la que es guarda més que la resta. */
+  purgeEntityBefore(entity: AuditEntity, iso: string): number {
+    return db
+      .delete(auditLog)
+      .where(and(eq(auditLog.entity, entity), lt(auditLog.at, iso)))
+      .run().changes;
   },
 };

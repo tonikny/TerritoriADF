@@ -216,23 +216,20 @@ export const HidrantsService = {
     });
 
     // Què ha canviat, per a l'historial (`details` de `audit_log`, ADR 0032).
-    const beforeTags = parseOsmTags(current.osm_tags, current.id) ?? {};
-    const changes = hidrantRevision(
-      {
-        osm_tags: beforeTags,
-        service_tags: parseServiceTags(current.service_tags, current.id) ?? {},
-        sync_status: current.sync_status,
-        lat: current.lat,
-        lon: current.lon,
-      },
-      {
-        osm_tags: osm_tags ?? beforeTags,
-        service_tags: service_tags ?? parseServiceTags(current.service_tags, current.id) ?? {},
-        sync_status: newSyncStatus,
-        lat: lat ?? current.lat,
-        lon: lon ?? current.lon,
-      },
-    );
+    const before = {
+      osm_tags: parseOsmTags(current.osm_tags, current.id) ?? {},
+      service_tags: parseServiceTags(current.service_tags, current.id) ?? {},
+      sync_status: current.sync_status,
+      lat: current.lat,
+      lon: current.lon,
+    };
+    const changes = hidrantRevision(before, {
+      osm_tags: osm_tags ?? before.osm_tags,
+      service_tags: service_tags ?? before.service_tags,
+      sync_status: newSyncStatus,
+      lat: lat ?? current.lat,
+      lon: lon ?? current.lon,
+    });
 
     return { success: true, sync_status: newSyncStatus, changes };
   },

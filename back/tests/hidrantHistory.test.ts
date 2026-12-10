@@ -112,6 +112,23 @@ describe("historial de revisions d'un hidrant", () => {
     expect(items[0]?.actor_name).toBe("278/001");
   });
 
+  it("talla les observacions llargues a 200 caràcters", async () => {
+    createHydrant({ id: "h1", osm_tags: FULL_OSM_TAGS, adf_id: ADF_278 });
+
+    await app.inject({
+      method: "PUT",
+      url: "/api/hidrants/h1?adf=278",
+      headers: { cookie: coordCookie },
+      payload: { service_tags: { observacions: "a".repeat(300) } },
+    });
+
+    const items = await historyOf("h1", coordCookie);
+    const change = changesOf(items[0]).find((item) => item.field === "observacions");
+
+    expect(change?.to).toHaveLength(200);
+    expect(change?.to?.endsWith("\u2026")).toBe(true);
+  });
+
   it("només surt amb sessió i dins l'ADF del hidrant", async () => {
     createHydrant({ id: "h1", osm_tags: FULL_OSM_TAGS, adf_id: ADF_278 });
 

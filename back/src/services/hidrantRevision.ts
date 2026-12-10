@@ -33,6 +33,14 @@ export interface HidrantSnapshot {
   lon?: number | null | undefined;
 }
 
+/**
+ * L'estat operatiu surt dels tags. Una foto sense tags no té estat: `null` vol
+ * dir «abans no hi havia res», no «desconegut» (que sí que és un valor).
+ */
+function estat(snapshot: HidrantSnapshot, ui: HidrantUiFields): string | null {
+  return Object.keys(snapshot.osm_tags ?? {}).length === 0 ? null : ui.estat || null;
+}
+
 function coordinates(snapshot: HidrantSnapshot): string | null {
   if (typeof snapshot.lat !== "number" || typeof snapshot.lon !== "number") {
     return null;
@@ -60,7 +68,7 @@ export function hidrantRevision(before: HidrantSnapshot, after: HidrantSnapshot)
   };
 
   // Els dos estats primer: és el que mira qui consulta l'historial.
-  add("estat", beforeUi.estat || null, afterUi.estat || null);
+  add("estat", estat(before, beforeUi), estat(after, afterUi));
   add("sync_status", before.sync_status, after.sync_status);
   add("coordinates", coordinates(before), coordinates(after));
 
