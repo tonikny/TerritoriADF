@@ -317,6 +317,8 @@ Si canvies de mòbil o les credencials fallen: **Seguiment → Tornar a configur
 
 Si la teva ADF té Telegram connectat, els avisos d'incidències i de canvis d'hidrants arriben al grup de l'ADF. No cal fer res a l'app: els envia el servidor.
 
+A **Ajustos → Notificacions de Telegram** pots veure si la teva ADF ja el té connectat i el nom del grup. Si el grup el té obert, també surt un enllaç per entrar-hi. Si no surt, demana l'enllaç a qui gestiona la teva ADF.
+
 ---
 
 ## 22. Problemes habituals del dia a dia {#problemes-voluntari}
@@ -541,10 +543,11 @@ Es genera **un enllaç d'accés** d'un sol ús que caduca. Copia'l i envia'l: é
 
 ### «Veure com»
 
-A la targeta de dalt de **Usuaris** tens el selector **Veure com**. Serveix per comprovar què veuria un coordinador o un voluntari, sense canviar el teu usuari.
+A la targeta de dalt de **Usuaris** tens el selector **Veure com**. Serveix per comprovar què veuria un coordinador, un voluntari o un visitant sense sessió, sense canviar el teu usuari.
 
 - Escull un rol i l'app amaga el que aquell rol no pot fer.
-- Torna a **Administrador** per recuperar els teus permisos.
+- **Públic (sense sessió)** mostra el mapa tal com el veu qui no ha entrat: només dades públiques i cap acció d'edició.
+- Torna a **Administrador** per recuperar els teus permisos. Amb la vista pública, el formulari d'entrada queda desactivat i el selector és a la pestanya **Usuaris**.
 - Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
 
 ---
