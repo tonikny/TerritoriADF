@@ -44,7 +44,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.1",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.1.0",
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vite-plugin-mkcert": "^2.0.0",
