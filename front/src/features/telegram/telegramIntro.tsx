@@ -12,6 +12,8 @@ export type TelegramIntroState = {
   configured: boolean;
   status: string | null;
   groupName: string | null | undefined;
+  /** Enllaç per entrar al grup; només arriba a qui no gestiona el bot. */
+  inviteLink?: string | null | undefined;
 };
 
 export function telegramIntro(s: TelegramIntroState): ReactNode {
@@ -37,13 +39,31 @@ export function telegramIntro(s: TelegramIntroState): ReactNode {
     return "Només els membres de l'ADF poden veure aquesta configuració.";
   }
   if (s.configured) {
-    return group ? (
+    return (
       <>
-        Les notificacions d'incidències i hidrants d'aquesta ADF arriben al grup {group}. Les
-        configura un coordinador.
+        {group ? (
+          <>
+            Les notificacions d'incidències i hidrants d'aquesta ADF arriben al grup {group}. Les
+            configura un coordinador.
+          </>
+        ) : (
+          "Les notificacions d'incidències i hidrants d'aquesta ADF arriben al grup de Telegram. Les configura un coordinador."
+        )}
+        {s.inviteLink ? (
+          <>
+            {" "}
+            <a
+              href={s.inviteLink}
+              target="_blank"
+              rel="noreferrer"
+              className="underline text-primary"
+            >
+              Entra al grup de Telegram
+            </a>
+            .
+          </>
+        ) : null}
       </>
-    ) : (
-      "Les notificacions d'incidències i hidrants d'aquesta ADF arriben al grup de Telegram. Les configura un coordinador."
     );
   }
   if (s.status === null || s.status === "NO_CONFIGURAT") {

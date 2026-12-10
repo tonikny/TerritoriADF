@@ -14,6 +14,8 @@ export interface TelegramStatusResponse {
   bot_username?: string | null;
   bot_name?: string | null;
   group_name?: string | null;
+  /** Enllaç per entrar al grup; només per a qui no gestiona el bot. */
+  invite_link?: string | null;
 }
 
 /** Resposta de `POST /api/adfs/:id/telegram/link` (deep link d'un sol ús). */

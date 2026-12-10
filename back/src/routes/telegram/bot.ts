@@ -10,7 +10,12 @@ import {
 } from "../../db/repositories/telegramRepository.js";
 import { hasPermission } from "../../permissions.js";
 import { audit } from "../../services/audit.js";
-import { deleteWebhook, getMe, setWebhook } from "../../services/telegramService.js";
+import {
+  deleteWebhook,
+  getChatInviteLink,
+  getMe,
+  setWebhook,
+} from "../../services/telegramService.js";
 import { appBaseUrl } from "../../utils/appUrl.js";
 import { config } from "../../utils/config.js";
 import { decrypt, encrypt } from "../../utils/crypto.js";
@@ -56,9 +61,23 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
       // gestiona.
       const user = request.authUser;
       const canManage = !!user && hasPermission(user.role, "manage_telegram");
+
+      // Enllaç per entrar al grup, només per als membres que no el gestionen:
+      // qui el configura no en té cap necessitat i la consulta no es repeteix
+      // cada 10 s.
+      let inviteLink: string | null = null;
+      if (!canManage && token && bot.chat_id !== null) {
+        try {
+          inviteLink = await getChatInviteLink(token, bot.chat_id);
+        } catch {
+          // Telegram pot no donar enllaç (bot sense permís al grup): se n'omet.
+        }
+      }
+
       const body: TelegramStatusResponse = {
         status,
         group_name: bot.group_name,
+        ...(inviteLink ? { invite_link: inviteLink } : {}),
         ...(canManage ? { bot_username: bot.bot_username, bot_name: bot.bot_name } : {}),
       };
       return reply.send(body);

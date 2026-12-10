@@ -83,6 +83,15 @@ export async function sendMessage(
   });
 }
 
+/**
+ * Enllaç perquè una persona nova entri al grup. Telegram només el dona si el
+ * bot hi pot convidar (administrador amb permís d'invitacions); si no, `null`.
+ */
+export async function getChatInviteLink(token: string, chatId: number): Promise<string | null> {
+  const chat = (await callBot(token, "getChat", { chat_id: chatId })) as { invite_link?: unknown };
+  return typeof chat.invite_link === "string" ? chat.invite_link : null;
+}
+
 /** Envia una notificació a l'ADF si té un bot configurat i vinculat a un grup. */
 export async function sendToAdf(adfId: number, text: string) {
   const row = TelegramBotsRepository.findConfiguredByAdf(adfId);

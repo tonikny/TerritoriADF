@@ -63,6 +63,24 @@ describe("telegramIntro", () => {
     expect(text).toContain("Les configura un coordinador");
   });
 
+  it("ofereix l'enllaç per entrar al grup quan n'hi ha", () => {
+    const { container } = render(
+      <>
+        {telegramIntro({
+          ...base,
+          configured: true,
+          status: "CONFIGURAT",
+          groupName: "Grup ADF",
+          inviteLink: "https://t.me/+abc",
+        })}
+      </>,
+    );
+
+    const link = container.querySelector("a");
+    expect(link?.getAttribute("href")).toBe("https://t.me/+abc");
+    expect(link?.textContent).toBe("Entra al grup de Telegram");
+  });
+
   it("el voluntari sap que encara no hi ha Telegram", () => {
     expect(textOf(base)).toContain("encara no té Telegram connectat");
     expect(textOf({ ...base, status: null })).toContain("encara no té Telegram connectat");

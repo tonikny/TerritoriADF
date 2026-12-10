@@ -148,6 +148,40 @@ describe("GET /api/adfs/:id/telegram/status", () => {
     expect(response.json()).toEqual({ status: "CONFIGURAT", group_name: "Grup ADF" });
   });
 
+  it("el voluntari rep l'enllaç d'invitació si Telegram el dona", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+    fetchMock.mockImplementation(async (input) =>
+      String(input).endsWith("/getChat")
+        ? json({ ok: true, result: { invite_link: "https://t.me/+abc" } })
+        : json({ ok: true, result: true }),
+    );
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+
+    expect(response.json()).toEqual({
+      status: "CONFIGURAT",
+      group_name: "Grup ADF",
+      invite_link: "https://t.me/+abc",
+    });
+    expect(callsTo(fetchMock, "getChat")).toHaveLength(1);
+  });
+
+  it("l'admin no demana l'enllaç d'invitació", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+
+    await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: adminCookie },
+    });
+
+    expect(callsTo(fetchMock, "getChat")).toHaveLength(0);
+  });
+
   it("retorna l'estat real amb el nom del bot i del grup", async () => {
     createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
 
