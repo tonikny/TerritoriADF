@@ -5,22 +5,33 @@
 // l'admin. Són les tres condicions que decideixen què pot fer cada rol i que
 // fins ara només vivien dins del JSX.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ManagedUser } from "@territoriadf/contracts/users";
 
 import { UsuarisTab } from "./UsuarisTab";
+
+type MockUser = {
+  id: string;
+  username: string;
+  adf_id: number | null;
+  role: "admin" | "coordinador" | "voluntari";
+};
 
 const state = vi.hoisted(() => ({
   user: {
     id: "u1",
     username: "278/GI/001",
-    adf_id: 278 as number | null,
-    role: "admin" as "admin" | "coordinador" | "voluntari",
-  },
+    adf_id: 278,
+    role: "admin",
+  } as MockUser | null,
+  // Sessió real: no és null quan l'admin previsualitza un rol (o el públic).
+  actualUser: null as MockUser | null,
+  viewRole: null as "public" | "coordinador" | "voluntari" | null,
   rows: [] as ManagedUser[],
 }));
 
 const usersApi = vi.hoisted(() => ({ createAccessLink: vi.fn() }));
+const viewRoleSpy = vi.hoisted(() => vi.fn());
 vi.mock("./api", () => usersApi);
 
 vi.mock("./useUsers", () => ({
@@ -37,10 +48,11 @@ vi.mock("@/shared/api/auth", () => ({ changePassword: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({
     user: state.user,
+    actualUser: state.actualUser,
     logout: vi.fn(),
-    actualRole: state.user.role,
-    viewRole: null,
-    setViewRole: vi.fn(),
+    actualRole: state.user?.role ?? "admin",
+    viewRole: state.viewRole,
+    setViewRole: viewRoleSpy,
   }),
 }));
 
@@ -73,7 +85,10 @@ afterEach(() => {
     adf_id: 278,
     role: "admin",
   };
+  state.actualUser = null;
+  state.viewRole = null;
   state.rows = [];
+  viewRoleSpy.mockClear();
 });
 
 describe("UsuarisTab", () => {
@@ -101,6 +116,39 @@ describe("UsuarisTab", () => {
     expect(screen.getByText("Gestió d'usuaris")).toBeTruthy();
     expect(screen.queryAllByText(/Berguedà/).length).toBeGreaterThan(0);
     expect(screen.queryAllByText(/Osona/)).toHaveLength(0);
+    expect(screen.queryByText("Veure com:")).toBeNull();
+  });
+
+  it("amb «veure com» públic no surt el formulari d'entrada i es pot tornar", () => {
+    state.user = null;
+    state.actualUser = {
+      id: "u1",
+      username: "278/GI/001",
+      adf_id: 278,
+      role: "admin",
+    };
+    state.viewRole = "public";
+
+    render(<UsuarisTab />);
+
+    expect(screen.getByText("Veure com:")).toBeTruthy();
+    expect(screen.queryByText(/Accés a/)).toBeNull();
+    expect(screen.queryByText("Inicia sessió")).toBeNull();
+    expect(screen.getByText(/formulari d'entrada/)).toBeTruthy();
+
+    // El camí de tornada: triar «Administrador» surt de la vista pública.
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "admin" } });
+    expect(viewRoleSpy).toHaveBeenCalledWith(null);
+  });
+
+  it("el visitant sense sessió continua veient el formulari d'entrada", () => {
+    state.user = null;
+    state.actualUser = null;
+    state.viewRole = null;
+
+    render(<UsuarisTab />);
+
+    expect(screen.getByText(/Accés a/)).toBeTruthy();
     expect(screen.queryByText("Veure com:")).toBeNull();
   });
 

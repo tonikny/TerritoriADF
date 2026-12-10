@@ -1,6 +1,5 @@
+import type { ViewRole } from "@/contexts/AuthContext";
 import { compactSelectClass } from "@/styles/uiStyles";
-
-type ViewRole = "admin" | "coordinador" | "voluntari";
 
 /** Targeta amb la identitat efectiva i el selector «Veure com» (només admin). */
 export function UserAccountCard({
@@ -42,6 +41,7 @@ export function UserAccountCard({
               <option value="admin">Administrador</option>
               <option value="coordinador">Coordinador</option>
               <option value="voluntari">Voluntari</option>
+              <option value="public">Públic (sense sessió)</option>
             </select>
           </label>
         )}

@@ -36,7 +36,7 @@ const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Er
 export function useUserManagement() {
   // Longitud mínima de contrasenya definida al backend (GET /api/config).
   const { minPasswordLength } = useAppConfig();
-  const { user, logout, actualRole, viewRole, setViewRole } = useAuth();
+  const { user, actualUser, logout, actualRole, viewRole, setViewRole } = useAuth();
   const { adfs } = useAdf();
   const isAdmin = user?.role === "admin";
   const canManage = isAdmin || user?.role === "coordinador";
@@ -254,6 +254,7 @@ export function useUserManagement() {
 
   return {
     user,
+    actualUser,
     actualRole,
     viewRole,
     setViewRole,

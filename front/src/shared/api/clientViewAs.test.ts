@@ -30,6 +30,12 @@ describe("mode «veure com» al client d'API", () => {
     });
   });
 
+  it("envia la vista pública encara que no hi hagi ADF", () => {
+    localStorage.setItem(VIEW_ROLE_KEY, "public");
+
+    expect(viewAsHeadersFromStorage()).toEqual({ "x-view-role": "public" });
+  });
+
   it("no envia capçaleres si no hi ha una vista que degradi el rol", () => {
     expect(viewAsHeadersFromStorage()).toEqual({});
 

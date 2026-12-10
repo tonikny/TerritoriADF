@@ -151,6 +151,12 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     // restringir-se a un rol/ADF concrets mai és una escalada de privilegis; les
     // capçaleres s'ignoren per a qualsevol sessió no-admin.
     const viewRole = request.headers["x-view-role"];
+    // `public` resol la petició com a anònima: `authUser` queda a `null` i els
+    // guards hi apliquen el que veu un visitant, inclòs el 401 de les mutacions.
+    if (user.role === "admin" && viewRole === "public") {
+      request.viewAs = true;
+      return;
+    }
     if (user.role === "admin" && (viewRole === "coordinador" || viewRole === "voluntari")) {
       const rawViewAdf = request.headers["x-view-adf-id"];
       const viewAdfId =

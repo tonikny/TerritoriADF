@@ -16,9 +16,28 @@ export function UsuarisTab() {
   const currentUser = m.user;
 
   if (!currentUser) {
+    // Amb «veure com» públic l'admin no hi ha de poder entrar de nou: el
+    // formulari de login es deixa fora. La targeta de dalt permet tornar a
+    // administrador des d'aquí mateix.
     return (
       <div className="p-4">
-        <Login />
+        {m.actualUser && m.actualRole === "admin" ? (
+          <>
+            <UserAccountCard
+              user={m.actualUser}
+              actualRole={m.actualRole}
+              viewRole={m.viewRole}
+              setViewRole={m.setViewRole}
+              adfNom={m.adfNom}
+            />
+            <p className="text-sm text-muted mt-3">
+              El formulari d'entrada queda desactivat; tria <strong>Administrador</strong> a dalt
+              per tornar.
+            </p>
+          </>
+        ) : (
+          <Login />
+        )}
       </div>
     );
   }

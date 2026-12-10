@@ -108,6 +108,22 @@ describe("useUserManagement en canviar de visor", () => {
     expect(result.current.visibleGroups.map(([adfId]) => adfId)).toEqual([278]);
   });
 
+  it("en passar a la vista pública tanca els esborranys oberts", () => {
+    auth.user = ADMIN;
+    const { result, rerender } = renderHook(() => useUserManagement());
+
+    act(() => result.current.startCreate(279));
+    expect(result.current.createAdf).toBe(279);
+
+    // La vista pública no té usuari efectiu: el visor passa a «anon».
+    auth.user = null;
+    rerender();
+
+    expect(result.current.createAdf).toBeNull();
+    expect(result.current.editDraft).toBeNull();
+    expect(result.current.pwDraft).toBeNull();
+  });
+
   it("mostra una ADF nova encara que no tingui cap usuari", () => {
     auth.user = ADMIN;
     const { result } = renderHook(() => useUserManagement());

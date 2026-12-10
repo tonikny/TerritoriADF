@@ -54,7 +54,7 @@ function readLS(key: string): string | null {
 /** Lector per defecte de "veure com": `view_role` + `active_adf_id` de `localStorage`. */
 export function viewAsHeadersFromStorage(): Record<string, string> {
   const role = readLS(VIEW_ROLE_KEY);
-  if (role !== "coordinador" && role !== "voluntari") {
+  if (role !== "coordinador" && role !== "voluntari" && role !== "public") {
     return {};
   }
   const headers: Record<string, string> = { "x-view-role": role };
