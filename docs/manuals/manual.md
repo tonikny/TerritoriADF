@@ -317,7 +317,7 @@ Si canvies de mòbil o les credencials fallen: **Seguiment → Tornar a configur
 
 Si la teva ADF té Telegram connectat, els avisos d'incidències i de canvis d'hidrants arriben al grup de l'ADF. No cal fer res a l'app: els envia el servidor.
 
-A **Ajustos → Notificacions de Telegram** pots veure si la teva ADF ja el té connectat i el nom del grup. Si el grup el té obert, també surt un enllaç per entrar-hi. Si no surt, demana l'enllaç a qui gestiona la teva ADF.
+A **Ajustos → Notificacions de Telegram** pots veure si la teva ADF ja el té connectat i el nom del grup. Si Telegram dona un enllaç d'invitació, també surt un botó per entrar-hi. Si no surt, demana a qui gestiona la teva ADF que t'afegeixi al grup.
 
 ---
 
@@ -449,6 +449,8 @@ Ves a **Ajustos → Notificacions de Telegram**. Són quatre passos; l'assistent
 4. **Vincula el grup.** Prem **Vincular grup de Telegram** i, a Telegram, tria el grup del pas 1. L'enllaç té un codi d'un sol ús que caduca als 15 minuts.
 
 Si algun dia treuen el bot del grup, el pas 4 torna a aparèixer per tornar-lo a vincular sense crear-ne un de nou.
+
+Un cop vinculat, la mateixa secció mostra l'**enllaç per entrar al grup**: comparteix-lo amb qui hi hagi d'entrar. Si no en surt cap, fes el bot administrador del grup amb el permís d'invitacions.
 
 Consell: fes una prova després de configurar-lo (crea una incidència de prova i tanca-la) per comprovar que arriba l'avís.
 
