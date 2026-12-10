@@ -2,9 +2,9 @@
 # perquè les dependències s'instal·len amb el package-lock.json únic del
 # monorepo (npm workspaces) en lloc de resoldre els rangs ^ a cada build.
 
-# Estadi de construcció. Versió fixada a `.nvmrc` (26.13.0): local, CI i Docker
+# Estadi de construcció. Versió fixada a `.nvmrc` (26.15.0): local, CI i Docker
 # han de compilar amb el mateix Node.
-FROM node:26.13-alpine AS builder
+FROM node:26.15-alpine AS builder
 
 WORKDIR /app
 
@@ -37,7 +37,7 @@ RUN npm run build -w packages/contracts
 RUN npm run build -w back
 
 # Estadi de dependències de producció
-FROM node:26-alpine AS prod-deps
+FROM node:26.15-alpine AS prod-deps
 
 WORKDIR /app
 
@@ -54,7 +54,7 @@ RUN apk add --no-cache --virtual .build-deps python3 make g++ \
  && npm rebuild -w back better-sqlite3
 
 # Estadi de producció
-FROM node:26-alpine
+FROM node:26.15-alpine
 
 # curl per al healthcheck i libstdc++ per al binari compilat de better-sqlite3
 RUN apk add --no-cache curl libstdc++

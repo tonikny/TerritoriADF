@@ -18,7 +18,7 @@ npm run lint -w back
 
 Requisits:
 
-- **Node 26.13.0** (`.nvmrc`; `engines` i `engine-strict` fan fallar `npm install`
+- **Node 26.15.0** (`.nvmrc`; `engines` i `engine-strict` fan fallar `npm install`
   amb una altra versió). Amb nvm: `nvm use`.
 - **No cal `back/.env`** ni la BD de desenvolupament. La suite fixa les seves
   pròpies variables (`tests/env.ts`) i cada fitxer de test fa servir una BD
