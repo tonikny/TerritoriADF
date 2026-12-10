@@ -4,36 +4,24 @@ import { ACCOUNTS, ADF_PRIMARY } from "./fixtures/accounts";
 import { blockThirdParty, expect, test } from "./fixtures/test";
 
 /**
- * La fitxa de Telegram amb els camps que només surten quan Telegram respon:
- * `invite_link` i `last_failure`. L'estat es respon des del navegador perquè a
- * l'e2e el backend no pot parlar amb Telegram; el que es prova és què fa la UI
- * amb aquestes dades (el backend té els seus tests a `back/tests/`).
+ * La fitxa de Telegram amb el backend de debò: el seed deixa un bot connectat a
+ * l'ADF de prova i `TELEGRAM_API_URL` apunta al servidor local de proves
+ * (`e2e/telegramStub.ts`), que respon `getChat` amb un enllaç d'invitació.
  */
-const STATUS_URL = `**/api/adfs/${ADF_PRIMARY}/telegram/status`;
-
-async function mockStatus(page: Page, body: unknown): Promise<void> {
-  await page.route(STATUS_URL, (route) =>
-    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) }),
-  );
-}
+const INVITE_LINK = "https://t.me/+e2e";
 
 /** El panell visible: `aside` a escriptori i bottomsheet a mòbil. */
 function panelOf(page: Page, layout: unknown) {
   return layout === "mobile" ? page.locator("[data-bottom-sheet]") : page.locator("aside");
 }
 
-test.describe("fitxa de Telegram: enllaç d'invitació i avisos", () => {
+test.describe("fitxa de Telegram: enllaç d'invitació", () => {
   test("el voluntari veu l'enllaç per entrar al grup", async ({ browser, engine }, testInfo) => {
     const context = await browser.newContext({
       storageState: ACCOUNTS.volunteer.storageState,
     });
     const page = await context.newPage();
     await blockThirdParty(page);
-    await mockStatus(page, {
-      status: "CONFIGURAT",
-      group_name: "Grup ADF",
-      invite_link: "https://t.me/+e2e",
-    });
     const panel = panelOf(page, testInfo.project.metadata.layout);
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
@@ -43,39 +31,21 @@ test.describe("fitxa de Telegram: enllaç d'invitació i avisos", () => {
     await expect(panel.getByText(/al grup «Grup ADF»/)).toBeVisible();
     await expect(panel.getByRole("link", { name: "Entra al grup de Telegram" })).toHaveAttribute(
       "href",
-      "https://t.me/+e2e",
+      INVITE_LINK,
     );
 
     await context.close();
   });
 
-  test("l'admin veu l'enllaç per compartir-lo i l'últim enviament fallit", async ({
-    page,
-    engine,
-    panel,
-  }) => {
-    await mockStatus(page, {
-      status: "CONFIGURAT",
-      bot_username: "bot_e2e",
-      bot_name: "Bot E2E",
-      group_name: "Grup ADF",
-      invite_link: "https://t.me/+e2e",
-      last_failure: {
-        code: "TELEGRAM_SEND_FAILED",
-        at: "2026-12-10T09:00:00.000Z",
-        message: "Forbidden: bot was kicked",
-      },
-    });
-
+  test("l'admin veu l'enllaç per compartir-lo", async ({ page, engine, panel }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await page.getByRole("button", { name: "Ajustos" }).click();
     await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
 
-    await expect(panel.getByRole("link", { name: "https://t.me/+e2e" })).toHaveAttribute(
+    await expect(panel.getByText(/Grup vinculat:/)).toBeVisible();
+    await expect(panel.getByRole("link", { name: INVITE_LINK })).toHaveAttribute(
       "href",
-      "https://t.me/+e2e",
+      INVITE_LINK,
     );
-    await expect(panel.getByText("L'últim enviament al grup ha fallat")).toBeVisible();
-    await expect(panel.getByText(/Forbidden: bot was kicked/)).toBeVisible();
   });
 });

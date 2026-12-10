@@ -59,8 +59,9 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     await page.getByRole("button", { name: "Ajustos" }).click();
     await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
 
-    // Sense bot al seed: només el text de lectura, cap pas de l'assistent.
-    await expect(panel.getByText(/encara no té Telegram connectat/)).toBeVisible();
+    // El seed deixa un bot connectat: només el text de lectura, cap pas de
+    // l'assistent (l'enllaç d'invitació té el seu propi recorregut).
+    await expect(panel.getByText(/al grup «Grup ADF»/)).toBeVisible();
     await expect(panel.getByText("Nou grup")).toHaveCount(0);
 
     await context.close();

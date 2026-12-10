@@ -5,7 +5,8 @@ import type { AdfBoundaryFeature } from "@territoriadf/contracts/adfs";
 
 import { createDatabase } from "../db/database.js";
 import { runMigrations } from "../db/migrate.js";
-import { adfs, hidrants, users } from "../db/schema.js";
+import { adfs, hidrants, telegramBots, users } from "../db/schema.js";
+import { encrypt } from "../utils/crypto.js";
 
 /**
  * BD dels tests de navegador: es crea de zero a `.e2e/` amb un món petit i
@@ -28,6 +29,8 @@ const DB_SUFFIXES = ["", "-wal", "-shm"];
 export const ADF_PRIMARY = 278;
 export const ADF_NEIGHBOUR = 279;
 export const HIDRANT_PRIMARY = "e2e-hidrant-1";
+/** Token del bot de l'ADF de prova: el servidor de proves de Telegram l'accepta. */
+export const E2E_TELEGRAM_TOKEN = "123456:e2e-telegram-token";
 export const HIDRANT_NEIGHBOUR = "e2e-hidrant-279";
 
 /** Rectangle en graus: suficient perquè `isPointInBoundary` i el mapa coincidisquen. */
@@ -140,6 +143,25 @@ export function prepareE2EDatabase(dbPath = process.env.DB_PATH): string {
             role: "voluntari",
           },
         ])
+        .run();
+
+      // Bot de Telegram connectat a l'ADF de prova. El token xifrat és el del
+      // servidor de proves (`e2e/telegramStub.ts`), que respon `getChat` amb un
+      // enllaç d'invitació.
+      handle.db
+        .insert(telegramBots)
+        .values({
+          id: "e2e-bot-278",
+          adf_id: ADF_PRIMARY,
+          bot_id: 123456,
+          bot_username: "bot_e2e",
+          bot_name: "Bot E2E",
+          token_enc: encrypt(E2E_TELEGRAM_TOKEN),
+          webhook_secret: "e2e-webhook-secret",
+          chat_id: 777,
+          group_name: "Grup ADF",
+          estat: "CONFIGURAT",
+        })
         .run();
 
       handle.db

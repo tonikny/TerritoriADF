@@ -1,7 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
 import { storagePath } from "./e2e/fixtures/accounts";
-import { BACKEND_URL, PROD_FRONT_PORT, PROD_FRONT_URL, backendEnv, frontEnv } from "./e2e/servers";
+import {
+  BACKEND_URL,
+  PROD_FRONT_PORT,
+  PROD_FRONT_URL,
+  TELEGRAM_STUB_URL,
+  backendEnv,
+  frontEnv,
+} from "./e2e/servers";
 
 /**
  * Tests de navegador contra el **build de producció** (AUDITv7 V7-02; ADR 0028).
@@ -48,6 +55,14 @@ export default defineConfig({
     },
   ],
   webServer: [
+    {
+      command: "npm run e2e:telegram-stub -w back",
+      url: `${TELEGRAM_STUB_URL}/healthz`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
     {
       command: "npm run e2e:serve -w back",
       url: `${BACKEND_URL}/healthz`,

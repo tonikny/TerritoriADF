@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
+import { config } from "../utils/config.js";
 import { decrypt } from "../utils/crypto.js";
 import { logger } from "../utils/logger.js";
 import { sendTelegramMessage, telegramConfigured } from "../utils/telegram.js";
@@ -14,7 +15,7 @@ import {
 
 const log = logger.child({ module: "telegram", operation: "service" });
 
-const API = "https://api.telegram.org";
+const API = config.TELEGRAM_API_URL.replace(/\/+$/, "");
 
 export function sha256hex(input: string): string {
   return createHash("sha256").update(input).digest("hex");
