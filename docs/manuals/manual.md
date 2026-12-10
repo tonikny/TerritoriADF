@@ -452,6 +452,8 @@ Si algun dia treuen el bot del grup, el pas 4 torna a aparèixer per tornar-lo a
 
 Un cop vinculat, la mateixa secció mostra l'**enllaç per entrar al grup**: comparteix-lo amb qui hi hagi d'entrar. Si no en surt cap, fes el bot administrador del grup amb el permís d'invitacions.
 
+Si un avís no es pot enviar, la fitxa ho diu: «L'últim enviament al grup ha fallat», amb l'hora i el motiu. També en rep un avís el bot d'administració de l'app, com a molt un cada mitja hora per ADF. Quan un enviament torna a sortir bé, l'avís desapareix sol.
+
 Consell: fes una prova després de configurar-lo (crea una incidència de prova i tanca-la) per comprovar que arriba l'avís.
 
 ---
@@ -666,16 +668,17 @@ Les alertes greus arriben també per Telegram al bot d'administració.
 
 <!-- min: admin -->
 
-| Situació                                      | Solució                                                                                                                |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| «Usuari o contrasenya incorrectes»            | Comprova majúscules i el número. Si cal, genera un enllaç nou des de la seva fila.                                     |
-| Els límits d'una ADF no es calculen           | Comprova que les relacions OSM existeixen i són les correctes; després **Recalcular límits**.                          |
-| No puc pujar un hidrant a OSM                 | Mira l'estat: si és **REVIEW**, corregeix les dades; si és **CONFLICT**, resol la diferència primer.                   |
-| Un hidrant surt com a `MISSING_IN_OSM`        | Algú l'ha esborrat a OSM. Decideix si el tornes a crear o el descartes.                                                |
-| Un usuari no pot entrar i l'enllaç ha caducat | Genera un enllaç nou des de la seva fila.                                                                              |
-| El panell de monitoratge no carrega           | Torna-ho a provar; si persisteix, mira la salut del servei al servidor.                                                |
-| Cal esborrar una ADF                          | Comprova abans quins usuaris i hidrants hi ha. L'esborrat no es pot desfer.                                            |
-| Els avisos de Telegram no arriben             | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
-| Un voluntari no veu els hidrants              | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, baixa'n els hidrants d'OSM.                    |
+| Situació                                           | Solució                                                                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| «Usuari o contrasenya incorrectes»                 | Comprova majúscules i el número. Si cal, genera un enllaç nou des de la seva fila.                                     |
+| Els límits d'una ADF no es calculen                | Comprova que les relacions OSM existeixen i són les correctes; després **Recalcular límits**.                          |
+| No puc pujar un hidrant a OSM                      | Mira l'estat: si és **REVIEW**, corregeix les dades; si és **CONFLICT**, resol la diferència primer.                   |
+| Un hidrant surt com a `MISSING_IN_OSM`             | Algú l'ha esborrat a OSM. Decideix si el tornes a crear o el descartes.                                                |
+| Un usuari no pot entrar i l'enllaç ha caducat      | Genera un enllaç nou des de la seva fila.                                                                              |
+| El panell de monitoratge no carrega                | Torna-ho a provar; si persisteix, mira la salut del servei al servidor.                                                |
+| Cal esborrar una ADF                               | Comprova abans quins usuaris i hidrants hi ha. L'esborrat no es pot desfer.                                            |
+| Els avisos de Telegram no arriben                  | Comprova el bot a **Ajustos → Notificacions de Telegram** i que el bot és al grup. Si l'han tret, torna a vincular-lo. |
+| La fitxa diu «L'últim enviament al grup ha fallat» | Comprova que el bot és al grup i que hi pot escriure. Quan un enviament torni a sortir bé, l'avís desapareix sol.      |
+| Un voluntari no veu els hidrants                   | Comprova que ha triat l'ADF correcta i que té sessió. Si l'ADF és nova, baixa'n els hidrants d'OSM.                    |
 
 ---

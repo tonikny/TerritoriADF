@@ -370,31 +370,32 @@ npx playwright test --project=mobile-chrome       # només el bottomsheet mòbil
 Playwright arrenca els seus servidors, sense tocar el `npm run dev` que pugui
 haver obert:
 
-| Peça     | Valor                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------- |
-| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                      |
-| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`) |
-| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                |
-| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts        |
-| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                  |
+| Peça     | Valor                                                                                                                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                                                         |
+| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`)                                    |
+| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                                                   |
+| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts                                           |
+| Telegram | Servidor local a `127.0.0.1:3106` (`e2e/telegramStub.ts`); el backend hi apunta amb `TELEGRAM_API_URL` i en rep l'enllaç d'invitació |
+| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                                                     |
 
 El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i crea
 dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
-(`278/GI/001`) i un hidrant per ADF. La contrasenya és `ProvaE2E123` i es pot
+(`278/GI/001`), un hidrant per ADF i un bot de Telegram connectat a l'ADF 278. La contrasenya és `ProvaE2E123` i es pot
 canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
 variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existeix amb
 `E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
 
-| Fitxer                    | Recorregut                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                      |
-| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                             |
-| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                                  |
-| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                      |
-| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                      |
-| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum              |
-| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                                   |
-| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb l'estat simulat: el voluntari veu l'enllaç d'invitació, i l'admin el veu per compartir-lo i també l'últim enviament fallit |
+| Fitxer                    | Recorregut                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                       |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                            |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                |
+| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum        |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                             |
+| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo |
 
 El segon recorregut de monitoratge dispara un error de JavaScript real dins
 d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
