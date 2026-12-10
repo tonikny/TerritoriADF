@@ -13,7 +13,10 @@ export const queryKeys = {
   adfs: ["adfs"] as const,
   adfBoundary: (adfId: number | null) => ["adf-boundary", adfId] as const,
   users: (viewer: string) => ["users", viewer] as const,
-  telegramStatus: (adfId: number | null) => ["telegram-status", adfId] as const,
+  // La resposta canvia amb el visor: qui gestiona el bot en rep les dades i un
+  // voluntari només el nom del grup.
+  telegramStatus: (adfId: number | null, viewer: string) =>
+    ["telegram-status", adfId, viewer] as const,
   hidrants: (adfId: number | null, viewer: string) => ["hidrants", adfId, viewer] as const,
   incidencies: (adfId: number | null, viewer: string) => ["incidencies", adfId, viewer] as const,
   // El detall també depèn de l'ADF efectiva: la visibilitat d'una `ADF_PRIVADA`

@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
 
 vi.mock("./api", () => api);
 
+const VIEWER = "u1:admin";
+
 function createClient() {
   return new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -44,7 +46,7 @@ describe("useTelegramStatus", () => {
     };
     api.getTelegramStatus.mockResolvedValue(status);
 
-    const { result } = renderHook(() => useTelegramStatus(278, true), {
+    const { result } = renderHook(() => useTelegramStatus(278, VIEWER, true, true), {
       wrapper: wrapperFor(createClient()),
     });
 
@@ -53,12 +55,43 @@ describe("useTelegramStatus", () => {
   });
 
   it("no consulta res mentre el panell no és visible", async () => {
-    const { result } = renderHook(() => useTelegramStatus(278, false), {
+    const { result } = renderHook(() => useTelegramStatus(278, VIEWER, false, false), {
       wrapper: wrapperFor(createClient()),
     });
 
     await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
     expect(api.getTelegramStatus).not.toHaveBeenCalled();
+  });
+
+  it("la caché és per visor: la resposta de l'admin no es reutilitza a la del voluntari", async () => {
+    const client = createClient();
+    const full: TelegramStatusResponse = {
+      status: "CONFIGURAT",
+      bot_username: "bot",
+      bot_name: "Bot",
+      group_name: "Grup",
+    };
+    api.getTelegramStatus
+      .mockResolvedValueOnce(full)
+      .mockResolvedValueOnce({ status: "CONFIGURAT", group_name: "Grup" });
+
+    const admin = renderHook(() => useTelegramStatus(278, "a1:admin", true, false), {
+      wrapper: wrapperFor(client),
+    });
+    await waitFor(() => expect(admin.result.current.data).toEqual(full));
+
+    const volontari = renderHook(() => useTelegramStatus(278, "v1:voluntari", true, false), {
+      wrapper: wrapperFor(client),
+    });
+    await waitFor(() =>
+      expect(volontari.result.current.data).toEqual({ status: "CONFIGURAT", group_name: "Grup" }),
+    );
+
+    expect(api.getTelegramStatus).toHaveBeenCalledTimes(2);
+    expect(client.getQueryData(queryKeys.telegramStatus(278, "v1:voluntari"))).toEqual({
+      status: "CONFIGURAT",
+      group_name: "Grup",
+    });
   });
 });
 
@@ -73,7 +106,7 @@ describe("useTelegramActions", () => {
     api.registerTelegramBot.mockResolvedValue(registered);
     const client = createClient();
 
-    const { result } = renderHook(() => useTelegramActions(278), {
+    const { result } = renderHook(() => useTelegramActions(278, VIEWER), {
       wrapper: wrapperFor(client),
     });
     await act(async () => {
@@ -81,7 +114,7 @@ describe("useTelegramActions", () => {
     });
 
     expect(api.registerTelegramBot).toHaveBeenCalledWith(278, "123:token");
-    expect(client.getQueryData(queryKeys.telegramStatus(278))).toEqual(registered);
+    expect(client.getQueryData(queryKeys.telegramStatus(278, VIEWER))).toEqual(registered);
   });
 
   it("en generar l'enllaç marca GRUP_PENDENT sense perdre el nom del bot", async () => {
@@ -92,21 +125,21 @@ describe("useTelegramActions", () => {
       bot_name: "Bot",
     });
     const client = createClient();
-    client.setQueryData(queryKeys.telegramStatus(278), {
+    client.setQueryData(queryKeys.telegramStatus(278, VIEWER), {
       status: "BOT_CONFIGURAT",
       bot_username: "bot",
       bot_name: "Bot",
       group_name: "Grup antic",
     } satisfies TelegramStatusResponse);
 
-    const { result } = renderHook(() => useTelegramActions(278), {
+    const { result } = renderHook(() => useTelegramActions(278, VIEWER), {
       wrapper: wrapperFor(client),
     });
     await act(async () => {
       await result.current.link.mutateAsync();
     });
 
-    expect(client.getQueryData(queryKeys.telegramStatus(278))).toEqual({
+    expect(client.getQueryData(queryKeys.telegramStatus(278, VIEWER))).toEqual({
       status: "GRUP_PENDENT",
       bot_username: "bot",
       bot_name: "Bot",
@@ -117,21 +150,21 @@ describe("useTelegramActions", () => {
   it("en desconnectar deixa l'estat net a la caché", async () => {
     api.deleteTelegram.mockResolvedValue(undefined);
     const client = createClient();
-    client.setQueryData(queryKeys.telegramStatus(278), {
+    client.setQueryData(queryKeys.telegramStatus(278, VIEWER), {
       status: "CONFIGURAT",
       bot_username: "bot",
       bot_name: "Bot",
       group_name: "Grup",
     } satisfies TelegramStatusResponse);
 
-    const { result } = renderHook(() => useTelegramActions(278), {
+    const { result } = renderHook(() => useTelegramActions(278, VIEWER), {
       wrapper: wrapperFor(client),
     });
     await act(async () => {
       await result.current.remove.mutateAsync();
     });
 
-    expect(client.getQueryData(queryKeys.telegramStatus(278))).toEqual({
+    expect(client.getQueryData(queryKeys.telegramStatus(278, VIEWER))).toEqual({
       status: "NO_CONFIGURAT",
       bot_username: null,
       bot_name: null,

@@ -1,4 +1,4 @@
-import type { TelegramStatusResponse } from "@territoriadf/contracts/telegram";
+import type { TelegramStatus, TelegramStatusResponse } from "@territoriadf/contracts/telegram";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { randomBytes } from "node:crypto";
@@ -8,13 +8,14 @@ import {
   TelegramBotsRepository,
   TelegramLinksRepository,
 } from "../../db/repositories/telegramRepository.js";
+import { hasPermission } from "../../permissions.js";
 import { audit } from "../../services/audit.js";
 import { deleteWebhook, getMe, setWebhook } from "../../services/telegramService.js";
 import { appBaseUrl } from "../../utils/appUrl.js";
 import { config } from "../../utils/config.js";
 import { decrypt, encrypt } from "../../utils/crypto.js";
 import { adfIdParamsSchema } from "../../utils/identifiers.js";
-import { adfExists, manage, TOKEN_PATTERN } from "./shared.js";
+import { adfExists, manage, read, TOKEN_PATTERN } from "./shared.js";
 
 /** El token arriba com a text; es valida al handler per conservar els missatges. */
 const registerBodySchema = z.object({ token: z.unknown().optional() }).optional();
@@ -26,7 +27,7 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
   typed.get(
     "/api/adfs/:id/telegram/status",
     {
-      preHandler: manage,
+      preHandler: read,
       schema: {
         tags: ["telegram"],
         summary: "Estat de la configuració de Telegram de l'ADF",
@@ -40,28 +41,25 @@ export function registerTelegramBotRoutes(app: FastifyInstance): void {
         const body: TelegramStatusResponse = { status: "NO_CONFIGURAT" };
         return reply.send(body);
       }
-      const token = bot.token_enc ? decrypt(bot.token_enc) : null;
+
       // Si el token no es pot desxifrar (p. ex. s'ha canviat ENCRYPTION_SECRET) no
       // es pot enviar res: no podem anunciar la configuració com a correcta.
-      if (!token) {
-        const body: TelegramStatusResponse = {
-          status: "TOKEN_INVALID",
-          bot_username: bot.bot_username,
-          bot_name: bot.bot_name,
-          group_name: bot.group_name,
-        };
-        return reply.send(body);
-      }
-      // Un estat CONFIGURAT sense chat_id no pot enviar missatges: el tractem com
-      // a grup pendent de vincular perquè la UI no menteixi.
-      const estat = bot.estat ?? "NO_CONFIGURAT";
-      const effectiveStatus =
+      const token = bot.token_enc ? decrypt(bot.token_enc) : null;
+      const estat = token ? (bot.estat ?? "NO_CONFIGURAT") : "TOKEN_INVALID";
+      // Un CONFIGURAT sense chat_id no pot enviar missatges: es presenta com a
+      // grup pendent perquè la UI no menteixi.
+      const status: TelegramStatus =
         estat === "CONFIGURAT" && bot.chat_id === null ? "GRUP_PENDENT" : estat;
+
+      // Els membres de l'ADF només necessiten saber a quin grup arriben els
+      // avisos. Les dades del bot són de configuració i només surten a qui la
+      // gestiona.
+      const user = request.authUser;
+      const canManage = !!user && hasPermission(user.role, "manage_telegram");
       const body: TelegramStatusResponse = {
-        status: effectiveStatus,
-        bot_username: bot.bot_username,
-        bot_name: bot.bot_name,
+        status,
         group_name: bot.group_name,
+        ...(canManage ? { bot_username: bot.bot_username, bot_name: bot.bot_name } : {}),
       };
       return reply.send(body);
     },

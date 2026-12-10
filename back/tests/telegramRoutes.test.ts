@@ -64,7 +64,7 @@ afterEach(() => {
 });
 
 describe("autorització", () => {
-  it("exigeix sessió i el permís manage_telegram", async () => {
+  it("exigeix sessió; qualsevol membre de l'ADF pot llegir l'estat", async () => {
     const anonymous = await app.inject({
       method: "GET",
       url: `/api/adfs/${ADF_278}/telegram/status`,
@@ -76,7 +76,15 @@ describe("autorització", () => {
       url: `/api/adfs/${ADF_278}/telegram/status`,
       headers: { cookie: volontariCookie },
     });
-    expect(volunteer.statusCode).toBe(403);
+    expect(volunteer.statusCode).toBe(200);
+
+    // L'abast ADF continua manant: el voluntari de 278 no llegeix la 279.
+    const otherAdf = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_279}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+    expect(otherAdf.statusCode).toBe(403);
   });
 
   it("no deixa un coordinador tocar una altra ADF", async () => {
@@ -125,6 +133,19 @@ describe("GET /api/adfs/:id/telegram/status", () => {
     });
 
     expect(response.json<{ status: string }>().status).toBe("GRUP_PENDENT");
+  });
+
+  it("un voluntari de l'ADF veu l'estat i el nom del grup, però no les dades del bot", async () => {
+    createBot(ADF_278, { estat: "CONFIGURAT", chat_id: 777, group_name: "Grup ADF" });
+
+    const response = await app.inject({
+      method: "GET",
+      url: `/api/adfs/${ADF_278}/telegram/status`,
+      headers: { cookie: volontariCookie },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ status: "CONFIGURAT", group_name: "Grup ADF" });
   });
 
   it("retorna l'estat real amb el nom del bot i del grup", async () => {

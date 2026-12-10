@@ -3,6 +3,7 @@ import { Glyph } from "@/shared/ui/Glyphs";
 import { TelegramConfiguredPanel } from "./TelegramConfiguredPanel";
 import { TelegramSteps } from "./TelegramSteps";
 import { TelegramTokenInvalidPanel } from "./TelegramTokenInvalidPanel";
+import { telegramIntro } from "./telegramIntro";
 import { useTelegramSetup } from "./useTelegramSetup";
 import { VisibleObserver } from "./VisibleObserver";
 
@@ -13,13 +14,10 @@ import { VisibleObserver } from "./VisibleObserver";
 export function TelegramConfigPanel() {
   const s = useTelegramSetup();
 
+  // Sense sessió (visitant o vista pública) la secció no surt: no hi ha res a
+  // configurar ni cap acció a fer-hi.
   if (!s.user) {
-    return (
-      <div className="text-sm text-muted">
-        Inicia sessió a la pestanya <strong>Usuaris</strong> per configurar les notificacions de
-        Telegram.
-      </div>
-    );
+    return null;
   }
 
   if (!s.activeAdf) {
@@ -31,16 +29,7 @@ export function TelegramConfigPanel() {
     );
   }
 
-  const intro =
-    s.canManage && s.status === "TOKEN_INVALID"
-      ? "El bot i el grup continuen associats, però el token desat no es pot desxifrar (ha canviat la clau de xifrat del servidor). Torna a enganxar el token per reactivar les notificacions."
-      : s.canManage && !s.configured
-        ? "Les notificacions de l'ADF (noves incidències, altes i edicions d'hidrants) s'envien al grup de Telegram. Quatre passos i llest."
-        : s.configured
-          ? `Telegram està configurat per enviar notificacions de l'app${
-              s.groupName ? ` al grup ${s.groupName}` : ""
-            }.`
-          : "Només els coordinadors de l'ADF poden modificar la configuració de Telegram.";
+  const intro = telegramIntro(s);
 
   return (
     <VisibleObserver onVisibilityChange={s.setVisible}>
