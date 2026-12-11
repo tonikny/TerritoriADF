@@ -1,7 +1,10 @@
+import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import type { SyncJob } from "@territoriadf/contracts/sync";
+
 import { invalidateHidrantQueries } from "@/shared/query/invalidate";
 import {
   discardOsmChanges,
@@ -24,18 +27,25 @@ export function useOsmMutations() {
   const adfId = activeAdf?.id ?? null;
   const viewer = viewerKey(user);
 
-  const invalidate = () => invalidateHidrantQueries(queryClient, adfId, viewer);
+  const refresh = useCallback(
+    () => invalidateHidrantQueries(queryClient, adfId, viewer),
+    [queryClient, adfId, viewer],
+  );
 
-  const push = useMutation({ mutationFn: pushToOsm, onSuccess: invalidate });
-  const discard = useMutation({ mutationFn: discardOsmChanges, onSuccess: invalidate });
-  const pull = useMutation({ mutationFn: pullHydrantFromOsm, onSuccess: invalidate });
+  const push = useMutation({
+    mutationFn: (input: { ids: string[]; onProgress?: (job: SyncJob) => void }) =>
+      pushToOsm(input.ids, input.onProgress),
+    onSuccess: refresh,
+  });
+  const discard = useMutation({ mutationFn: discardOsmChanges, onSuccess: refresh });
+  const pull = useMutation({ mutationFn: pullHydrantFromOsm, onSuccess: refresh });
   const purge = useMutation({
     mutationFn: (ids?: string[]) => purgeMissingFromOsm(adfId!, ids),
-    onSuccess: invalidate,
+    onSuccess: refresh,
   });
   const pullSync = useMutation({
     mutationFn: () => syncAdfFromOsm(adfId!),
-    onSuccess: invalidate,
+    onSuccess: refresh,
   });
 
   return {
@@ -44,6 +54,8 @@ export function useOsmMutations() {
     pull,
     purge,
     pullSync,
+    /** Refresca hidrants i pendents (p. ex. quan acaba un push reprès). */
+    refresh,
     isPending:
       push.isPending ||
       discard.isPending ||

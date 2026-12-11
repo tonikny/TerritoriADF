@@ -1,10 +1,40 @@
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { OsmSyncStats } from "@territoriadf/contracts/osm";
+import type { OsmPushResult, SyncJobProgress } from "@territoriadf/contracts/sync";
 
 import { useAdf } from "@/contexts/AdfContext";
-import { apiErrorMessage } from "@/shared/api/client";
+import { ApiError, apiErrorMessage } from "@/shared/api/client";
+import { followOsmPush, getActiveOsmPush } from "./api";
 import { useOsmMutations } from "./mutations";
 import type { SectionKey } from "./osmSections";
+
+/** Missatges del resultat d'un push: els decideix el servidor, no l'estat local. */
+function announcePushResult(data: OsmPushResult): void {
+  if (data.synced > 0) {
+    toast.success(`${data.synced} hidrants pujats`);
+  }
+  if (data.conflicts > 0) {
+    toast.warning(`${data.conflicts} conflictes`);
+  }
+  if (data.errors > 0) {
+    toast.error(`${data.errors} errors`);
+  }
+  if (data.reviewed > 0) {
+    toast.info(`${data.reviewed} per revisar`);
+  }
+}
+
+/**
+ * Un job que acaba `failed` arriba com un `Error` amb el motiu del servidor:
+ * cal ensenyar-lo, no el text genèric de xarxa.
+ */
+function pushErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return apiErrorMessage(error);
+  }
+  return error instanceof Error && error.message ? error.message : apiErrorMessage(error);
+}
 
 /**
  * Accions del panell d'OSM. Els missatges de resultat (pujats, conflictes,
@@ -14,28 +44,73 @@ import type { SectionKey } from "./osmSections";
 export function useOsmActions() {
   const { activeAdf } = useAdf();
   const actions = useOsmMutations();
+  const adfId = activeAdf?.id ?? null;
+  // Progrés del job de push mentre dura (V4-03): el panell el pinta.
+  const [pushProgress, setPushProgress] = useState<SyncJobProgress | null>(null);
+  const refresh = actions.refresh;
+
+  // En obrir o recarregar el panell, el push pot continuar al servidor: es
+  // llegeix el job actiu i se'n reprèn el seguiment fins que acaba.
+  useEffect(() => {
+    if (adfId === null) {
+      return;
+    }
+    // En desmuntar el panell es talla la consulta: el job continua al servidor,
+    // però la pàgina deixa de demanar-ne l'estat cada segon.
+    const controller = new AbortController();
+    let cancelled = false;
+    void (async () => {
+      try {
+        const job = await getActiveOsmPush(controller.signal);
+        if (!job || cancelled) {
+          return;
+        }
+        setPushProgress(job.progress);
+        const data = await followOsmPush(
+          job.id,
+          (next) => {
+            if (!cancelled) {
+              setPushProgress(next.progress);
+            }
+          },
+          controller.signal,
+        );
+        if (cancelled) {
+          return;
+        }
+        announcePushResult(data);
+        void refresh();
+      } catch (err) {
+        if (!cancelled && !controller.signal.aborted) {
+          toast.error(pushErrorMessage(err));
+        }
+      } finally {
+        if (!cancelled) {
+          setPushProgress(null);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [adfId, refresh]);
 
   const pushSelected = async (ids: string[], onDone?: () => void) => {
     if (ids.length === 0) {
       return;
     }
     try {
-      const data = await actions.push.mutateAsync(ids);
-      if (data.synced > 0) {
-        toast.success(`${data.synced} hidrants pujats`);
-      }
-      if (data.conflicts > 0) {
-        toast.warning(`${data.conflicts} conflictes`);
-      }
-      if (data.errors > 0) {
-        toast.error(`${data.errors} errors`);
-      }
-      if (data.reviewed > 0) {
-        toast.info(`${data.reviewed} per revisar`);
-      }
+      const data = await actions.push.mutateAsync({
+        ids,
+        onProgress: (job) => setPushProgress(job.progress),
+      });
+      announcePushResult(data);
       onDone?.();
     } catch (err) {
-      toast.error(apiErrorMessage(err));
+      toast.error(pushErrorMessage(err));
+    } finally {
+      setPushProgress(null);
     }
   };
 
@@ -99,7 +174,10 @@ export function useOsmActions() {
 
   const pushOne = async (id: string) => {
     try {
-      const data = await actions.push.mutateAsync([id]);
+      const data = await actions.push.mutateAsync({
+        ids: [id],
+        onProgress: (job) => setPushProgress(job.progress),
+      });
       if (data.synced > 0) {
         toast.success("Pujat a OSM");
       }
@@ -113,7 +191,9 @@ export function useOsmActions() {
         toast.info("Per revisar abans de pujar");
       }
     } catch (err) {
-      toast.error(apiErrorMessage(err));
+      toast.error(pushErrorMessage(err));
+    } finally {
+      setPushProgress(null);
     }
   };
 
@@ -168,6 +248,7 @@ export function useOsmActions() {
   return {
     isPending: actions.isPending,
     pullSyncPending: actions.pullSync.isPending,
+    pushProgress,
     pushSelected,
     discardSelected,
     pullSync,

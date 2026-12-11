@@ -49,10 +49,10 @@ describe("useOsmMutations", () => {
     const { client, result, viewer } = setup();
 
     await act(async () => {
-      await result.current.push.mutateAsync(["h1"]);
+      await result.current.push.mutateAsync({ ids: ["h1"] });
     });
 
-    expect(api.pushToOsm).toHaveBeenCalledWith(["h1"], expect.anything());
+    expect(api.pushToOsm).toHaveBeenCalledWith(["h1"], undefined);
     expect(client.getQueryState(queryKeys.hidrants(278, viewer))?.isInvalidated).toBe(true);
     expect(client.getQueryState(queryKeys.osmPending(278, viewer))?.isInvalidated).toBe(true);
   });

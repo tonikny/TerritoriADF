@@ -36,7 +36,7 @@ export function useHidrantSyncActions(feature: HidrantFeature) {
 
   const push = async () => {
     try {
-      const data = await actions.push.mutateAsync([id]);
+      const data = await actions.push.mutateAsync({ ids: [id] });
       if (data.synced > 0) {
         toast.success("Pujat a OSM");
       }

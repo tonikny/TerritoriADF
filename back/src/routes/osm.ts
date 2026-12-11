@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 
 import { registerOsmConflictRoutes } from "./osm/conflicts.js";
+import { registerOsmJobRoutes } from "./osm/pushJobs.js";
 import { registerOsmPushRoutes } from "./osm/push.js";
 import { registerOsmStatusRoutes } from "./osm/status.js";
 
@@ -11,10 +12,13 @@ import { registerOsmStatusRoutes } from "./osm/status.js";
  * purgar demanen `sync_osm` (admin, ADR 0006 i 0013). Els guards són a
  * `routes/osm/shared.ts` i cada esquema viu al mòdul que el fa servir.
  *
- * El cos viu partit a `routes/osm/` (`status`, `push` i `conflicts`).
+ * El push retorna `202` amb un job (V4-03); `pushJobs.ts` en serveix el
+ * progrés. El cos viu partit a `routes/osm/` (`status`, `push`, `pushJobs` i
+ * `conflicts`).
  */
 export function registerOsmRoutes(app: FastifyInstance): void {
   registerOsmStatusRoutes(app);
   registerOsmPushRoutes(app);
+  registerOsmJobRoutes(app);
   registerOsmConflictRoutes(app);
 }

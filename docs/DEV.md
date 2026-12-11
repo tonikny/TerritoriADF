@@ -141,7 +141,7 @@ crítics i Pixel 7 per al bottomsheet. Playwright no fa servir el `npm run dev`
 de dalt: arrenca el backend a `127.0.0.1:3105` i el front a `127.0.0.1:3103`
 amb una BD pròpia a `.e2e/`, recreada a cada execució. `test:e2e:prod` és un
 config a part: construeix el front i el serveix amb `vite preview` al 3107 per
-provar el precache i la recàrrega sense xarxa. Playwright també engega un servidor local que fa d'API de Telegram (`e2e/telegramStub.ts`, al 3106): el backend hi apunta amb `TELEGRAM_API_URL` i així l'estat, els enviaments i els webhooks de Telegram es proven de debò sense sortir a la xarxa. El proxy `/api` de Vite apunta al backend de proves
+provar el precache i la recàrrega sense xarxa. Playwright també engega dos servidors locals que fan d'API de tercers: Telegram (`e2e/telegramStub.ts`, al 3106, amb `TELEGRAM_API_URL`) i OSM (`e2e/osmStub.ts`, al 3108, amb `OSM_API_URL` i un token fals). Així l'estat, els enviaments i els webhooks de Telegram, i el push d'OSM, es proven de debò sense sortir a la xarxa; l'OSM de proves triga 2 s per node (`OSM_STUB_DELAY_MS`), perquè el progrés es puga veure mentre dura. El proxy `/api` de Vite apunta al backend de proves
 amb `VITE_API_PROXY_TARGET`, que Playwright fixa al procés (no cal posar-lo a
 `front/.env`). Detall dels recorreguts, del seed i del que no es prova:
 `docs/TESTING.md`.
@@ -193,9 +193,9 @@ Font canònica: `package.json:5` i `back/package.json`. Agrupats per tema.
 
 Per paquet: `front/` (`dev`, `build`, `preview`, `test`, `lint`, `typecheck`), `back/` (`db:migrate`, `db:generate`, `dev`, `build`, `lint`, `typecheck`, `mqtt:cleanup`). `create:user`, `telegram:selftest`, `monitoring:selftest` i `db:*` només existeixen a `back/`: des de l'arrel, `npm run <script> -w back -- ...`.
 
-Les migracions de `back/drizzle/` deixen **totes** les taules en `STRICT` (la `0019_strict_tables` les reconstrueix: CREATE + còpia + DROP + RENAME, amb `foreign_key_check` abans i després). La `0020_check_constraints` fa el mateix per posar les claus `CHECK` (enumeracions, coordenades i comptadors), perquè SQLite no les pot afegir a una taula existent; `npm run db:check -w back` compta les files que les incomplirien abans de migrar. `npm run db:migrate -w back` és idempotent i aplica el que falti; en producció les migracions les aplica l'arrencada del contenidor, no calen a mà.
+Les migracions de `back/drizzle/` deixen **totes** les taules en `STRICT` (la `0019_strict_tables` les reconstrueix: CREATE + còpia + DROP + RENAME, amb `foreign_key_check` abans i després). La `0020_check_constraints` fa el mateix per posar les claus `CHECK` (enumeracions, coordenades i comptadors), perquè SQLite no les pot afegir a una taula existent; la `0024_useful_marten_broadcloak` crea `jobs` ja amb les seves (`kind` i `status`) i la `0025_cool_archangel` hi afegeix `heartbeat_at` (senyal de vida del worker). `npm run db:check -w back` compta les files que incomplirien qualsevol d'aquestes regles, les de la `0020` i les de `jobs`, abans de migrar. `npm run db:migrate -w back` és idempotent i aplica el que falti; en producció les migracions les aplica l'arrencada del contenidor, no calen a mà.
 
-> **Atenció en generar una migració que reconstrueix taules.** `drizzle-kit generate` escriu cada `CREATE TABLE` nou **sense `STRICT`** i hi posa `PRAGMA foreign_keys=OFF`/`ON` al mig, que dins la transacció del migrador no té cap efecte. Cal arreglar-ho a mà: afegir `STRICT` a cada taula nova i canviar els pragmas per `PRAGMA foreign_key_check` abans i després, com fan la `0019` i la `0020`. Ho ha fet tothom que ha tocat l'esquema des de la `0019`, i `database.test.ts` falla si una taula es queda sense `STRICT`.
+> **Atenció en generar una migració que reconstrueix taules.** `drizzle-kit generate` escriu cada `CREATE TABLE` nou **sense `STRICT`** i hi posa `PRAGMA foreign_keys=OFF`/`ON` al mig, que dins la transacció del migrador no té cap efecte. Cal arreglar-ho a mà: afegir `STRICT` a cada taula nova i canviar els pragmas per `PRAGMA foreign_key_check` abans i després, com fan la `0019`, la `0020` i la `0024`. Ho ha fet tothom que ha tocat l'esquema des de la `0019`, i `database.test.ts` falla si una taula es queda sense `STRICT`.
 
 ---
 
@@ -387,7 +387,7 @@ OSM_ACCESS_TOKEN=el_teu_token_oauth2_aqui
 #OVERPASS_URL=https://overpass-api.de/api/interpreter
 ```
 
-Token OAuth 2.0 sense expiració: registrar a https://www.openstreetmap.org/oauth2/applications amb scope `write_api`. Sense token, `POST /api/osm/push-sync` retorna error; pull funciona sense token (Overpass públic).
+Token OAuth 2.0 sense expiració: registrar a https://www.openstreetmap.org/oauth2/applications amb scope `write_api`. Sense token, el job de push acaba `failed` amb el motiu (la petició ja ha respost `202`); pull funciona sense token (Overpass públic).
 
 ### 9.2 Pull sync (importació)
 
@@ -422,6 +422,17 @@ npm run db:export-osm
 ```
 
 Publica `PENDING_CREATE`/`PENDING_UPDATE`/`PENDING_DELETE` en un changeset. Gestiona **409 conflicte versió** (merge automàtic si ubicació no canvia, sinó `CONFLICT`) i `ERROR`.
+
+**El push és un job (V4-03, ADR 0020).** Les dues rutes encuen la feina i responen **`202` amb `{ job }`**; el worker del procés la fa i en desa el progrés a la taula `jobs`. El client en segueix l'estat:
+
+```bash
+POST /api/osm/push-sync                      # { adf_id? }  → 202 { job }
+POST /api/osm/push-selected                  # { ids }      → 202 { job }
+GET  /api/osm/push-jobs/:id                  # { job } amb status i progress
+GET  /api/osm/push-jobs/active               # { job } del push en curs o null
+```
+
+`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent idèntic retorni el mateix job; la mateixa clau amb uns altres `ids` o un altre usuari respon `409`, i sense clau, un segon push mentre n'hi ha un de viu també respon `409`. Mentre dura, el worker refresca `heartbeat_at` cada 30 s; en arrencar, un job que va quedar `running` sense senyal de vida en cinc minuts torna a la cua i es reprèn des del que la BD diu que falta, i un segon procés sobre la mateixa BD no es queda el push d'un worker viu. El panell mostra el progrés en una barra i el text («Pujant a OSM: 3/10 hidrants») mentre dura i, en obrir-se o recarregar-se, llegeix `GET /api/osm/push-jobs/active` per reprendre el seguiment del job en curs. Mentre el push dura, les accions de pujar i baixar queden desactivades (un push nou respondria `409`). Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
 
 **Push selectiu / descartar / pull individual:**
 
@@ -479,8 +490,10 @@ Transicions i casos d'ús detallats: `docs/OSM_SYNC.md#5-6`.
 | ---------------------------- | ------ | ------------------------------------------------ |
 | `/api/osm/status`            | GET    | Estat token, conflictes i comptadors (`?adf=ID`) |
 | `/api/osm/pending?adf=ID`    | GET    | Canvis pendents amb detalls                      |
-| `/api/osm/push-sync`         | POST   | Push global                                      |
-| `/api/osm/push-selected`     | POST   | Push selectiu `{ ids }`                          |
+| `/api/osm/push-sync`         | POST   | Encuera el push global; `202 { job }`            |
+| `/api/osm/push-selected`     | POST   | Encuera el push selectiu `{ ids }`; `202`        |
+| `/api/osm/push-jobs/:id`     | GET    | Estat i progrés d'un job de push                 |
+| `/api/osm/push-jobs/active`  | GET    | Job de push en curs, o `null`                    |
 | `/api/osm/discard-selected`  | POST   | Descarta `{ ids }`                               |
 | `/api/osm/conflicts`         | GET    | Conflictes amb detalls                           |
 | `/api/osm/conflicts/osc`     | GET    | Fitxer `.osc` per JOSM                           |
@@ -491,7 +504,7 @@ Transicions i casos d'ús detallats: `docs/OSM_SYNC.md#5-6`.
 | `/api/osm/diff/:id`          | GET    | Diff local vs OSM                                |
 | `/api/hidrants/sync?adf=ID`  | POST   | Pull sync `{ force? }` (vegeu taula §9.2)        |
 
-Fitxers clau: `back/src/services/osmSync.ts` (pull Overpass), `back/src/services/osmPushSync.ts` (push), `back/src/services/osmDataValidator.ts`, `back/src/services/osmConflictResolver.ts`, `back/src/routes/osm.ts`, `front/src/features/osm/OsmSyncPanel.tsx`. Detall API complet: `docs/OSM_SYNC.md#9`.
+Fitxers clau: `back/src/services/osmSync.ts` (pull Overpass), `back/src/services/osmPushSync.ts` (push), `back/src/services/syncJobs.ts` (cua i worker del push), `back/src/services/osmDataValidator.ts`, `back/src/services/osmConflictResolver.ts`, `back/src/routes/osm.ts`, `front/src/features/osm/OsmSyncPanel.tsx`. Detall API complet: `docs/OSM_SYNC.md#9`.
 
 ---
 

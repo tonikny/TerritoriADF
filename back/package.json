@@ -27,7 +27,8 @@
     "monitoring:selftest": "tsx src/scripts/monitoringSelftest.ts",
     "telegram:rewebhook": "tsx src/scripts/reRegisterTelegramWebhooks.ts",
     "telegram:rewebhook:prod": "node dist/scripts/reRegisterTelegramWebhooks.js",
-    "e2e:telegram-stub": "tsx ../e2e/telegramStub.ts"
+    "e2e:telegram-stub": "tsx ../e2e/telegramStub.ts",
+    "e2e:osm-stub": "tsx ../e2e/osmStub.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.2",

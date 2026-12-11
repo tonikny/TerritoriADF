@@ -1,4 +1,4 @@
-import type { OsmPushResult } from "@territoriadf/contracts/sync";
+import type { OsmPushResult, SyncJobProgress } from "@territoriadf/contracts/sync";
 
 import { HidrantsRepository, type HidrantData } from "../db/repositories/hidrantsRepository.js";
 import * as osmApi from "./osmApi.js";
@@ -82,8 +82,10 @@ export function buildChangesetComment(pending: HidrantData[]): string {
  */
 export async function pushSyncToOSM(
   options?: {
-    ids?: string[];
-    adfId?: number;
+    ids?: string[] | undefined;
+    adfId?: number | undefined;
+    /** Progrés després de cada hidrant (V4-03: el worker el desa a `jobs`). */
+    onProgress?: ((progress: SyncJobProgress) => void) | undefined;
   },
   deps: ServiceDeps = defaultDeps,
 ): Promise<OsmPushResult> {
@@ -120,7 +122,23 @@ export async function pushSyncToOSM(
     }
   }
 
+  const progress: SyncJobProgress = {
+    total: pending.length,
+    processed: 0,
+    synced: 0,
+    conflicts: 0,
+    errors: 0,
+    reviewed: 0,
+  };
+  // Qui desa el progrés (`syncJobs`) ja tolera que la BD no hi sigui: si el
+  // procés s'atura, el push continua i el job queda `running` perquè el pròxim
+  // arrencament el reprèn. Aquí no cal protegir res més.
+  const report = (): void => {
+    options?.onProgress?.({ ...progress });
+  };
+
   if (pending.length === 0) {
+    report();
     return { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   }
 
@@ -133,6 +151,7 @@ export async function pushSyncToOSM(
 
   const result: OsmPushResult = { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   const conflictDetails: ConflictDetail[] = [];
+  report();
 
   for (const h of pending) {
     try {
@@ -162,6 +181,13 @@ export async function pushSyncToOSM(
         message: String(err),
       });
     }
+
+    progress.processed++;
+    progress.synced = result.synced;
+    progress.conflicts = result.conflicts;
+    progress.errors = result.errors;
+    progress.reviewed = result.reviewed;
+    report();
   }
 
   // Tancar changeset

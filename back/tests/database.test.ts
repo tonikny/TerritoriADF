@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(17);
+    expect(tables.map((table) => table.name)).toHaveLength(18);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -149,6 +149,32 @@ describe("claus CHECK (0020)", () => {
       handle.sqlite
         .prepare(
           "INSERT INTO audit_log (at, actor_id, action, entity, summary) VALUES ('2026-01-01T00:00:00Z', 'u', 'prova', 'no_existeix', 'prova')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("rebutja un job amb kind o status desconeguts", () => {
+    const handle = migrated();
+
+    handle.sqlite
+      .prepare(
+        "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-ok', 'osm_push', 'queued', 'u')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-kind', 'inventat', 'queued', 'u')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-status', 'osm_push', 'acabat', 'u')",
         )
         .run(),
     ).toThrow(/CHECK constraint failed/);
