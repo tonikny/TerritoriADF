@@ -3,7 +3,7 @@
 Aquesta pàgina descriu les suites de tests (backend amb Vitest i navegador amb
 Playwright), com executar-les i què cal millorar al codi perquè siguin més
 fàcils de provar. L'estat de les troballes
-d'auditoria que l'afecten es segueix a `local-doc/audits/AUDITv7.md` (repositori privat
+d'auditoria que l'afecten es segueix a `local-doc/audits/AUDITv8.md` (repositori privat
 de documentació).
 
 ## Execució
