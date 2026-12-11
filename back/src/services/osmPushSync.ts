@@ -1,4 +1,4 @@
-import type { OsmPushResult } from "@territoriadf/contracts/sync";
+import type { OsmPushResult, SyncJobProgress } from "@territoriadf/contracts/sync";
 
 import { HidrantsRepository, type HidrantData } from "../db/repositories/hidrantsRepository.js";
 import * as osmApi from "./osmApi.js";
@@ -82,8 +82,10 @@ export function buildChangesetComment(pending: HidrantData[]): string {
  */
 export async function pushSyncToOSM(
   options?: {
-    ids?: string[];
-    adfId?: number;
+    ids?: string[] | undefined;
+    adfId?: number | undefined;
+    /** Progrés després de cada hidrant (V4-03: el worker el desa a `jobs`). */
+    onProgress?: ((progress: SyncJobProgress) => void) | undefined;
   },
   deps: ServiceDeps = defaultDeps,
 ): Promise<OsmPushResult> {
@@ -121,6 +123,14 @@ export async function pushSyncToOSM(
   }
 
   if (pending.length === 0) {
+    options?.onProgress?.({
+      total: 0,
+      processed: 0,
+      synced: 0,
+      conflicts: 0,
+      errors: 0,
+      reviewed: 0,
+    });
     return { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   }
 
@@ -133,6 +143,15 @@ export async function pushSyncToOSM(
 
   const result: OsmPushResult = { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   const conflictDetails: ConflictDetail[] = [];
+  const progress: SyncJobProgress = {
+    total: pending.length,
+    processed: 0,
+    synced: 0,
+    conflicts: 0,
+    errors: 0,
+    reviewed: 0,
+  };
+  options?.onProgress?.({ ...progress });
 
   for (const h of pending) {
     try {
@@ -161,6 +180,20 @@ export async function pushSyncToOSM(
         status: "error",
         message: String(err),
       });
+    }
+
+    // El progrés és best-effort: si el client de la BD ja no hi és (aturada),
+    // el push continua i el job queda `running` perquè el pròxim arrencament el
+    // repengui.
+    progress.processed++;
+    progress.synced = result.synced;
+    progress.conflicts = result.conflicts;
+    progress.errors = result.errors;
+    progress.reviewed = result.reviewed;
+    try {
+      options?.onProgress?.({ ...progress });
+    } catch {
+      // Es tracta com un avís perdut, no com un error del push.
     }
   }
 

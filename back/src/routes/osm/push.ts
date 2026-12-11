@@ -1,11 +1,12 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 
 import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js";
-import { BadRequestError } from "../../errors.js";
-import { pushSyncToOSM } from "../../services/osmPushSync.js";
+import { BadRequestError, UnauthorizedError } from "../../errors.js";
+import { enqueueOsmPush } from "../../services/syncJobs.js";
 import type { OsmDiscardResult, OsmPurgeResult } from "@territoriadf/contracts/osm";
+import { IDEMPOTENCY_HEADER, type SyncJobResponse } from "@territoriadf/contracts/sync";
 import { MANAGE_SYNC, MANAGE_SYNC_OWN_ADF } from "./shared.js";
 
 /**
@@ -20,6 +21,36 @@ const purgeBodySchema = z
   .object({ adf_id: adfIdValue, ids: z.array(z.string()).optional() })
   .optional();
 
+/**
+ * Clau d'idempotència del client: prou llarga per no xocar i d'un alfabet
+ * innocu, perquè acaba a la consulta i al log. Un valor que no encaixa és un
+ * 400; no es descarta en silenci (un reintent sense clau duplicaria el push).
+ */
+const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
+
+function readIdempotencyKey(request: FastifyRequest): string | undefined {
+  const raw = request.headers[IDEMPOTENCY_HEADER.toLowerCase()];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value) {
+    return undefined;
+  }
+  if (!IDEMPOTENCY_KEY_PATTERN.test(value)) {
+    throw new BadRequestError(
+      `La capçalera ${IDEMPOTENCY_HEADER} ha de tenir entre 8 i 128 caràcters [A-Za-z0-9._:-]`,
+    );
+  }
+  return value;
+}
+
+/** Qui ha demanat el job. `requireAuth` ja ha passat: aquí no pot ser `null`. */
+function actorId(request: FastifyRequest): string {
+  const id = request.authUser?.id;
+  if (!id) {
+    throw new UnauthorizedError("Sessió caducada o no vàlida", "SESSION_EXPIRED");
+  }
+  return id;
+}
+
 /** El que escriu a OSM: pujar, descartar canvis locals i purgar els que ja no hi són. */
 export function registerOsmPushRoutes(app: FastifyInstance): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -30,17 +61,21 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
       preHandler: MANAGE_SYNC_OWN_ADF,
       schema: {
         tags: ["osm"],
-        summary: "Puja tots els canvis pendents a OSM",
+        summary: "Encua la pujada de tots els canvis pendents a OSM (202)",
         body: adfBodySchema,
       },
     },
     async (request, reply) => {
       const adfId = request.body?.adf_id;
       const log = request.log.child({ module: "osm", operation: "pushSync" });
-      log.info({ adfId }, "Iniciant push sync global");
-      const result = await pushSyncToOSM(adfId ? { adfId } : undefined);
-      log.info({ result }, "Push sync completat");
-      return reply.send(result);
+      const { job, reused } = enqueueOsmPush({
+        requestedBy: actorId(request),
+        adfId,
+        idempotencyKey: readIdempotencyKey(request),
+      });
+      log.info({ jobId: job.id, adfId, reused }, "Push sync encuat");
+      const body: SyncJobResponse = { job };
+      return reply.code(202).send(body);
     },
   );
 
@@ -50,7 +85,7 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
       preHandler: MANAGE_SYNC,
       schema: {
         tags: ["osm"],
-        summary: "Puja els hidrants seleccionats a OSM",
+        summary: "Encua la pujada dels hidrants seleccionats a OSM (202)",
         body: idsBodySchema,
       },
     },
@@ -60,10 +95,17 @@ export function registerOsmPushRoutes(app: FastifyInstance): void {
         throw new BadRequestError("Cal especificar els IDs a pujar");
       }
       const log = request.log.child({ module: "osm", operation: "pushSelected" });
-      log.info({ count: ids.length, firstIds: ids.slice(0, 3) }, "Iniciant push sync seleccionat");
-      const result = await pushSyncToOSM({ ids });
-      log.info({ result }, "Push sync seleccionat completat");
-      return reply.send(result);
+      const { job, reused } = enqueueOsmPush({
+        requestedBy: actorId(request),
+        ids,
+        idempotencyKey: readIdempotencyKey(request),
+      });
+      log.info(
+        { jobId: job.id, count: ids.length, firstIds: ids.slice(0, 3), reused },
+        "Push sync seleccionat encuat",
+      );
+      const body: SyncJobResponse = { job };
+      return reply.code(202).send(body);
     },
   );
 

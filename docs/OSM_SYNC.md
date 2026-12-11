@@ -89,9 +89,9 @@ Per exportar canvis pendents:
 
 1. Selecciona els hidrants que vols exportar (individualment o massivament)
 2. Fes clic a **"Pujar seleccionats"** o **"Pujar tots"**
-3. El sistema valida les dades i puja els canvis a OSM
-4. Les operacions es realitzen dins d'un únic changeset
-5. Els hidrants processats marquen com `SYNCED`
+3. El sistema encua un job i respon `202`; el panell en consulta el progrés
+4. El worker valida les dades i puja els canvis a OSM dins d'un únic changeset
+5. Els hidrants processats marquen com `SYNCED` i el job acaba `done` amb el resultat
 
 **Controls addicionals:**
 
@@ -355,21 +355,25 @@ REVIEW → SYNCED (revertit) o modificat
 
 ### 9.1. Endpoints principals
 
-| Endpoint                     | Mètode | Descripció                                    | Paràmetres          |
-| ---------------------------- | ------ | --------------------------------------------- | ------------------- |
-| `/api/osm/status`            | GET    | Estat del token OSM i comptador de conflictes | -                   |
-| `/api/osm/pending`           | GET    | Llista de canvis pendents per ADF             | `adf` (ID de ADF)   |
-| `/api/osm/push-sync`         | POST   | Pujar tots els canvis pendents                | `adf_id` (opcional) |
-| `/api/osm/push-selected`     | POST   | Pujar només els hidrants seleccionats         | `ids` (array d'IDs) |
-| `/api/osm/discard-selected`  | POST   | Descartar/esborrar canvis seleccionats        | `ids` (array d'IDs) |
-| `/api/osm/conflicts`         | GET    | Llistat de conflictes amb detalls             | -                   |
-| `/api/osm/conflicts/osc`     | GET    | Descarregar fitxer .osc amb conflictes        | -                   |
-| `/api/osm/conflicts/resolve` | POST   | Resoldre un conflicte després de JOSM         | `id` (ID hidrant)   |
-| `/api/osm/reviews`           | GET    | Hidrants amb warnings pendents                | -                   |
-| `/api/osm/pull-hydrant`      | POST   | Baixar node individual d'OSM                  | `id` (ID hidrant)   |
-| `/api/osm/diff/:id`          | GET    | Diferències local vs OSM                      | `:id` (ID hidrant)  |
+| Endpoint                     | Mètode | Descripció                                    | Paràmetres           |
+| ---------------------------- | ------ | --------------------------------------------- | -------------------- |
+| `/api/osm/status`            | GET    | Estat del token OSM i comptador de conflictes | -                    |
+| `/api/osm/pending`           | GET    | Llista de canvis pendents per ADF             | `adf` (ID de ADF)    |
+| `/api/osm/push-sync`         | POST   | Encuera el push de tots els canvis pendents   | `adf_id` (opcional)  |
+| `/api/osm/push-selected`     | POST   | Encuera el push dels hidrants seleccionats    | `ids` (array d'IDs)  |
+| `/api/osm/push-jobs/:id`     | GET    | Estat, progrés i resultat d'un job de push    | `:id` (UUID del job) |
+| `/api/osm/push-jobs/active`  | GET    | Job de push en curs, o `null`                 | -                    |
+| `/api/osm/discard-selected`  | POST   | Descartar/esborrar canvis seleccionats        | `ids` (array d'IDs)  |
+| `/api/osm/conflicts`         | GET    | Llistat de conflictes amb detalls             | -                    |
+| `/api/osm/conflicts/osc`     | GET    | Descarregar fitxer .osc amb conflictes        | -                    |
+| `/api/osm/conflicts/resolve` | POST   | Resoldre un conflicte després de JOSM         | `id` (ID hidrant)    |
+| `/api/osm/reviews`           | GET    | Hidrants amb warnings pendents                | -                    |
+| `/api/osm/pull-hydrant`      | POST   | Baixar node individual d'OSM                  | `id` (ID hidrant)    |
+| `/api/osm/diff/:id`          | GET    | Diferències local vs OSM                      | `:id` (ID hidrant)   |
 
 Totes les rutes d'aquest bloc són només de l'admin: `sync_osm` per publicar i `view_sync_status` per llegir, amb un únic compte d'OSM (ADR 0006 i 0013). El coordinador no hi té accés ni en lectura.
+
+El push és un job (V4-03, ADR 0020 a `local-doc/decisions/0020-push-d-osm-com-a-job.md`): els dos `POST` responen `202` amb `{ job }` i la feina la fa un worker del procés. La fila de `jobs` porta l'estat (`queued`, `running`, `done`, `failed`), el progrés (`total`, `processed`, `synced`, `conflicts`, `errors`, `reviewed`) i el resultat final. La capçalera `Idempotency-Key` fa que un reintent retorni el mateix job; sense clau, un segon push mentre n'hi ha un de viu respon `409`. En arrencar, un job `running` torna a `queued` i es reprèn; el lot es recalcula de `hidrants`, així que el que ja era `SYNCED` no es repeteix.
 
 ### 9.2. Respostes esperades
 

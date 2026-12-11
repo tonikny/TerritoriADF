@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { toast } from "react-toastify";
 import type { OsmSyncStats } from "@territoriadf/contracts/osm";
+import type { SyncJobProgress } from "@territoriadf/contracts/sync";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { apiErrorMessage } from "@/shared/api/client";
@@ -14,13 +16,18 @@ import type { SectionKey } from "./osmSections";
 export function useOsmActions() {
   const { activeAdf } = useAdf();
   const actions = useOsmMutations();
+  // Progrés del job de push mentre dura (V4-03): el panell el pinta.
+  const [pushProgress, setPushProgress] = useState<SyncJobProgress | null>(null);
 
   const pushSelected = async (ids: string[], onDone?: () => void) => {
     if (ids.length === 0) {
       return;
     }
     try {
-      const data = await actions.push.mutateAsync(ids);
+      const data = await actions.push.mutateAsync({
+        ids,
+        onProgress: (job) => setPushProgress(job.progress),
+      });
       if (data.synced > 0) {
         toast.success(`${data.synced} hidrants pujats`);
       }
@@ -36,6 +43,8 @@ export function useOsmActions() {
       onDone?.();
     } catch (err) {
       toast.error(apiErrorMessage(err));
+    } finally {
+      setPushProgress(null);
     }
   };
 
@@ -99,7 +108,10 @@ export function useOsmActions() {
 
   const pushOne = async (id: string) => {
     try {
-      const data = await actions.push.mutateAsync([id]);
+      const data = await actions.push.mutateAsync({
+        ids: [id],
+        onProgress: (job) => setPushProgress(job.progress),
+      });
       if (data.synced > 0) {
         toast.success("Pujat a OSM");
       }
@@ -114,6 +126,8 @@ export function useOsmActions() {
       }
     } catch (err) {
       toast.error(apiErrorMessage(err));
+    } finally {
+      setPushProgress(null);
     }
   };
 
@@ -168,6 +182,7 @@ export function useOsmActions() {
   return {
     isPending: actions.isPending,
     pullSyncPending: actions.pullSync.isPending,
+    pushProgress,
     pushSelected,
     discardSelected,
     pullSync,

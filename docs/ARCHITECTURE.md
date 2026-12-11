@@ -68,12 +68,14 @@ territoriadf/
 └── package.json                    # workspaces packages/contracts + front + back
 ```
 
-L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés i Telegram); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
+L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés, Telegram i jobs); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
+
+Els jobs (`jobs`, migració `0024`) són feines llargues que no viuen dins d'una petició. El push d'OSM n'és l'únic ús: els `POST` responen `202` amb el `jobId`, un worker del procés llegeix la cua i desa el progrés a la fila, i en arrencar els jobs `running` tornen a `queued` i es reprenen (ADR 0020, `local-doc/decisions/0020-push-d-osm-com-a-job.md`). Els acabats es guarden 30 dies i els esborra el passi diari de retenció del monitoratge; els actius no es toquen.
 
 Un mòdul gran es parteix i el fitxer de l'entrada només ajunta les peces, perquè els cridadors i els tests continuen veient un sol objecte o una sola funció:
 
 - `monitoringRepository.ts` → `repositories/monitoring/` (per domini) i `hidrantsRepository.ts` → `repositories/hidrants/` (consultes, escriptures bàsiques i estat de sincronització).
-- `services/osmPushSync.ts` → `services/osmPush/` (`items`: crear, actualitzar i esborrar un hidrant; `notify`: l'avís de conflictes).
+- `services/osmPushSync.ts` → `services/osmPush/` (`items`: crear, actualitzar i esborrar un hidrant; `notify`: l'avís de conflictes). El push s'encua des de les rutes i el fa `services/syncJobs.ts` (worker del procés), amb la feina i el progrés a la taula `jobs` (`db/jobsTable.ts` i `db/repositories/jobsRepository.ts`).
 - `routes/monitoring.ts`, `routes/osm.ts` i `routes/telegram.ts` → un directori germà amb els `register*Routes()` de cada grup de rutes i un `shared.ts` només per al que fan servir dos mòduls o més (guards i, al monitoratge, les respostes). Un esquema d'una sola ruta viu al mòdul que la declara.
 
 `back/eslint.config.mjs` imposa 300 línies de codi per fitxer i no té cap excepció (V6-05 i V4-19): qui arribi al sostre parteix el fitxer, com aquests.

@@ -80,6 +80,12 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message = "Conflicte amb l'estat actual", code: ErrorCode = "CONFLICT") {
+    super(message, 409, code);
+  }
+}
+
 export class InternalServerError extends AppError {
   constructor(message = "Error intern del servidor", code: ErrorCode = "INTERNAL_ERROR") {
     super(message, 500, code);

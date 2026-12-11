@@ -37,6 +37,12 @@ export function OsmSyncPanel({
   const hasItems = pending.length > 0;
   const hasSelected = selection.selectedIds.length > 0;
   const grouped = groupPending(pending);
+  const progress = osm.pushProgress;
+  const progressLabel = progress
+    ? progress.total > 0
+      ? `Pujant a OSM: ${progress.processed}/${progress.total} hidrants`
+      : "Pujant a OSM…"
+    : null;
 
   // Les seccions amb items surten obertes per defecte.
   const isSectionOpen = (key: SectionKey) => openSections[key] ?? true;
@@ -83,6 +89,11 @@ export function OsmSyncPanel({
         <p className="m-0 mt-1 text-xs text-muted">
           Actualitza els hidrants SYNCED des d'OSM. Els canvis locals no es perden.
         </p>
+        {progressLabel && (
+          <p role="status" className="m-0 mt-1 text-xs text-muted">
+            {progressLabel}
+          </p>
+        )}
         {loadError && <p className="m-0 mt-1 text-xs text-alert">{loadError}</p>}
       </div>
 

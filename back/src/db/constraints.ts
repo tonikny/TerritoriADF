@@ -1,6 +1,6 @@
 import { index, unique, primaryKey, check } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
-import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
+import { SYNC_JOB_KINDS, SYNC_JOB_STATUSES, SYNC_STATUSES } from "@territoriadf/contracts/sync";
 import {
   ACCESS_EVENT_KINDS,
   ACCESS_EVENT_RESULTS,
@@ -214,6 +214,17 @@ export function userActivityConstraints(t: Cols<"day" | "user_id" | "requests">)
   return {
     pk: primaryKey({ columns: [t.day, t.user_id] }),
     requestsCheck: check("user_activity_daily_requests_check", sql`${t.requests} >= 0`),
+  };
+}
+
+export function jobConstraints(t: Cols<"kind" | "status" | "idempotency_key" | "created_at">) {
+  return {
+    statusIdx: index("idx_jobs_status").on(t.status),
+    createdAtIdx: index("idx_jobs_created_at").on(t.created_at),
+    // Els NULL no compten a l'índex únic: dos jobs sense clau conviuen.
+    idempotencyUnq: unique().on(t.idempotency_key),
+    kindCheck: check("jobs_kind_check", sql`${t.kind} IN (${inList(SYNC_JOB_KINDS)})`),
+    statusCheck: check("jobs_status_check", sql`${t.status} IN (${inList(SYNC_JOB_STATUSES)})`),
   };
 }
 

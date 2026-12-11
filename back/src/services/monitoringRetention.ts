@@ -2,6 +2,7 @@
 // plugin només ha de comptar peticions; el que caduca (i el que s'ha de
 // minimitzar) té la seva pròpia hora i la seva pròpia política (ADR 0019).
 import { AuditRepository } from "../db/repositories/auditRepository.js";
+import { JobsRepository } from "../db/repositories/jobsRepository.js";
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { logger } from "../utils/logger.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
@@ -19,6 +20,8 @@ const RETENTION_DAYS = {
   summaries: 400,
   audit: 400,
   auditHidrants: 365 * 5,
+  // Jobs acabats (push d'OSM): el resultat ja és a `hidrants` i al log (ADR 0020).
+  jobs: 30,
 } as const;
 
 /** Als 30 dies, la IP es trunca (/24 o /64) i l'agent s'esborra. */
@@ -73,9 +76,11 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
     "hidrant",
     cut(RETENTION_DAYS.auditHidrants),
   );
+  // Els jobs vius (cua o en curs) no s'esborren mai; només els acabats i vells.
+  const jobRows = JobsRepository.purgeFinishedBefore(subtractDays(today, RETENTION_DAYS.jobs));
 
   log.info(
-    { ...result, audit: auditRows, auditHidrants: hidrantRows },
+    { ...result, audit: auditRows, auditHidrants: hidrantRows, jobs: jobRows },
     "Retenció del monitoratge aplicada",
   );
   return true;

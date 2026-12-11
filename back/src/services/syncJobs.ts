@@ -1,0 +1,136 @@
+import type { SyncJob, SyncJobProgress } from "@territoriadf/contracts/sync";
+
+import { JobsRepository } from "../db/repositories/jobsRepository.js";
+import { ConflictError } from "../errors.js";
+import { logger } from "../utils/logger.js";
+import { pushSyncToOSM } from "./osmPushSync.js";
+
+/**
+ * Cua i worker del push d'OSM (V4-03, ADR 0020).
+ *
+ * Un sol worker dins del procés: agafa el job pendent més antic i el fa fins al
+ * final. El push d'OSM és seqüencial per naturalesa (un changeset, un hidrant
+ * darrere l'altre), així que dues feines alhora només duplicarien changesets i
+ * conflictes.
+ *
+ * La feina viu a la BD (`jobs`): el client rep un `202` amb el `jobId` i en
+ * consulta el progrés. Si el procés cau, en arrencar el job torna a `queued` i
+ * es reprèn des del que la BD diu que encara és pendent.
+ */
+
+const log = logger.child({ module: "osm", operation: "pushJobs" });
+
+let running = false;
+
+/**
+ * Encua un push. Retorna el job existent si arriba la mateixa
+ * `Idempotency-Key`; si ja hi ha un push actiu amb una altra clau, respon
+ * `409` en lloc de duplicar la feina.
+ */
+export function enqueueOsmPush(params: {
+  requestedBy: string;
+  adfId?: number | undefined;
+  ids?: string[] | undefined;
+  idempotencyKey?: string | undefined;
+}): { job: SyncJob; reused: boolean } {
+  if (params.idempotencyKey) {
+    const existing = JobsRepository.findByIdempotencyKey(params.idempotencyKey);
+    if (existing) {
+      return { job: existing, reused: true };
+    }
+  }
+
+  const active = JobsRepository.findActive("osm_push");
+  if (active) {
+    throw new ConflictError(
+      `Ja hi ha un push a OSM en curs (${active.id}). Espera que acabi abans de llançar-ne un altre.`,
+    );
+  }
+
+  const job = JobsRepository.create({
+    kind: "osm_push",
+    requestedBy: params.requestedBy,
+    adfId: params.adfId,
+    ids: params.ids,
+    idempotencyKey: params.idempotencyKey,
+  });
+  void runSyncJobs();
+  return { job, reused: false };
+}
+
+/**
+ * Arrencada del servei: els jobs `running` d'abans d'un reinici tornen a la
+ * cua i es reprenen. Retorna quants se n'han reconciliat.
+ */
+export function resumeSyncJobs(): number {
+  const requeued = JobsRepository.requeueInterrupted();
+  if (requeued > 0) {
+    log.warn({ count: requeued }, "Push d'OSM interromput: es reprèn");
+  }
+  void runSyncJobs();
+  return requeued;
+}
+
+/** Bucle del worker. Només n'hi ha un alhora dins del procés. */
+async function runSyncJobs(): Promise<void> {
+  if (running) {
+    return;
+  }
+  running = true;
+  try {
+    for (;;) {
+      const job = JobsRepository.claimNext("osm_push");
+      if (!job) {
+        return;
+      }
+      await executeOsmJob(job);
+    }
+  } finally {
+    running = false;
+  }
+}
+
+async function executeOsmJob(job: SyncJob): Promise<void> {
+  const jobLog = log.child({ jobId: job.id, adfId: job.adfId, ids: job.ids?.length });
+  let progress = job.progress;
+  jobLog.info("Push d'OSM en curs");
+
+  try {
+    const result = await pushSyncToOSM({
+      adfId: job.adfId ?? undefined,
+      ids: job.ids ?? undefined,
+      onProgress: (next: SyncJobProgress) => {
+        progress = next;
+        try {
+          JobsRepository.updateProgress(job.id, next);
+        } catch {
+          // Progrés best-effort: el resultat final es desa igualment si es pot.
+        }
+      },
+    });
+    // Si la BD s'ha tancat durant l'aturada, no hi ha res a desar: el job
+    // queda `running` i el pròxim arrencament el reprèn.
+    finishQuietly(() => JobsRepository.finish(job.id, result, progress));
+    jobLog.info(
+      {
+        synced: result.synced,
+        conflicts: result.conflicts,
+        errors: result.errors,
+        reviewed: result.reviewed,
+      },
+      "Push d'OSM completat",
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    finishQuietly(() => JobsRepository.fail(job.id, message, progress));
+    jobLog.error({ err }, "Push d'OSM fallit");
+  }
+}
+
+function finishQuietly(update: () => unknown): void {
+  try {
+    update();
+  } catch (err) {
+    log.error({ err }, "No s'ha pogut desar l'estat final del job");
+  }
+}

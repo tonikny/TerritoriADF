@@ -1,7 +1,10 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SyncJob } from "@territoriadf/contracts/sync";
+
 import { HidrantsRepository } from "../src/db/repositories/hidrantsRepository.js";
+import { JobsRepository } from "../src/db/repositories/jobsRepository.js";
 import * as osmApi from "../src/services/osmApi.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { HidrantFeatures } from "./helpers/types.js";
@@ -20,6 +23,24 @@ vi.mock("../src/services/osmApi.js", () => ({
 let app: FastifyInstance;
 let adminCookie: string;
 let coord278Cookie: string;
+
+/**
+ * El push ja no respon dins de la petició (V4-03): el `POST` encua un job i el
+ * worker el fa. El test espera l'estat final a la BD en lloc de la resposta.
+ */
+async function waitForJob(jobId: string): Promise<SyncJob> {
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    const job = JobsRepository.findById(jobId);
+    if (job && (job.status === "done" || job.status === "failed")) {
+      return job;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`El job ${jobId} no ha acabat dins del termini`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
 
 beforeAll(async () => {
   app = await createTestApp();
@@ -314,8 +335,10 @@ describe("POST /api/osm/push-selected", () => {
       payload: { ids: ["selected"] },
     });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json<{ synced: number }>().synced).toBe(1);
+    expect(response.statusCode).toBe(202);
+    const job = await waitForJob(response.json<{ job: SyncJob }>().job.id);
+    expect(job.status).toBe("done");
+    expect(job.result?.synced).toBe(1);
     expect(osmApi.createNode).toHaveBeenCalledTimes(1);
     expect(osmApi.createNode).toHaveBeenCalledWith(
       41.61,
@@ -357,7 +380,8 @@ describe("POST /api/osm/push-selected", () => {
       payload: { ids: ["retry"] },
     });
 
-    expect(response.json<{ synced: number }>().synced).toBe(1);
+    const job = await waitForJob(response.json<{ job: SyncJob }>().job.id);
+    expect(job.result?.synced).toBe(1);
     expect(osmApi.updateNode).toHaveBeenCalledTimes(1);
   });
 
@@ -409,8 +433,9 @@ describe("matriu d'autorització d'OSM", () => {
       payload: { ids: ["matrix-278", "matrix-279"] },
     });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json<{ synced: number }>().synced).toBe(2);
+    expect(response.statusCode).toBe(202);
+    const job = await waitForJob(response.json<{ job: SyncJob }>().job.id);
+    expect(job.result?.synced).toBe(2);
   });
 
   it("el coordinador no opera amb OSM ni amb els IDs de la seva ADF", async () => {
@@ -480,8 +505,9 @@ describe("POST /api/osm/push-sync", () => {
       payload: { adf_id: ADF_278 },
     });
 
-    expect(response.statusCode).toBe(200);
-    expect(response.json<{ synced: number }>().synced).toBe(1);
+    expect(response.statusCode).toBe(202);
+    const job = await waitForJob(response.json<{ job: SyncJob }>().job.id);
+    expect(job.result?.synced).toBe(1);
     expect(osmApi.createNode).toHaveBeenCalledTimes(1);
 
     const rows = HidrantsRepository.findByIds(["push-278", "push-279"]);
@@ -497,7 +523,8 @@ describe("POST /api/osm/push-sync", () => {
       headers: { cookie: adminCookie },
       payload: { adf_id: "278" },
     });
-    expect(asText.statusCode).toBe(200);
+    expect(asText.statusCode).toBe(202);
+    await waitForJob(asText.json<{ job: SyncJob }>().job.id);
 
     // Sense `z.coerce`, `Number("abc")` era `NaN` i acabava en un push global.
     const invalid = await app.inject({

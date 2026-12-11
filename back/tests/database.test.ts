@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(17);
+    expect(tables.map((table) => table.name)).toHaveLength(18);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);

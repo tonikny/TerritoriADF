@@ -79,7 +79,9 @@ describe("useOsmActions", () => {
       await result.current.pushSelected(["h1", "h2"], onDone);
     });
 
-    expect(mutations.push.mutateAsync).toHaveBeenCalledWith(["h1", "h2"]);
+    expect(mutations.push.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ ids: ["h1", "h2"] }),
+    );
     expect(toast.success).toHaveBeenCalledWith("2 hidrants pujats");
     expect(toast.warning).toHaveBeenCalledWith("1 conflictes");
     expect(toast.error).toHaveBeenCalledWith("1 errors");
@@ -180,7 +182,9 @@ describe("useOsmActions", () => {
       await result.current.pushOne("h1");
     });
 
-    expect(mutations.push.mutateAsync).toHaveBeenCalledWith(["h1"]);
+    expect(mutations.push.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ ids: ["h1"] }),
+    );
     expect(toast.success).toHaveBeenCalledWith("Pujat a OSM");
   });
 

@@ -387,7 +387,7 @@ OSM_ACCESS_TOKEN=el_teu_token_oauth2_aqui
 #OVERPASS_URL=https://overpass-api.de/api/interpreter
 ```
 
-Token OAuth 2.0 sense expiració: registrar a https://www.openstreetmap.org/oauth2/applications amb scope `write_api`. Sense token, `POST /api/osm/push-sync` retorna error; pull funciona sense token (Overpass públic).
+Token OAuth 2.0 sense expiració: registrar a https://www.openstreetmap.org/oauth2/applications amb scope `write_api`. Sense token, el job de push acaba `failed` amb el motiu (la petició ja ha respost `202`); pull funciona sense token (Overpass públic).
 
 ### 9.2 Pull sync (importació)
 
@@ -422,6 +422,17 @@ npm run db:export-osm
 ```
 
 Publica `PENDING_CREATE`/`PENDING_UPDATE`/`PENDING_DELETE` en un changeset. Gestiona **409 conflicte versió** (merge automàtic si ubicació no canvia, sinó `CONFLICT`) i `ERROR`.
+
+**El push és un job (V4-03, ADR 0020).** Les dues rutes encuen la feina i responen **`202` amb `{ job }`**; el worker del procés la fa i en desa el progrés a la taula `jobs`. El client en segueix l'estat:
+
+```bash
+POST /api/osm/push-sync                      # { adf_id? }  → 202 { job }
+POST /api/osm/push-selected                  # { ids }      → 202 { job }
+GET  /api/osm/push-jobs/:id                  # { job } amb status i progress
+GET  /api/osm/push-jobs/active               # { job } del push en curs o null
+```
+
+`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent retorni el mateix job; sense clau, un segon push mentre n'hi ha un de viu respon `409`. En arrencar, un job que va quedar `running` torna a la cua i es reprèn des del que la BD diu que falta. El panell mostra el progrés («Pujant a OSM: 3/10 hidrants») mentre dura. Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
 
 **Push selectiu / descartar / pull individual:**
 
@@ -479,8 +490,10 @@ Transicions i casos d'ús detallats: `docs/OSM_SYNC.md#5-6`.
 | ---------------------------- | ------ | ------------------------------------------------ |
 | `/api/osm/status`            | GET    | Estat token, conflictes i comptadors (`?adf=ID`) |
 | `/api/osm/pending?adf=ID`    | GET    | Canvis pendents amb detalls                      |
-| `/api/osm/push-sync`         | POST   | Push global                                      |
-| `/api/osm/push-selected`     | POST   | Push selectiu `{ ids }`                          |
+| `/api/osm/push-sync`         | POST   | Encuera el push global; `202 { job }`            |
+| `/api/osm/push-selected`     | POST   | Encuera el push selectiu `{ ids }`; `202`        |
+| `/api/osm/push-jobs/:id`     | GET    | Estat i progrés d'un job de push                 |
+| `/api/osm/push-jobs/active`  | GET    | Job de push en curs, o `null`                    |
 | `/api/osm/discard-selected`  | POST   | Descarta `{ ids }`                               |
 | `/api/osm/conflicts`         | GET    | Conflictes amb detalls                           |
 | `/api/osm/conflicts/osc`     | GET    | Fitxer `.osc` per JOSM                           |
@@ -491,7 +504,7 @@ Transicions i casos d'ús detallats: `docs/OSM_SYNC.md#5-6`.
 | `/api/osm/diff/:id`          | GET    | Diff local vs OSM                                |
 | `/api/hidrants/sync?adf=ID`  | POST   | Pull sync `{ force? }` (vegeu taula §9.2)        |
 
-Fitxers clau: `back/src/services/osmSync.ts` (pull Overpass), `back/src/services/osmPushSync.ts` (push), `back/src/services/osmDataValidator.ts`, `back/src/services/osmConflictResolver.ts`, `back/src/routes/osm.ts`, `front/src/features/osm/OsmSyncPanel.tsx`. Detall API complet: `docs/OSM_SYNC.md#9`.
+Fitxers clau: `back/src/services/osmSync.ts` (pull Overpass), `back/src/services/osmPushSync.ts` (push), `back/src/services/syncJobs.ts` (cua i worker del push), `back/src/services/osmDataValidator.ts`, `back/src/services/osmConflictResolver.ts`, `back/src/routes/osm.ts`, `front/src/features/osm/OsmSyncPanel.tsx`. Detall API complet: `docs/OSM_SYNC.md#9`.
 
 ---
 

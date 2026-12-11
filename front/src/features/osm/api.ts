@@ -8,7 +8,8 @@ import type {
   OsmPullSyncResult,
   OsmPurgeResult,
 } from "@territoriadf/contracts/osm";
-import type { OsmPushResult } from "@territoriadf/contracts/sync";
+import type { OsmPushResult, SyncJob, SyncJobResponse } from "@territoriadf/contracts/sync";
+import { IDEMPOTENCY_HEADER } from "@territoriadf/contracts/sync";
 
 import { request } from "@/shared/api/client";
 
@@ -23,8 +24,52 @@ export async function getOsmPending(
   return { pending: data.pending ?? [], stats: data.stats ?? null };
 }
 
-export function pushToOsm(ids: string[]): Promise<OsmPushResult> {
-  return request<OsmPushResult>("/api/osm/push-selected", { method: "POST", body: { ids } });
+/** Cada quant es pregunta l'estat del job (V4-03). */
+const JOB_POLL_MS = 1000;
+/** Si el push és molt llarg, es deixa de mirar: continua al servidor. */
+const JOB_TIMEOUT_MS = 10 * 60 * 1000;
+
+function newIdempotencyKey(): string {
+  return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `push-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Espera que el job de push acabi. El `POST` només encua la feina i retorna
+ * `202`; el resultat (pujats, conflictes, errors) surt quan l'estat és `done`.
+ */
+async function waitForJob(
+  jobId: string,
+  onProgress?: ((job: SyncJob) => void) | undefined,
+): Promise<OsmPushResult> {
+  const deadline = Date.now() + JOB_TIMEOUT_MS;
+  for (;;) {
+    const { job } = await request<SyncJobResponse>(`/api/osm/push-jobs/${jobId}`);
+    onProgress?.(job);
+    if (job.status === "done") {
+      return job.result ?? { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
+    }
+    if (job.status === "failed") {
+      throw new Error(job.error ?? "El push a OSM ha fallat");
+    }
+    if (Date.now() > deadline) {
+      throw new Error("El push continua al servidor; consulta l'estat més tard");
+    }
+    await new Promise((resolve) => setTimeout(resolve, JOB_POLL_MS));
+  }
+}
+
+export async function pushToOsm(
+  ids: string[],
+  onProgress?: (job: SyncJob) => void,
+): Promise<OsmPushResult> {
+  const { job } = await request<SyncJobResponse>("/api/osm/push-selected", {
+    method: "POST",
+    body: { ids },
+    headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
+  });
+  return waitForJob(job.id, onProgress);
 }
 
 export function discardOsmChanges(ids: string[]): Promise<OsmDiscardResult> {

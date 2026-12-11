@@ -5,9 +5,10 @@
 // component (no al del servidor). La descàrrega de pendents i les mutacions es
 // mockegen a la frontera.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { OsmPendingResponse, OsmSyncStats, PendingHidrant } from "@territoriadf/contracts/osm";
+import type { SyncJobProgress } from "@territoriadf/contracts/sync";
 
 import { OsmSyncPanel } from "./OsmSyncPanel";
 
@@ -102,9 +103,39 @@ describe("OsmSyncPanel", () => {
     const pushButton = await screen.findByRole("button", { name: "Pujar (2)" });
     fireEvent.click(pushButton);
 
-    await waitFor(() => expect(actions.push.mutateAsync).toHaveBeenCalledWith(["h1", "h2"]));
+    await waitFor(() =>
+      expect(actions.push.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ ids: ["h1", "h2"] }),
+      ),
+    );
     // Després d'actuar, la selecció es buida i el botó desapareix.
     await waitFor(() => expect(screen.queryByRole("button", { name: /^Pujar \(/ })).toBeNull());
+  });
+
+  it("mostra el progrés del push mentre dura", async () => {
+    api.getOsmPending.mockResolvedValue(RESPONSE);
+    let release!: () => void;
+    actions.push.mutateAsync.mockImplementation(
+      ({ onProgress }: { onProgress?: (job: { progress: SyncJobProgress }) => void }) =>
+        new Promise((resolve) => {
+          onProgress?.({
+            progress: { total: 2, processed: 1, synced: 1, conflicts: 0, errors: 0, reviewed: 0 },
+          });
+          release = () => resolve({ synced: 2, conflicts: 0, errors: 0, reviewed: 0 });
+        }),
+    );
+
+    renderPanel();
+
+    const boxes = await screen.findAllByRole("checkbox");
+    boxes.forEach((box) => fireEvent.click(box));
+    fireEvent.click(await screen.findByRole("button", { name: "Pujar (2)" }));
+
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Pujant a OSM: 1/2 hidrants");
+
+    act(() => release());
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
   });
 
   it("no descarta res si l'usuari cancel·la la confirmació", async () => {
