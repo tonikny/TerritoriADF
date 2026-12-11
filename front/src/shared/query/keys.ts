@@ -18,6 +18,10 @@ export const queryKeys = {
   telegramStatus: (adfId: number | null, viewer: string) =>
     ["telegram-status", adfId, viewer] as const,
   hidrants: (adfId: number | null, viewer: string) => ["hidrants", adfId, viewer] as const,
+  // Penja del prefix d'hidrants: editar el hidrant invalida la seva llista i el
+  // seu historial alhora.
+  hidrantHistory: (id: string, adfId: number | null, viewer: string) =>
+    ["hidrants", adfId, viewer, "history", id] as const,
   incidencies: (adfId: number | null, viewer: string) => ["incidencies", adfId, viewer] as const,
   // El detall també depèn de l'ADF efectiva: la visibilitat d'una `ADF_PRIVADA`
   // es resol contra l'ADF de qui mira, i no s'ha de reutilitzar entre ADFs.

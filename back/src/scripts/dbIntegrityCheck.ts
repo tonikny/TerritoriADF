@@ -136,9 +136,32 @@ const jsonColumns: Array<{
   { table: "hidrants", column: "sync_error" },
   { table: "hidrants", column: "remote_osm_tags", expected: "object" },
   { table: "incidencia_events", column: "dades", expected: "object" },
+  { table: "audit_log", column: "details", expected: "object" },
 ];
 
+/**
+ * Columnes d'una taula. `db:check` també s'ha de poder executar ABANS de la
+ * migració que afegeix una columna nova: si encara no hi és, no hi ha res a
+ * validar i la comprovació no ha de fallar per un error de SQL.
+ */
+const tableColumns = new Map<string, Set<string>>();
+function columnsOf(table: string): Set<string> {
+  const cached = tableColumns.get(table);
+  if (cached) {
+    return cached;
+  }
+  const rows = sqlite.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[];
+  const columns = new Set(rows.map((row) => row.name));
+  tableColumns.set(table, columns);
+  return columns;
+}
+
 for (const { table, column, expected } of jsonColumns) {
+  if (!columnsOf(table).has(column)) {
+    check(`JSON vàlid a ${table}.${column}`, true, "columna pendent de migrar");
+    continue;
+  }
+
   const broken = sqlite
     .prepare(`SELECT count(*) AS c FROM "${table}" WHERE "${column}" IS NOT NULL AND NOT json_valid("${column}")`)
     .get() as { c: number };

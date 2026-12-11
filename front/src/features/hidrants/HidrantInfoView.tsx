@@ -4,6 +4,7 @@ import { getHidrantDisplayData, getHidrantImages } from "./hidrantDisplay";
 import { HidrantImages } from "./HidrantImages";
 import { QuickStatusButtons } from "./QuickStatusButtons";
 import { HidrantActions } from "./HidrantActions";
+import { HidrantHistory } from "./HidrantHistory";
 
 export function HidrantInfoView({
   feature,
@@ -70,6 +71,8 @@ export function HidrantInfoView({
         setShowRoute={setShowRoute}
         hasLocation={hasLocation}
       />
+
+      <HidrantHistory hidrantId={feature.id} />
     </>
   );
 }

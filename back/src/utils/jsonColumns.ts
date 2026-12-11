@@ -11,6 +11,7 @@ import {
   type IncidenciaEventDades,
 } from "@territoriadf/contracts/incidencies";
 import type { z } from "zod";
+import { auditDetailsSchema, type AuditDetails } from "@territoriadf/contracts/audit";
 
 import { logger } from "./logger.js";
 
@@ -73,4 +74,11 @@ export function parseEventDades(
   eventId: string | null = null,
 ): IncidenciaEventDades | null {
   return parseColumn(incidenciaEventDadesSchema, value, "dades", eventId);
+}
+
+export function parseAuditDetails(
+  value: unknown,
+  rowId: string | null = null,
+): AuditDetails | null {
+  return parseColumn(auditDetailsSchema, value, "details", rowId);
 }

@@ -49,6 +49,7 @@ describe("auditoria de mutacions", () => {
     expect(rows()).toEqual([
       expect.objectContaining({
         actor_id: ADMIN_ID,
+        actor_name: "admin",
         effective_actor_id: null,
         action: "hidrant.create",
         entity: "hidrant",
@@ -180,21 +181,53 @@ describe("lectura i retenció", () => {
     expect(AuditRepository.list({ adfId: ADF_278 }).map((row) => row.entity)).toEqual(["hidrant"]);
   });
 
-  it("esborra el que passa del tall i conserva el que hi queda", () => {
-    for (const at of ["2025-01-01T00:00:00.000Z", "2026-12-01T00:00:00.000Z"]) {
+  it("desa els canvis abans i després d'una edició", async () => {
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/hidrants?adf=278",
+      headers: { cookie: adminCookie },
+      payload: { lat: 41.6, lon: 1.6 },
+    });
+    const id = created.json<{ id: string }>().id;
+
+    await app.inject({
+      method: "PUT",
+      url: `/api/hidrants/${id}?adf=278`,
+      headers: { cookie: adminCookie },
+      payload: { service_tags: { observacions: "Clau al veí" } },
+    });
+
+    const [update] = rows().filter((row) => row.action === "hidrant.update");
+    expect(update?.details?.changes).toEqual(
+      expect.arrayContaining([{ field: "observacions", from: null, to: "Clau al veí" }]),
+    );
+  });
+
+  it("la retenció general no toca l'historial dels hidrants", () => {
+    const insert = (entity: "hidrant" | "adf", at: string) =>
       AuditRepository.insert({
         at,
         actor_id: ADMIN_ID,
         effective_actor_id: null,
-        action: "hidrant.update",
-        entity: "hidrant",
-        entity_id: "h1",
+        action: "prova",
+        entity,
+        entity_id: "1",
         adf_id: ADF_278,
-        summary: "Hidrant",
+        summary: "prova",
       });
-    }
 
-    expect(AuditRepository.purgeBefore("2026-01-01T00:00:00.000Z")).toBe(1);
+    insert("hidrant", "2025-01-01T00:00:00.000Z");
+    insert("adf", "2025-01-01T00:00:00.000Z");
+    insert("hidrant", "2026-12-01T00:00:00.000Z");
+
+    // Tall general (400 dies): la fila d'ADF marxa i els hidrants es queden.
+    expect(
+      AuditRepository.purgeBefore("2026-01-01T00:00:00.000Z", { exceptEntity: "hidrant" }),
+    ).toBe(1);
+    expect(rows().map((row) => row.entity)).toEqual(["hidrant", "hidrant"]);
+
+    // El tall dels hidrants és més llarg, però quan arriba també els esborra.
+    expect(AuditRepository.purgeEntityBefore("hidrant", "2026-01-01T00:00:00.000Z")).toBe(1);
     expect(rows().map((row) => row.at)).toEqual(["2026-12-01T00:00:00.000Z"]);
   });
 });
