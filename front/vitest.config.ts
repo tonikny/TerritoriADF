@@ -52,32 +52,47 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 31,
-          branches: 25,
-          functions: 30,
-          lines: 31,
-          // Formularis i pantalles: no es poden quedar enrere respecte del total.
-          // Les funcions queden un punt per sota perquè la cobertura real és
-          // 32,93 %: el llindar és el terra, no el desig.
+          statements: 59,
+          branches: 52,
+          functions: 55,
+          lines: 59,
+          // Formularis i pantalles: tenen un terra propi, uns punts per sota
+          // del global. Si no, el conjunt podria pujar a base de codi pur de
+          // `map/core` mentre els formularis continuen sense executar-se mai.
           "src/features/**": {
-            statements: 35,
-            branches: 28,
+            statements: 57,
+            branches: 48,
+            functions: 52,
+            lines: 57,
+          },
+          // Shell del mapa i llistes: el `BottomSheet` i els avisos de la PWA.
+          "src/components/**": {
+            statements: 36,
+            branches: 40,
             functions: 32,
-            lines: 35,
+            lines: 37,
+          },
+          // Adaptadors de mapa: el mapa natiu es dobla i es prova el que decideix
+          // l'adaptador (càmera, capes, esdeveniments, errors), no el pintat WebGL.
+          "src/map/engines/**": {
+            statements: 91,
+            branches: 87,
+            functions: 89,
+            lines: 91,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
-            statements: 60,
-            branches: 78,
-            functions: 73,
-            lines: 59,
+            statements: 85,
+            branches: 88,
+            functions: 87,
+            lines: 84,
           },
           // Client d'API, caché i UI compartida.
           "src/shared/**": {
-            statements: 62,
-            branches: 53,
-            functions: 52,
-            lines: 62,
+            statements: 75,
+            branches: 65,
+            functions: 73,
+            lines: 75,
           },
         },
       },
