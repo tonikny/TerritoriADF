@@ -15,6 +15,7 @@
     "test:e2e": "npm run build:contracts && playwright test",
     "test:e2e:prod": "npm run build:contracts && playwright test -c playwright.production.config.ts",
     "test:e2e:ui": "npm run build:contracts && playwright test --ui",
+    "e2e:mcp": "tsx e2e/mcpServe.ts",
     "format": "prettier . --write",
     "format:check": "prettier . --check .",
     "docs:check": "node scripts/docs-check.mjs",
@@ -54,6 +55,7 @@
     "knip": "^6.55.0",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
+    "tsx": "^4.0.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0"
   },

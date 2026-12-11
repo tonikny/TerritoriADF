@@ -42,7 +42,7 @@ opencode.json
 !/scripts/wait-for-back.mjs
 
 # Skills d'agents: instal·lació local (npx skills), no es versionen
-.agents/skills/
+.agents/
 skills-lock.json
 
 *.md

@@ -360,6 +360,72 @@ zones on l'auditoria deia que no n'hi havia cap.
 Els tests de navegador viuen a `e2e/` i **no** formen part de `npm test`: es
 llancen a part perquè necessiten dos servidors, un navegador i una BD pròpia.
 
+### Servidor MCP de Playwright (opcional)
+
+El projecte porta un servidor MCP de Playwright a `.agents/mcp.json` perquè un
+agent pugui navegar i inspeccionar l'aplicació mentre es treballa. No forma part
+dels tests ni del CI.
+
+Requisits:
+
+- **Servidors oberts**: el MCP no arrenca l'aplicació. Cal tenir el backend
+  (`127.0.0.1:3105`) i el front (`127.0.0.1:3103`) de les proves E2E en marxa
+  mentre es fa servir. Playwright els arrenca per a la seva execució i els atura
+  en acabar, així que per a una sessió de MCP cal engegar-los a part amb
+  `npm run e2e:mcp`, que aplica l'entorn de `e2e/servers.ts` i recrea la BD de
+  `.e2e/`. S'atura amb Ctrl+C. Sense aquests servidors, el navegador del MCP
+  només pot obrir pàgines externes o `about:blank`.
+- **Sessió**: el MCP arrenca amb `.e2e/auth/admin.json`, que crea el projecte
+  `setup` (`npx playwright test --project=setup`). Si el fitxer no existeix, el
+  navegador obre l'aplicació sense sessió.
+- **Compte**: `admin` (contrasenya `ProvaE2E123`; vegeu `e2e/fixtures/accounts.ts`).
+  És el compte amb més permisos: veu el panell d'administració i pot usar «veure
+  com».
+
+Configuració (el fitxer és la font de veritat):
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--browser=chrome",
+        "--viewport-size=1440x900",
+        "--grant-permissions=geolocation",
+        "--ignore-roots",
+        "--isolated",
+        "--storage-state=.e2e/auth/admin.json",
+        "--output-dir=.e2e/mcp-output"
+      ],
+      "env": {}
+    }
+  }
+}
+```
+
+El CLI busca el fitxer a `.agents/mcp.json` (arrel del projecte), després a
+`../.agents/mcp.json` (pare) i finalment al directori d'usuari (home); guanya
+l'últim que troba.
+
+| Opció                 | Per què                                                                           |
+| --------------------- | --------------------------------------------------------------------------------- |
+| `--headless`          | Mateix navegador que les proves E2E: sense finestra i sense interrompre l'usuari. |
+| `--browser=chrome`    | Usa el Chrome instal·lat a la màquina, no el Chromium del cache de Playwright.    |
+| `--viewport-size`     | `1440x900`, el mateix viewport que `playwright.config.ts`.                        |
+| `--grant-permissions` | Concedeix `geolocation`; el mapa la demana per centrar-se.                        |
+| `--ignore-roots`      | Permet obrir qualsevol camí, no només els del projecte.                           |
+| `--isolated`          | Sessió neta a cada arrencada; la sessió d'admin ve del fitxer d'estat.            |
+| `--storage-state`     | Carrega la sessió de `.e2e/auth/admin.json`.                                      |
+| `--output-dir`        | Desa captures i snapshots a `.e2e/mcp-output` (ignorat per git).                  |
+
+El MCP s'atura sol després de 1 hora sense ús (`--idle-timeout` per defecte).
+
+Comandes de la suite (no del MCP):
+
 ```bash
 npx playwright install chromium   # una vegada per màquina
 npm run test:e2e                  # tota la suite (tres projectes)
