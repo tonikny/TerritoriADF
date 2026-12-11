@@ -154,6 +154,75 @@ describe("idempotència", () => {
     expect(osmApi.createNode).toHaveBeenCalledTimes(1);
   });
 
+  it("la mateixa clau amb els mateixos ids en un altre ordre retorna el mateix job", async () => {
+    createHydrant({ id: "ordre-a", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });
+    createHydrant({ id: "ordre-b", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });
+
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-selected",
+      headers: { cookie: adminCookie, "idempotency-key": "prova-ordre-ids-1" },
+      payload: { ids: ["ordre-a", "ordre-b"] },
+    });
+    const jobId = first.json<SyncJobResponse>().job.id;
+    await waitForJob(jobId);
+
+    const retry = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-selected",
+      headers: { cookie: adminCookie, "idempotency-key": "prova-ordre-ids-1" },
+      payload: { ids: ["ordre-b", "ordre-a"] },
+    });
+
+    expect(retry.statusCode).toBe(202);
+    expect(retry.json<SyncJobResponse>().job.id).toBe(jobId);
+  });
+
+  it("la mateixa clau amb uns altres ids respon 409 en lloc de retornar el job antic", async () => {
+    createHydrant({ id: "idem-ids", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });
+
+    const first = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-selected",
+      headers: { cookie: adminCookie, "idempotency-key": "prova-canvi-ids-1" },
+      payload: { ids: ["idem-ids"] },
+    });
+    expect(first.statusCode).toBe(202);
+    await waitForJob(first.json<SyncJobResponse>().job.id);
+
+    const second = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-selected",
+      headers: { cookie: adminCookie, "idempotency-key": "prova-canvi-ids-1" },
+      payload: { ids: ["idem-ids", "altre-hidrant"] },
+    });
+
+    expect(second.statusCode).toBe(409);
+    expect(second.json<{ code: string }>().code).toBe("CONFLICT");
+    expect(second.json<{ error: string }>().error).toContain("Idempotency-Key");
+    expect(osmApi.createChangeset).toHaveBeenCalledTimes(1);
+  });
+
+  it("la mateixa clau d'un altre usuari respon 409", async () => {
+    // Un job d'algú altre amb la mateixa clau: no s'ha de poder reutilitzar.
+    JobsRepository.create({
+      kind: "osm_push",
+      requestedBy: "un-altre-usuari",
+      adfId: ADF_278,
+      idempotencyKey: "prova-canvi-autor-1",
+    });
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/api/osm/push-sync",
+      headers: { cookie: adminCookie, "idempotency-key": "prova-canvi-autor-1" },
+      payload: { adf_id: ADF_278 },
+    });
+
+    expect(response.statusCode).toBe(409);
+    expect(response.json<{ error: string }>().error).toContain("Idempotency-Key");
+  });
+
   it("un segon push amb una altra clau mentre n'hi ha un de viu respon 409", async () => {
     createHydrant({ id: "gate-a", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });
     createHydrant({ id: "gate-b", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });

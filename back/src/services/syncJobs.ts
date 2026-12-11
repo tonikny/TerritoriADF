@@ -24,8 +24,9 @@ let running = false;
 
 /**
  * Encua un push. Retorna el job existent si arriba la mateixa
- * `Idempotency-Key`; si ja hi ha un push actiu amb una altra clau, respon
- * `409` en lloc de duplicar la feina.
+ * `Idempotency-Key` amb la mateixa petició; si la clau ja s'ha fet servir per a
+ * una altra cosa, o si ja hi ha un push actiu, respon `409` en lloc de
+ * duplicar la feina o tornar un resultat que no és el que es demana.
  */
 export function enqueueOsmPush(params: {
   requestedBy: string;
@@ -36,6 +37,11 @@ export function enqueueOsmPush(params: {
   if (params.idempotencyKey) {
     const existing = JobsRepository.findByIdempotencyKey(params.idempotencyKey);
     if (existing) {
+      if (!sameRequest(existing, params)) {
+        throw new ConflictError(
+          "Aquesta Idempotency-Key ja s'ha fet servir per a una altra petició. Fes servir una clau nova.",
+        );
+      }
       return { job: existing, reused: true };
     }
   }
@@ -56,6 +62,22 @@ export function enqueueOsmPush(params: {
   });
   startWorker();
   return { job, reused: false };
+}
+
+/**
+ * Una clau d'idempotència només reutilitza el job si la petició és la mateixa:
+ * mateix autor, mateixa ADF i mateixos hidrants (l'ordre no compta).
+ */
+function sameRequest(
+  job: SyncJob,
+  params: { requestedBy: string; adfId?: number | undefined; ids?: string[] | undefined },
+): boolean {
+  if (job.requestedBy !== params.requestedBy || job.adfId !== (params.adfId ?? null)) {
+    return false;
+  }
+  const previous = (job.ids ?? []).slice().sort().join(",");
+  const next = (params.ids ?? []).slice().sort().join(",");
+  return previous === next;
 }
 
 /**

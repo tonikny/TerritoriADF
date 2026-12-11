@@ -373,7 +373,7 @@ REVIEW → SYNCED (revertit) o modificat
 
 Totes les rutes d'aquest bloc són només de l'admin: `sync_osm` per publicar i `view_sync_status` per llegir, amb un únic compte d'OSM (ADR 0006 i 0013). El coordinador no hi té accés ni en lectura.
 
-El push és un job (V4-03, ADR 0020 a `local-doc/decisions/0020-push-d-osm-com-a-job.md`): els dos `POST` responen `202` amb `{ job }` i la feina la fa un worker del procés. La fila de `jobs` porta l'estat (`queued`, `running`, `done`, `failed`), el progrés (`total`, `processed`, `synced`, `conflicts`, `errors`, `reviewed`) i el resultat final. La capçalera `Idempotency-Key` fa que un reintent retorni el mateix job; sense clau, un segon push mentre n'hi ha un de viu respon `409`. En arrencar, un job `running` torna a `queued` i es reprèn; el lot es recalcula de `hidrants`, així que el que ja era `SYNCED` no es repeteix.
+El push és un job (V4-03, ADR 0020 a `local-doc/decisions/0020-push-d-osm-com-a-job.md`): els dos `POST` responen `202` amb `{ job }` i la feina la fa un worker del procés. La fila de `jobs` porta l'estat (`queued`, `running`, `done`, `failed`), el progrés (`total`, `processed`, `synced`, `conflicts`, `errors`, `reviewed`) i el resultat final. La capçalera `Idempotency-Key` fa que un reintent idèntic retorni el mateix job; la mateixa clau amb uns altres `ids` o un altre usuari respon `409` en lloc de tornar el job antic, i sense clau un segon push mentre n'hi ha un de viu també respon `409`. En arrencar, un job `running` torna a `queued` i es reprèn; el lot es recalcula de `hidrants`, així que el que ja era `SYNCED` no es repeteix.
 
 ### 9.2. Respostes esperades
 
