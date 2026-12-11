@@ -15,11 +15,13 @@ export const BACK_PORT = 3105;
 export const DEV_FRONT_PORT = 3103;
 export const PROD_FRONT_PORT = 3107;
 export const TELEGRAM_STUB_PORT = 3106;
+export const OSM_STUB_PORT = 3108;
 
 export const BACKEND_URL = `http://127.0.0.1:${BACK_PORT}`;
 export const DEV_FRONT_URL = `http://127.0.0.1:${DEV_FRONT_PORT}`;
 export const PROD_FRONT_URL = `http://127.0.0.1:${PROD_FRONT_PORT}`;
 export const TELEGRAM_STUB_URL = `http://127.0.0.1:${TELEGRAM_STUB_PORT}`;
+export const OSM_STUB_URL = `http://127.0.0.1:${OSM_STUB_PORT}`;
 
 export function inheritedEnv(): Record<string, string> {
   const inherited: Record<string, string> = {};
@@ -34,7 +36,8 @@ export function inheritedEnv(): Record<string, string> {
 /**
  * Entorn del backend de proves. `NODE_ENV=test` fa que `config.ts` no llegeixi
  * `back/.env` (els secrets reals no hi entren); els dummies cobreixen les
- * variables obligatòries i Telegram/MQTT/OSM queden sense configurar a propòsit.
+ * variables obligatòries i Telegram/OSM apunten als servidors de proves. MQTT
+ * queda apuntat a un port mort a propòsit.
  */
 export function backendEnv(frontPort: number): Record<string, string> {
   return {
@@ -55,7 +58,10 @@ export function backendEnv(frontPort: number): Record<string, string> {
     TELEGRAM_CHAT_ID: "",
     // Els punts de Telegram (getChat, sendMessage...) van al servidor de proves.
     TELEGRAM_API_URL: TELEGRAM_STUB_URL,
-    OSM_ACCESS_TOKEN: "",
+    // L'OSM de proves triga a crear cada node, perquè el push es puga veure
+    // mentre dura. Sense token, el job fallaria abans de començar.
+    OSM_ACCESS_TOKEN: "e2e-osm-token",
+    OSM_API_URL: OSM_STUB_URL,
     GRAPHHOPPER_API_KEY: "",
     MONITOR_STATE_DIR: path.join(E2E_DIR, "monitor"),
   };

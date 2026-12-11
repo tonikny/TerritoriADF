@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SYNC_STATUSES } from "@territoriadf/contracts/sync";
+import { SYNC_JOB_KINDS, SYNC_JOB_STATUSES, SYNC_STATUSES } from "@territoriadf/contracts/sync";
 import {
   ACCESS_EVENT_KINDS,
   ACCESS_EVENT_RESULTS,
@@ -208,7 +208,7 @@ check(
 );
 
 /**
- * Claus `CHECK` (migració `0020_check_constraints`).
+ * Claus `CHECK` (migracions `0020_check_constraints` i `0024`, la dels jobs).
  *
  * La migració reconstrueix cada taula (CREATE + còpia + DROP + RENAME): si una
  * fila antiga incompleix una regla, la còpia falla i la migració queda a
@@ -216,6 +216,7 @@ check(
  * constants del contracte, com a l'esquema.
  */
 const quoted = (values: readonly string[]) => values.map((value) => `'${value}'`).join(", ");
+
 const checkRules: Array<{ table: string; columns: string; where: string }> = [
   { table: "hidrants", columns: "sync_status", where: `sync_status NOT IN (${quoted(SYNC_STATUSES)})` },
   {
@@ -263,9 +264,18 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
     columns: "entity",
     where: "entity NOT IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot')",
   },
+  {
+    table: "jobs",
+    columns: "kind, status",
+    where: `kind NOT IN (${quoted(SYNC_JOB_KINDS)}) OR status NOT IN (${quoted(SYNC_JOB_STATUSES)})`,
+  },
 ];
 
 for (const rule of checkRules) {
+  if (columnsOf(rule.table).size === 0) {
+    check(`CHECK a ${rule.table}.${rule.columns}`, true, "taula pendent de migrar");
+    continue;
+  }
   const bad = sqlite
     .prepare(`SELECT count(*) AS c FROM "${rule.table}" WHERE ${rule.where}`)
     .get() as { c: number };

@@ -9,6 +9,7 @@ import {
   hidrants,
   incidencia_events,
   incidencies,
+  jobs,
   mqttUsers,
   telegramBots,
   telegramLinks,
@@ -53,6 +54,7 @@ export const ADF_279 = 279;
  * de `resetWorld()`.
  */
 function clearTables(): void {
+  db.delete(jobs).run();
   db.delete(auditLog).run();
   db.delete(incidencia_events).run();
   db.delete(incidencies).run();

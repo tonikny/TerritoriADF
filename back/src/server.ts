@@ -5,6 +5,7 @@ import { logger } from "./utils/logger.js";
 import { flushStats } from "./plugins/metrics.js";
 import { flushLeafletCases } from "./services/engineUsage.js";
 import { startMqttService, stopMqttService } from "./services/mqtt.js";
+import { resumeSyncJobs } from "./services/syncJobs.js";
 import { telegramConfigured } from "./utils/telegram.js";
 
 /**
@@ -57,6 +58,10 @@ const start = async (): Promise<void> => {
         .child({ operation: "startup" })
         .warn({ err: err.message }, "Servei MQTT no disponible");
     });
+
+    // Jobs de push d'OSM (V4-03): un push interromput per un reinici o una
+    // caiguda torna a la cua i es reprèn des del que la BD diu que falta.
+    resumeSyncJobs();
   } catch (err) {
     app.log.child({ operation: "startup" }).fatal({ err }, "Error arrencant servidor");
     process.exit(1);

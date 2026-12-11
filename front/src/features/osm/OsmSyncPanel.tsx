@@ -34,9 +34,23 @@ export function OsmSyncPanel({
   }
 
   const loading = isFetching || osm.pullSyncPending;
+  // Un push reprès (job actiu en obrir el panell) també bloqueja les accions:
+  // el servidor respondria 409 a qualsevol push nou.
+  const pushRunning = osm.pushProgress !== null;
+  const actionsDisabled = osm.isPending || pushRunning;
   const hasItems = pending.length > 0;
   const hasSelected = selection.selectedIds.length > 0;
   const grouped = groupPending(pending);
+  const progress = osm.pushProgress;
+  const progressLabel = progress
+    ? progress.total > 0
+      ? `Pujant a OSM: ${progress.processed}/${progress.total} hidrants`
+      : "Pujant a OSM…"
+    : null;
+  // Mateixa base per a la barra i per al text: si el job encara no sap quant
+  // falta, la barra té el màxim a 1 i es queda a zero.
+  const progressMax = Math.max(progress?.total ?? 0, 1);
+  const percent = progress ? Math.min(100, (progress.processed / progressMax) * 100) : 0;
 
   // Les seccions amb items surten obertes per defecte.
   const isSectionOpen = (key: SectionKey) => openSections[key] ?? true;
@@ -45,7 +59,7 @@ export function OsmSyncPanel({
   };
 
   const rowActions: OsmRowActions = {
-    disabled: osm.isPending,
+    disabled: actionsDisabled,
     onSelectHidrant: (id) => onSelectHidrant?.(id),
     onPush: (id) => {
       void osm.pushOne(id);
@@ -71,7 +85,7 @@ export function OsmSyncPanel({
             onClick={() => {
               void osm.pullSync(stats);
             }}
-            disabled={loading}
+            disabled={loading || pushRunning}
             aria-label="Baixar d'OSM"
             className={`${secondaryTightClass} disabled:opacity-50`}
             title="Actualitza els hidrants sincronitzats des d'OSM. Els canvis locals es mantenen."
@@ -83,6 +97,28 @@ export function OsmSyncPanel({
         <p className="m-0 mt-1 text-xs text-muted">
           Actualitza els hidrants SYNCED des d'OSM. Els canvis locals no es perden.
         </p>
+        {progressLabel && (
+          <p role="status" className="m-0 mt-1 text-xs text-muted">
+            {progressLabel}
+          </p>
+        )}
+        {progress && (
+          // La barra acompanya el text: de lluny es veu quant falta sense
+          // llegir els números, i el lector de pantalla en té el valor.
+          <div
+            role="progressbar"
+            aria-label="Progrés del push"
+            aria-valuemin={0}
+            aria-valuemax={progressMax}
+            aria-valuenow={progress.processed}
+            className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        )}
         {loadError && <p className="m-0 mt-1 text-xs text-alert">{loadError}</p>}
       </div>
 
@@ -96,7 +132,7 @@ export function OsmSyncPanel({
           {hasSelected && (
             <OsmActionsBar
               count={selection.selectedIds.length}
-              disabled={osm.isPending}
+              disabled={actionsDisabled}
               onPush={() => {
                 void osm.pushSelected(selection.selectedIds, selection.clear);
               }}

@@ -110,7 +110,8 @@ xarxa és el stream SSE, que necessita un socket real.
 | `osmPush.test.ts`              | `PENDING_CREATE → SYNCED`, esborrat a OSM, 409 → `CONFLICT`, actualització correcta, tags invàlids → `ERROR`, warnings → `REVIEW`, sense token, changeset buit. L'API d'OSM és un mock.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `osmValidator.test.ts`         | Validador de tags i `osmDiff` (funcions pures).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `authorize.test.ts`            | Guard d'abast ADF sol: ADF pròpia, ADF aliena (403), valor no numèric (400), ADF absent amb i sense `required: true`, admin global i petició sense sessió.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `osmRoutes.test.ts`            | `status`, `pending`, `discard-selected`, `missing/purge` i `push-selected`: 400/403, abast ADF, restauració de dades remotes i pujada selectiva; matriu d'OSM: admin amb IDs de dues ADFs i coordinador 403 a les quatre rutes per ID.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `osmRoutes.test.ts`            | `status`, `pending`, `discard-selected`, `missing/purge` i `push-selected`: 400/403, abast ADF, restauració de dades remotes i pujada selectiva; matriu d'OSM: admin amb IDs de dues ADFs i coordinador 403 a les quatre rutes per ID. El push respon `202` i el test espera el job a la BD.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `syncJobs.test.ts`             | Jobs del push (V4-03): `202` amb job i resultat desat, job `failed` amb el motiu, `Idempotency-Key` invàlida (400) i repetida (mateix job, un sol push, i `409` si la repetició porta altres `ids` o és d'un altre usuari), `409` mentre n'hi ha un de viu, represa d'un job `running` amb `resumeSyncJobs()`, retenció de 30 dies al passi diari (els actius es queden), i `GET` del job, del job actiu (`null`) i 404; coordinador 403.                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `osmSync.test.ts`              | Pull des d'Overpass amb **fixtures**: importació, actualització de SYNCED, PENDING_CREATE intacte, CONFLICT per timestamp, restauració de MISSING, detecció de desapareguts, deduplicació per relacions, fallades parcials/totals.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `osmConflicts.test.ts`         | Conflictes, exportació `.osc`, resolució post-JOSM, reviews, diff i `pull-hydrant` (Overpass mockejat).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `osmConflictResolver.test.ts`  | `tryAutoResolve` (sense osm_id, posició canviada, merge net, merge publicat, rebuig), `getConflicts`, `generateOscFile` i `resolveAfterJOSM`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -338,8 +339,9 @@ fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
    `Notifier` i el `Clock`. En queda la resta de ports (OSM, MQTT i `fetch`).
 2. **Ports per a OSM, Telegram, MQTT i rellotge** (2–3 dies). Elimina els
    `vi.mock` de mòduls i fa els tests llegibles.
-3. **Extreure el push d'OSM a un job** (F-09, 3–5 dies). La màquina d'estats es
-   prova com a funció pura i el handler només encua.
+3. **Fet (V4-03, ADR 0020): push d'OSM com a job** amb `Idempotency-Key` i
+   represa. La màquina d'estats es prova com a funció pura, el handler només
+   encua i `syncJobs.test.ts` prova la cua, el progrés i la represa.
 4. **Codis d'error propis** per als casos que avui comparteixen codi genèric
    (`BAD_REQUEST`, `FORBIDDEN`): quan el client hagi de distingir-los, el codi
    és el lloc on fer-ho, no el text.
@@ -438,14 +440,15 @@ npx playwright test --project=mobile-chrome       # només el bottomsheet mòbil
 Playwright arrenca els seus servidors, sense tocar el `npm run dev` que pugui
 haver obert:
 
-| Peça     | Valor                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                                                         |
-| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`)                                    |
-| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                                                   |
-| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts                                           |
-| Telegram | Servidor local a `127.0.0.1:3106` (`e2e/telegramStub.ts`); el backend hi apunta amb `TELEGRAM_API_URL` i en rep l'enllaç d'invitació |
-| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                                                     |
+| Peça     | Valor                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                                                                            |
+| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`)                                                       |
+| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                                                                      |
+| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts                                                              |
+| Telegram | Servidor local a `127.0.0.1:3106` (`e2e/telegramStub.ts`); el backend hi apunta amb `TELEGRAM_API_URL` i en rep l'enllaç d'invitació                    |
+| OSM      | Servidor local a `127.0.0.1:3108` (`e2e/osmStub.ts`); el backend hi apunta amb `OSM_API_URL` i un token fals. Cada node triga 2 s (`OSM_STUB_DELAY_MS`) |
+| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                                                                        |
 
 El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i crea
 dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
@@ -454,16 +457,17 @@ canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
 variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existeix amb
 `E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
 
-| Fitxer                    | Recorregut                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                |
-| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                       |
-| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                            |
-| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                |
-| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                |
-| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum        |
-| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                             |
-| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo |
+| Fitxer                    | Recorregut                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                  |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                         |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                              |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                  |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                  |
+| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum          |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa, veure un node profund i seguir el push d'OSM dins del full                                           |
+| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo   |
+| `e2e/osmPush.spec.ts`     | Push d'OSM amb un job: progrés i barra visibles, accions desactivades mentre dura i represa del seguiment en recarregar (amb els dos motors) |
 
 El segon recorregut de monitoratge dispara un error de JavaScript real dins
 d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
@@ -488,11 +492,11 @@ Els specs no fixen el motor: el reben del projecte (`metadata.engine`) i fan
 servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
 `[data-bottom-sheet]` a mòbil.
 
-| Projecte            | Què prova                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                        |
-| `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge i permisos |
-| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund i sessió                                    |
+| Projecte            | Què prova                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                                       |
+| `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge, permisos i el push d'OSM |
+| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund, push d'OSM i sessió                                       |
 
 Si en el projecte MapLibre el navegador no té WebGL2, `resolveEngine` cau a
 Leaflet i l'asserció del canvas falla: el test no pot donar per bo el motor de
