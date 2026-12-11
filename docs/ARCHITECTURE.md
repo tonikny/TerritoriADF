@@ -178,7 +178,9 @@ El motor triat també decideix què es baixa i quan. `front/src/main.tsx` resol 
 - callbacks de clic, context menu, long press i canvi de vista;
 - senyal d'error fatal per fer el fallback.
 
-`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). En canviar d'ADF es tanca el que hi hagi obert al panell (hidrant, incidència o creació): pertany a l'ADF anterior. Els adaptadors no guarden estat de negoci: només pinten les especificacions i retornen esdeveniments. No es fan servir `CustomEvents` ni `querySelector` per comunicar-se amb el mapa.
+`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). En canviar d'ADF es tanca el que hi hagi obert al panell (hidrant, incidència o creació): pertany a l'ADF anterior.
+
+El contingut de la pestanya activa es munta **una sola vegada**: `Panel` mira l'amplada (`useMediaQuery` amb el tall `tb`, 56rem) i el posa al panell lateral o al full inferior, no als dos. Amb tots dos contenidors al DOM, cada pestanya es muntava dues vegades i les dues còpies feien les seves consultes (per exemple, dues vegades per segon el seguiment d'un job d'OSM). Els adaptadors no guarden estat de negoci: només pinten les especificacions i retornen esdeveniments. No es fan servir `CustomEvents` ni `querySelector` per comunicar-se amb el mapa.
 
 `engines/registry.ts` registra cada adaptador amb `lazy()`; `MapSurface` l'embolcalla amb `MapErrorBoundary` i mostra un estat de càrrega mentrestant.
 
