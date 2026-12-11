@@ -391,17 +391,17 @@ canviar amb `E2E_PASSWORD` (els tests i el seed la llegeixen de la mateixa
 variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existeix amb
 `E2E_ROUTES=1` i fora de producció; la fixa `playwright.config.ts`.
 
-| Fitxer                    | Recorregut                                                                                                                                 |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                |
-| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                       |
-| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                            |
-| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                |
-| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                |
-| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum        |
-| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                             |
-| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo |
-| `e2e/osmPush.spec.ts`     | Push d'OSM amb un job: progrés i barra visibles, accions desactivades mentre dura i represa del seguiment en recarregar                    |
+| Fitxer                    | Recorregut                                                                                                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/smoke.spec.ts`       | Login → mapa → canvi d'ADF → logout → login                                                                                                  |
+| `e2e/hidrants.spec.ts`    | Editar un hidrant, recarregar i comprovar-ho a l'API                                                                                         |
+| `e2e/incidencies.spec.ts` | Crear una incidència amb el menú del mapa i veure-la a Informes                                                                              |
+| `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                  |
+| `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                  |
+| `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum          |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                               |
+| `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo   |
+| `e2e/osmPush.spec.ts`     | Push d'OSM amb un job: progrés i barra visibles, accions desactivades mentre dura i represa del seguiment en recarregar (amb els dos motors) |
 
 El segon recorregut de monitoratge dispara un error de JavaScript real dins
 d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
@@ -426,11 +426,11 @@ Els specs no fixen el motor: el reben del projecte (`metadata.engine`) i fan
 servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
 `[data-bottom-sheet]` a mòbil.
 
-| Projecte            | Què prova                                                                                                             |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                        |
-| `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge i permisos |
-| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund i sessió                                    |
+| Projecte            | Què prova                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                                       |
+| `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge, permisos i el push d'OSM |
+| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund i sessió                                                   |
 
 Si en el projecte MapLibre el navegador no té WebGL2, `resolveEngine` cau a
 Leaflet i l'asserció del canvas falla: el test no pot donar per bo el motor de

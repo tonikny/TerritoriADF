@@ -64,9 +64,10 @@ export default defineConfig({
     },
     {
       // El motor que ve la majoria d'usuaris amb WebGL2. No duplica la suite
-      // sencera: només els recorreguts que toquen mapa, escriptura i permisos.
+      // sencera: només els recorreguts que toquen mapa, escriptura, permisos i
+      // el panell d'OSM, que ha de funcionar igual amb els dos motors.
       name: "chromium-maplibre",
-      testMatch: /(smoke|incidencies|monitoring|permissions)\.spec\.ts/,
+      testMatch: /(smoke|incidencies|monitoring|permissions|osmPush)\.spec\.ts/,
       use: { browserName: "chromium", storageState: storagePath("admin") },
       metadata: { engine: "maplibre", layout: "desktop" },
       dependencies: ["setup"],
