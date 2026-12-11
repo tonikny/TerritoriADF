@@ -55,15 +55,15 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
   }, testInfo) => {
     // Pot tocar esperar el torn del push i després els 8 s del job.
     test.setTimeout(120_000);
-    const sheet = page.locator("[data-bottom-sheet]");
     const adfId = await seedPushAdf(page.request, testInfo.project.name, testInfo.retry);
 
     await withPushSlot(async () => {
       await page.goto(`/?adf=${adfId}&engine=${engine}`);
       await page.getByRole("button", { name: "ADF" }).click();
-      await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
+      // `panel` és el full inferior en aquest projecte: si el contingut es veu,
+      // és que el panell d'OSM és dins del full.
+      await expect(panel).toHaveAttribute("data-bottom-sheet", "open");
 
-      // El panell d'OSM és dins del full, amb les accions a mà.
       await expect(panel.getByText("Nous locals")).toBeVisible();
       await panel.getByText("Sel·leccionar tot").click();
       await panel.getByRole("button", { name: `Pujar (${HIDRANTS_PER_PUSH})` }).click();
@@ -75,7 +75,7 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
       await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
 
       // El full continua obert mentre el job corre: no tapa el progrés.
-      await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
+      await expect(panel).toHaveAttribute("data-bottom-sheet", "open");
 
       // 8 s de push a l'OSM de proves; el marge és per a l'asserció.
       await expect(panel.getByRole("status")).toHaveCount(0, { timeout: 15_000 });

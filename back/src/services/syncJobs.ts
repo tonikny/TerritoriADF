@@ -14,8 +14,9 @@ import { pushSyncToOSM } from "./osmPushSync.js";
  * conflictes.
  *
  * La feina viu a la BD (`jobs`): el client rep un `202` amb el `jobId` i en
- * consulta el progrés. Si el procés cau, en arrencar el job torna a `queued` i
- * es reprèn des del que la BD diu que encara és pendent.
+ * consulta el progrés. Si el procés cau, el job deixa de tindre senyal de vida
+ * i el proper arrencament el torna a la cua; es reprèn des del que la BD diu
+ * que encara és pendent.
  */
 
 const log = logger.child({ module: "osm", operation: "pushJobs" });
@@ -25,7 +26,7 @@ const HEARTBEAT_MS = 30_000;
 /**
  * Un job `running` sense senyal de vida en aquest temps és d'un procés mort.
  * És el marge que permet compartir la BD: arrencar un segon procés no es queda
- * la feina d'un worker viu, i un push interromput es reprèn en cinc minuts.
+ * la feina d'un worker viu.
  */
 const LEASE_MS = 5 * 60_000;
 

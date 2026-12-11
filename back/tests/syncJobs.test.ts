@@ -308,6 +308,9 @@ describe("represa d'un job interromput", () => {
     });
     // Un worker d'un altre procés l'acaba d'agafar: `heartbeat_at` és d'ara.
     JobsRepository.claimNext("osm_push");
+    const claimed = sqlite.prepare("SELECT heartbeat_at FROM jobs WHERE id = ?").get(job.id) as
+      { heartbeat_at: string | null } | undefined;
+    expect(claimed?.heartbeat_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     resumeSyncJobs();
 

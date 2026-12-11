@@ -13,7 +13,6 @@ import { expect, test } from "./fixtures/test";
  * resta del recorregut és el que fa una persona: seleccionar, pujar, esperar.
  * El torn del push i l'ADF venen de `fixtures/push.ts`.
  */
-const CREATED = HIDRANTS_PER_PUSH;
 
 // Pot tocar esperar el torn del push i després els 8 s del job.
 test.setTimeout(120_000);
@@ -29,17 +28,19 @@ test("el panell ensenya el progrés, bloqueja les accions i reprèn el job en re
     await expect(panel.getByText("Nous locals")).toBeVisible();
 
     await panel.getByText("Sel·leccionar tot").click();
-    await panel.getByRole("button", { name: `Pujar (${CREATED})` }).click();
+    await panel.getByRole("button", { name: `Pujar (${HIDRANTS_PER_PUSH})` }).click();
 
     // Progrés: el text i la barra surten mentre el job dura.
     await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
     const bar = panel.getByRole("progressbar", { name: "Progrés del push" });
     await expect(bar).toBeVisible();
-    await expect(bar).toHaveAttribute("aria-valuemax", String(CREATED));
+    await expect(bar).toHaveAttribute("aria-valuemax", String(HIDRANTS_PER_PUSH));
 
     // Un altre push respondria 409: les accions queden desactivades.
     await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
-    await expect(panel.getByRole("button", { name: `Pujar (${CREATED})` })).toBeDisabled();
+    await expect(
+      panel.getByRole("button", { name: `Pujar (${HIDRANTS_PER_PUSH})` }),
+    ).toBeDisabled();
     await expect(panel.getByRole("button", { name: "Pujar a OSM" }).first()).toBeDisabled();
 
     // Recarregar no atura el job: el panell rellegeix el job actiu i el segueix.

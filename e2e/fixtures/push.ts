@@ -19,15 +19,19 @@ import { expect, type APIRequestContext } from "@playwright/test";
  */
 export const HIDRANTS_PER_PUSH = 4;
 
+const DEFAULT_BAND = 330;
 const ADF_BAND: Record<string, number> = {
-  chromium: 330,
+  chromium: DEFAULT_BAND,
   "chromium-maplibre": 350,
   "mobile-chrome": 370,
 };
 
 const PUSH_LOCK = path.join(os.tmpdir(), "territoriadf-e2e-osm-push.lock");
-/** Un pany més vell que això és d'una execució que ha caigut. */
-const PUSH_LOCK_STALE_MS = 120_000;
+/**
+ * Un pany més vell que això és d'una execució que ha caigut (un push triga uns
+ * deu segons). Ha de ser més curt que l'espera, o un pany mort no es recupera.
+ */
+const PUSH_LOCK_STALE_MS = 60_000;
 const PUSH_LOCK_WAIT_MS = 90_000;
 
 /** Executa `run` amb el torn del push; deixa el pany sempre. */
@@ -41,7 +45,12 @@ export async function withPushSlot<T>(run: () => Promise<T>): Promise<T> {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") {
         throw err;
       }
-      if (Date.now() - statSync(PUSH_LOCK).mtimeMs > PUSH_LOCK_STALE_MS) {
+      // El pany pot desaparèixer entre el `mkdir` i el `stat` (el deixa qui el té).
+      const held = statSync(PUSH_LOCK, { throwIfNoEntry: false });
+      if (!held) {
+        continue;
+      }
+      if (Date.now() - held.mtimeMs > PUSH_LOCK_STALE_MS) {
         rmSync(PUSH_LOCK, { recursive: true, force: true });
         continue;
       }
@@ -67,7 +76,7 @@ export async function seedPushAdf(
   projectName: string,
   retry: number,
 ): Promise<number> {
-  const band = ADF_BAND[projectName] ?? 330;
+  const band = ADF_BAND[projectName] ?? DEFAULT_BAND;
 
   for (let attempt = 0; attempt < 10; attempt++) {
     const adfId = band + retry * 10 + attempt;
