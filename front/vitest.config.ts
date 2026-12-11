@@ -52,32 +52,32 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 31,
-          branches: 25,
-          functions: 30,
-          lines: 31,
-          // Formularis i pantalles: no es poden quedar enrere respecte del total.
-          // Les funcions queden un punt per sota perquè la cobertura real és
-          // 32,93 %: el llindar és el terra, no el desig.
+          statements: 41,
+          branches: 37,
+          functions: 40,
+          lines: 41,
+          // Formularis i pantalles: tenen un terra propi, uns punts per sota
+          // del global. Si no, el conjunt podria pujar a base de codi pur de
+          // `map/core` mentre els formularis continuen sense executar-se mai.
           "src/features/**": {
-            statements: 35,
-            branches: 28,
-            functions: 32,
-            lines: 35,
+            statements: 45,
+            branches: 40,
+            functions: 44,
+            lines: 45,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
-            statements: 60,
-            branches: 78,
-            functions: 73,
-            lines: 59,
+            statements: 85,
+            branches: 88,
+            functions: 87,
+            lines: 84,
           },
           // Client d'API, caché i UI compartida.
           "src/shared/**": {
-            statements: 62,
-            branches: 53,
-            functions: 52,
-            lines: 62,
+            statements: 75,
+            branches: 65,
+            functions: 73,
+            lines: 75,
           },
         },
       },
