@@ -234,7 +234,14 @@ describe("retenció dels jobs acabats", () => {
   it("el passi diari esborra els acabats de fa més de 30 dies i conserva els vius", () => {
     const old = JobsRepository.create({ kind: "osm_push", requestedBy: ADMIN_ID });
     JobsRepository.finish(old.id, EMPTY_RESULT, ZERO_PROGRESS);
-    sqlite.prepare("UPDATE jobs SET created_at = '2026-01-01 00:00:00' WHERE id = ?").run(old.id);
+    sqlite
+      .prepare("UPDATE jobs SET finished_at = '2026-01-01T00:00:00.000Z' WHERE id = ?")
+      .run(old.id);
+
+    // Va esperar a la cua des de gener, però s'ha acabat avui: compta des d'avui.
+    const slow = JobsRepository.create({ kind: "osm_push", requestedBy: ADMIN_ID });
+    JobsRepository.finish(slow.id, EMPTY_RESULT, ZERO_PROGRESS);
+    sqlite.prepare("UPDATE jobs SET created_at = '2026-01-01 00:00:00' WHERE id = ?").run(slow.id);
 
     const fresh = JobsRepository.create({ kind: "osm_push", requestedBy: ADMIN_ID });
     JobsRepository.finish(fresh.id, EMPTY_RESULT, ZERO_PROGRESS);
@@ -249,6 +256,7 @@ describe("retenció dels jobs acabats", () => {
 
     expect(ran).toBe(true);
     expect(JobsRepository.findById(old.id)).toBeNull();
+    expect(JobsRepository.findById(slow.id)).not.toBeNull();
     expect(JobsRepository.findById(fresh.id)).not.toBeNull();
     expect(JobsRepository.findById(queued.id)).not.toBeNull();
   });

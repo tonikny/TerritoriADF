@@ -125,10 +125,55 @@ describe("useOsmActions", () => {
       await Promise.resolve();
     });
 
-    expect(api.followOsmPush).toHaveBeenCalledWith("job-1", expect.any(Function));
+    expect(api.followOsmPush).toHaveBeenCalledWith(
+      "job-1",
+      expect.any(Function),
+      expect.any(AbortSignal),
+    );
     expect(toast.success).toHaveBeenCalledWith("2 hidrants pujats");
     expect(mutations.refresh).toHaveBeenCalled();
     expect(result.current.pushProgress).toBeNull();
+  });
+
+  it("en desmuntar el panell avorta el seguiment del push", async () => {
+    const job: SyncJob = {
+      id: "job-1",
+      kind: "osm_push",
+      status: "running",
+      adfId: 278,
+      ids: ["h1"],
+      requestedBy: "u1",
+      progress: { total: 1, processed: 0, synced: 0, conflicts: 0, errors: 0, reviewed: 0 },
+      result: null,
+      error: null,
+      createdAt: "2026-12-11T10:00:00.000Z",
+      startedAt: "2026-12-11T10:00:01.000Z",
+      finishedAt: null,
+    };
+    api.getActiveOsmPush.mockResolvedValue(job);
+    // El seguiment només s'acaba quan el senyal s'avorta, com al codi real.
+    api.followOsmPush.mockImplementation(
+      (_id: string, _onProgress: unknown, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(new DOMException("aturat", "AbortError")));
+        }),
+    );
+
+    const { unmount } = renderHook(() => useOsmActions());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const signal = api.followOsmPush.mock.calls[0]?.[2] as AbortSignal;
+    expect(signal.aborted).toBe(false);
+
+    await act(async () => {
+      unmount();
+      await Promise.resolve();
+    });
+
+    expect(signal.aborted).toBe(true);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("si el push falla, avisa i no dona la feina per feta", async () => {

@@ -55,7 +55,7 @@ describe("followOsmPush", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(requestMock).toHaveBeenCalledTimes(1);
-    expect(requestMock).toHaveBeenCalledWith("/api/osm/push-jobs/job-1");
+    expect(requestMock).toHaveBeenCalledWith("/api/osm/push-jobs/job-1", { signal: undefined });
     expect(onProgress).toHaveBeenCalledTimes(1);
 
     // Encara no ha passat el segon: no es torna a demanar.
@@ -80,6 +80,23 @@ describe("followOsmPush", () => {
 
     expect(requestMock).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(5000);
+    expect(requestMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("s'atura quan qui el segueix cancel·la el senyal", async () => {
+    requestMock.mockResolvedValue({ job: job() });
+    const controller = new AbortController();
+
+    const promise = followOsmPush("job-1", undefined, controller.signal);
+    const rejection = expect(promise).rejects.toThrow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(requestMock).toHaveBeenCalledTimes(1);
+
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(1000);
+    await rejection;
+
+    // El job continua al servidor, però la pàgina ja no en demana l'estat.
     expect(requestMock).toHaveBeenCalledTimes(1);
   });
 

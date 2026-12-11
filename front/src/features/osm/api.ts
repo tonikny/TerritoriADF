@@ -48,13 +48,16 @@ function newIdempotencyKey(): string {
 export async function followOsmPush(
   jobId: string,
   onProgress?: ((job: SyncJob) => void) | undefined,
+  signal?: AbortSignal | undefined,
 ): Promise<OsmPushResult> {
   const deadline = Date.now() + JOB_TIMEOUT_MS;
   for (;;) {
+    // Qui tanca el panell deixa de mirar: no hi ha res a pintar ni a avisar.
+    signal?.throwIfAborted();
     if (Date.now() > deadline) {
       throw new Error("El push continua al servidor; consulta l'estat més tard");
     }
-    const { job } = await request<SyncJobResponse>(`/api/osm/push-jobs/${jobId}`);
+    const { job } = await request<SyncJobResponse>(`/api/osm/push-jobs/${jobId}`, { signal });
     onProgress?.(job);
     if (job.status === "done") {
       return job.result ?? { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
@@ -70,8 +73,8 @@ export async function followOsmPush(
  * El push que hi ha en curs al servidor, si n'hi ha. Serveix per reprendre'n
  * el seguiment en obrir o recarregar el panell (el job sobreviu a la pàgina).
  */
-export async function getActiveOsmPush(): Promise<SyncJob | null> {
-  const { job } = await request<ActiveSyncJobResponse>("/api/osm/push-jobs/active");
+export async function getActiveOsmPush(signal?: AbortSignal): Promise<SyncJob | null> {
+  const { job } = await request<ActiveSyncJobResponse>("/api/osm/push-jobs/active", { signal });
   return job ?? null;
 }
 

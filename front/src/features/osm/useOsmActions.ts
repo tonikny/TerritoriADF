@@ -55,26 +55,33 @@ export function useOsmActions() {
     if (adfId === null) {
       return;
     }
+    // En desmuntar el panell es talla la consulta: el job continua al servidor,
+    // però la pàgina deixa de demanar-ne l'estat cada segon.
+    const controller = new AbortController();
     let cancelled = false;
     void (async () => {
       try {
-        const job = await getActiveOsmPush();
+        const job = await getActiveOsmPush(controller.signal);
         if (!job || cancelled) {
           return;
         }
         setPushProgress(job.progress);
-        const data = await followOsmPush(job.id, (next) => {
-          if (!cancelled) {
-            setPushProgress(next.progress);
-          }
-        });
+        const data = await followOsmPush(
+          job.id,
+          (next) => {
+            if (!cancelled) {
+              setPushProgress(next.progress);
+            }
+          },
+          controller.signal,
+        );
         if (cancelled) {
           return;
         }
         announcePushResult(data);
         void refresh();
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !controller.signal.aborted) {
           toast.error(pushErrorMessage(err));
         }
       } finally {
@@ -85,6 +92,7 @@ export function useOsmActions() {
     })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [adfId, refresh]);
 

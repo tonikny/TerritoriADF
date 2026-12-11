@@ -130,14 +130,11 @@ export async function pushSyncToOSM(
     errors: 0,
     reviewed: 0,
   };
-  // Progrés best-effort: si el client de la BD ja no hi és (aturada), el push
-  // continua i el job queda `running` perquè el pròxim arrencament el repengui.
+  // Qui desa el progrés (`syncJobs`) ja tolera que la BD no hi sigui: si el
+  // procés s'atura, el push continua i el job queda `running` perquè el pròxim
+  // arrencament el reprèn. Aquí no cal protegir res més.
   const report = (): void => {
-    try {
-      options?.onProgress?.({ ...progress });
-    } catch {
-      // Avís perdut, no un error del push.
-    }
+    options?.onProgress?.({ ...progress });
   };
 
   if (pending.length === 0) {

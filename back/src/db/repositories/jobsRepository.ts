@@ -159,15 +159,17 @@ export const JobsRepository = {
   },
 
   /**
-   * Retenció: esborra els jobs acabats (`done`/`failed`) anteriors al dia
-   * indicat (`YYYY-MM-DD`). `created_at` és `CURRENT_TIMESTAMP` de SQLite
-   * (`YYYY-MM-DD HH:MM:SS`), així que la comparació de text amb el prefix del
-   * dia deixa fora les files del mateix dia. Els actius no es toquen.
+   * Retenció: esborra els jobs acabats (`done`/`failed`)
+   * abans del dia indicat (`YYYY-MM-DD`). Es mira `finished_at` i no `created_at`
+   * perquè un job que va esperar dies a la cua i acaba avui ha de durar encara
+   * els 30 dies de la seva acabat. `finished_at` és ISO, així que la comparació
+   * de text amb el prefix del dia deixa fora les files del mateix dia. Els
+   * actius no es toquen.
    */
   purgeFinishedBefore(day: string): number {
     return db
       .delete(jobs)
-      .where(and(inArray(jobs.status, ["done", "failed"]), lt(jobs.created_at, day)))
+      .where(and(inArray(jobs.status, ["done", "failed"]), lt(jobs.finished_at, day)))
       .returning()
       .all().length;
   },
@@ -177,12 +179,15 @@ export const JobsRepository = {
    * push interromput per un reinici o una caiguda. Torna a `queued` i el worker
    * el reprèn; el lot es recalcula de la BD, així que el que ja s'havia pujat no
    * es repeteix.
+   *
+   * Parteix que només hi ha un procés sobre la BD (el contenidor): amb dos, el
+   * segon prendria la feina del primer en arrencar.
    */
-  requeueInterrupted(): number {
+  requeueInterrupted(kind: SyncJobKind): number {
     return db
       .update(jobs)
       .set({ status: "queued", started_at: null })
-      .where(eq(jobs.status, "running"))
+      .where(and(eq(jobs.kind, kind), eq(jobs.status, "running")))
       .returning()
       .all().length;
   },

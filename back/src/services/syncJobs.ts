@@ -63,7 +63,7 @@ export function enqueueOsmPush(params: {
  * cua i es reprenen.
  */
 export function resumeSyncJobs(): void {
-  const requeued = JobsRepository.requeueInterrupted();
+  const requeued = JobsRepository.requeueInterrupted("osm_push");
   if (requeued > 0) {
     log.warn({ count: requeued }, "Push d'OSM interromput: es reprèn");
   }
