@@ -409,8 +409,8 @@ Configuració (el fitxer és la font de veritat):
 }
 ```
 
-El CLI busca el fitxer a `.agents/mcp.json` (arrel del projecte), després a
-`../.agents/mcp.json` (pare) i finalment al directori d'usuari (home); guanya
+El CLI busca el fitxer a `.agents/mcp.json`: primer a l'arrel del projecte,
+després als directoris pare i finalment al directori d'usuari (home); guanya
 l'últim que troba.
 
 | Opció                 | Per què                                                                           |

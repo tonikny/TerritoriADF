@@ -60,6 +60,8 @@ const GENERATED_PATHS = new Set([
   "dist/sw.js",
   "front/dist/index.html",
   "dist/index.html",
+  // Sessió dels tests E2E: la crea el projecte `setup` de Playwright en local.
+  ".e2e/auth/admin.json",
 ]);
 const SKIP_PATH_CHARS = ["*", "<", ">", "…", "{", "}", "(", ")", "|", " ", "#", "$"];
 const NPM_BUILTINS = new Set([

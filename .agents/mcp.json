@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--browser=chrome",
+        "--viewport-size=1440x900",
+        "--grant-permissions=geolocation",
+        "--ignore-roots",
+        "--isolated",
+        "--storage-state=.e2e/auth/admin.json",
+        "--output-dir=.e2e/mcp-output"
+      ],
+      "env": {}
+    }
+  }
+}

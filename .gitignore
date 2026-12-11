@@ -41,8 +41,10 @@ opencode.json
 !/scripts/docs-check.mjs
 !/scripts/wait-for-back.mjs
 
-# Skills d'agents: instal·lació local (npx skills), no es versionen
-.agents/
+# Eines d'agents: la config del MCP del projecte es versiona; la resta
+d'instal·lació local (npx skills) no
+.agents/*
+!.agents/mcp.json
 skills-lock.json
 
 *.md
