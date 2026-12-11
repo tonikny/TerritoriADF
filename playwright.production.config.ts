@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 import { storagePath } from "./e2e/fixtures/accounts";
 import {
   BACKEND_URL,
+  OSM_STUB_URL,
   PROD_FRONT_PORT,
   PROD_FRONT_URL,
   TELEGRAM_STUB_URL,
@@ -58,6 +59,16 @@ export default defineConfig({
     {
       command: "npm run e2e:telegram-stub -w back",
       url: `${TELEGRAM_STUB_URL}/healthz`,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      // `backendEnv` hi apunta `OSM_API_URL`, així que el servidor ha d'existir
+      // encara que aquests recorreguts no facen cap push.
+      command: "npm run e2e:osm-stub -w back",
+      url: `${OSM_STUB_URL}/healthz`,
       reuseExistingServer: false,
       timeout: 60_000,
       stdout: "pipe",

@@ -36,7 +36,8 @@ export function inheritedEnv(): Record<string, string> {
 /**
  * Entorn del backend de proves. `NODE_ENV=test` fa que `config.ts` no llegeixi
  * `back/.env` (els secrets reals no hi entren); els dummies cobreixen les
- * variables obligatòries i Telegram/MQTT/OSM queden sense configurar a propòsit.
+ * variables obligatòries i Telegram/OSM apunten als servidors de proves. MQTT
+ * queda apuntat a un port mort a propòsit.
  */
 export function backendEnv(frontPort: number): Record<string, string> {
   return {

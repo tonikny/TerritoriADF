@@ -1,15 +1,14 @@
 // API d'OSM de proves per als tests de navegador.
 //
 // El backend l'apunta amb `OSM_API_URL` i porta un token fals, així que el push
-// d'OSM no surt a la xarxa ni toca dades reals. Cada node triga
+// d'OSM no surt a la xarxa ni toca dades reals. Cada escriptura de node triga
 // `OSM_STUB_DELAY_MS` (2 s per defecte): el push dura prou perquè el test puga
 // veure el progrés, els botons desactivats i la represa en recarregar.
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type ServerResponse } from "node:http";
 
 import { OSM_STUB_PORT } from "./servers";
 
 const DELAY_MS = Number(process.env.OSM_STUB_DELAY_MS ?? 2000);
-const CHANGESET_ID = 4242;
 
 let nextNodeId = 9000;
 
@@ -17,67 +16,35 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function body(req: IncomingMessage): Promise<string> {
-  let text = "";
-  for await (const chunk of req) {
-    text += String(chunk);
-  }
-  return text;
+function send(res: ServerResponse, text: string, status = 200): void {
+  res.writeHead(status, { "content-type": "text/plain" });
+  res.end(text);
 }
 
 const server = createServer((req, res) => {
   void (async () => {
+    const method = req.method;
     const path = (req.url ?? "/").split("?")[0] ?? "/";
 
-    if (req.method === "GET" && path === "/healthz") {
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end("ok");
-      return;
+    if (method === "GET" && path === "/healthz") return send(res, "ok");
+    if (method === "PUT" && path === "/changeset/create") return send(res, "4242");
+    if (method === "PUT" && path.startsWith("/changeset/") && path.endsWith("/close")) {
+      return send(res, "");
     }
+    // El push mira si el node ja existeix abans de crear-lo.
+    if (method === "GET" && path.startsWith("/node/")) return send(res, "{}", 404);
 
-    await body(req);
-
-    if (req.method === "PUT" && path === "/changeset/create") {
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end(String(CHANGESET_ID));
-      return;
-    }
-
-    if (req.method === "PUT" && /^\/changeset\/\d+\/close$/.test(path)) {
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end("");
-      return;
-    }
-
-    if (req.method === "POST" && path === "/nodes") {
+    // Les escriptures són el que fa durar el push.
+    if (method === "POST" && path === "/nodes") {
       await delay(DELAY_MS);
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end(String(nextNodeId++));
-      return;
+      return send(res, String(nextNodeId++));
     }
-
-    if (req.method === "PUT" && path.startsWith("/node/")) {
+    if ((method === "PUT" || method === "DELETE") && path.startsWith("/node/")) {
       await delay(DELAY_MS);
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end("2");
-      return;
+      return send(res, method === "PUT" ? "2" : "");
     }
 
-    if (req.method === "DELETE" && path.startsWith("/node/")) {
-      await delay(DELAY_MS);
-      res.writeHead(200, { "content-type": "text/plain" });
-      res.end("");
-      return;
-    }
-
-    if (req.method === "GET" && path.startsWith("/node/")) {
-      res.writeHead(404, { "content-type": "application/json" });
-      res.end("{}");
-      return;
-    }
-
-    res.writeHead(404, { "content-type": "text/plain" });
-    res.end("no");
+    send(res, "ruta desconeguda", 404);
   })();
 });
 

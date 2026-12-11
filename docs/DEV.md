@@ -141,7 +141,7 @@ crítics i Pixel 7 per al bottomsheet. Playwright no fa servir el `npm run dev`
 de dalt: arrenca el backend a `127.0.0.1:3105` i el front a `127.0.0.1:3103`
 amb una BD pròpia a `.e2e/`, recreada a cada execució. `test:e2e:prod` és un
 config a part: construeix el front i el serveix amb `vite preview` al 3107 per
-provar el precache i la recàrrega sense xarxa. Playwright també engega un servidor local que fa d'API de Telegram (`e2e/telegramStub.ts`, al 3106): el backend hi apunta amb `TELEGRAM_API_URL` i així l'estat, els enviaments i els webhooks de Telegram es proven de debò sense sortir a la xarxa. El proxy `/api` de Vite apunta al backend de proves
+provar el precache i la recàrrega sense xarxa. Playwright també engega dos servidors locals que fan d'API de tercers: Telegram (`e2e/telegramStub.ts`, al 3106, amb `TELEGRAM_API_URL`) i OSM (`e2e/osmStub.ts`, al 3108, amb `OSM_API_URL` i un token fals). Així l'estat, els enviaments i els webhooks de Telegram, i el push d'OSM, es proven de debò sense sortir a la xarxa; l'OSM de proves triga 2 s per node (`OSM_STUB_DELAY_MS`), perquè el progrés es puga veure mentre dura. El proxy `/api` de Vite apunta al backend de proves
 amb `VITE_API_PROXY_TARGET`, que Playwright fixa al procés (no cal posar-lo a
 `front/.env`). Detall dels recorreguts, del seed i del que no es prova:
 `docs/TESTING.md`.
@@ -432,7 +432,7 @@ GET  /api/osm/push-jobs/:id                  # { job } amb status i progress
 GET  /api/osm/push-jobs/active               # { job } del push en curs o null
 ```
 
-`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent idèntic retorni el mateix job; la mateixa clau amb uns altres `ids` o un altre usuari respon `409`, i sense clau, un segon push mentre n'hi ha un de viu també respon `409`. En arrencar, un job que va quedar `running` torna a la cua i es reprèn des del que la BD diu que falta. El panell mostra el progrés («Pujant a OSM: 3/10 hidrants») mentre dura i, en obrir-se o recarregar-se, llegeix `GET /api/osm/push-jobs/active` per reprendre el seguiment del job en curs. Mentre el push dura, les accions de pujar i baixar queden desactivades (un push nou respondria `409`). Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
+`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent idèntic retorni el mateix job; la mateixa clau amb uns altres `ids` o un altre usuari respon `409`, i sense clau, un segon push mentre n'hi ha un de viu també respon `409`. En arrencar, un job que va quedar `running` torna a la cua i es reprèn des del que la BD diu que falta. El panell mostra el progrés en una barra i el text («Pujant a OSM: 3/10 hidrants») mentre dura i, en obrir-se o recarregar-se, llegeix `GET /api/osm/push-jobs/active` per reprendre el seguiment del job en curs. Mentre el push dura, les accions de pujar i baixar queden desactivades (un push nou respondria `409`). Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
 
 **Push selectiu / descartar / pull individual:**
 
