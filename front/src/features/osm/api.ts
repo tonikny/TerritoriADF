@@ -8,7 +8,12 @@ import type {
   OsmPullSyncResult,
   OsmPurgeResult,
 } from "@territoriadf/contracts/osm";
-import type { OsmPushResult, SyncJob, SyncJobResponse } from "@territoriadf/contracts/sync";
+import type {
+  ActiveSyncJobResponse,
+  OsmPushResult,
+  SyncJob,
+  SyncJobResponse,
+} from "@territoriadf/contracts/sync";
 import { IDEMPOTENCY_HEADER } from "@territoriadf/contracts/sync";
 
 import { request } from "@/shared/api/client";
@@ -36,10 +41,11 @@ function newIdempotencyKey(): string {
 }
 
 /**
- * Espera que el job de push acabi. El `POST` només encua la feina i retorna
- * `202`; el resultat (pujats, conflictes, errors) surt quan l'estat és `done`.
+ * Segueix un job de push fins que acaba. El `POST` només encua la feina i
+ * retorna `202`; el resultat (pujats, conflictes, errors) surt quan l'estat és
+ * `done`. Serveix tant per a un job acabat d'encuar com per a un de reprès.
  */
-async function waitForJob(
+export async function followOsmPush(
   jobId: string,
   onProgress?: ((job: SyncJob) => void) | undefined,
 ): Promise<OsmPushResult> {
@@ -60,6 +66,15 @@ async function waitForJob(
   }
 }
 
+/**
+ * El push que hi ha en curs al servidor, si n'hi ha. Serveix per reprendre'n
+ * el seguiment en obrir o recarregar el panell (el job sobreviu a la pàgina).
+ */
+export async function getActiveOsmPush(): Promise<SyncJob | null> {
+  const { job } = await request<ActiveSyncJobResponse>("/api/osm/push-jobs/active");
+  return job ?? null;
+}
+
 export async function pushToOsm(
   ids: string[],
   onProgress?: (job: SyncJob) => void,
@@ -69,7 +84,7 @@ export async function pushToOsm(
     body: { ids },
     headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
   });
-  return waitForJob(job.id, onProgress);
+  return followOsmPush(job.id, onProgress);
 }
 
 export function discardOsmChanges(ids: string[]): Promise<OsmDiscardResult> {

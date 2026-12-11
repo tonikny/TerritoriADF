@@ -54,21 +54,27 @@ export function enqueueOsmPush(params: {
     ids: params.ids,
     idempotencyKey: params.idempotencyKey,
   });
-  void runSyncJobs();
+  startWorker();
   return { job, reused: false };
 }
 
 /**
  * Arrencada del servei: els jobs `running` d'abans d'un reinici tornen a la
- * cua i es reprenen. Retorna quants se n'han reconciliat.
+ * cua i es reprenen.
  */
-export function resumeSyncJobs(): number {
+export function resumeSyncJobs(): void {
   const requeued = JobsRepository.requeueInterrupted();
   if (requeued > 0) {
     log.warn({ count: requeued }, "Push d'OSM interromput: es reprèn");
   }
-  void runSyncJobs();
-  return requeued;
+  startWorker();
+}
+
+/** Arrenca el bucle sense bloquejar qui crida ni deixar una promesa solta. */
+function startWorker(): void {
+  void runSyncJobs().catch((err: unknown) => {
+    log.error({ err }, "El worker del push no ha pogut arrencar");
+  });
 }
 
 /** Bucle del worker. Només n'hi ha un alhora dins del procés. */

@@ -34,6 +34,10 @@ export function OsmSyncPanel({
   }
 
   const loading = isFetching || osm.pullSyncPending;
+  // Un push reprès (job actiu en obrir el panell) també bloqueja les accions:
+  // el servidor respondria 409 a qualsevol push nou.
+  const pushRunning = osm.pushProgress !== null;
+  const actionsDisabled = osm.isPending || pushRunning;
   const hasItems = pending.length > 0;
   const hasSelected = selection.selectedIds.length > 0;
   const grouped = groupPending(pending);
@@ -51,7 +55,7 @@ export function OsmSyncPanel({
   };
 
   const rowActions: OsmRowActions = {
-    disabled: osm.isPending,
+    disabled: actionsDisabled,
     onSelectHidrant: (id) => onSelectHidrant?.(id),
     onPush: (id) => {
       void osm.pushOne(id);
@@ -77,7 +81,7 @@ export function OsmSyncPanel({
             onClick={() => {
               void osm.pullSync(stats);
             }}
-            disabled={loading}
+            disabled={loading || pushRunning}
             aria-label="Baixar d'OSM"
             className={`${secondaryTightClass} disabled:opacity-50`}
             title="Actualitza els hidrants sincronitzats des d'OSM. Els canvis locals es mantenen."
@@ -107,7 +111,7 @@ export function OsmSyncPanel({
           {hasSelected && (
             <OsmActionsBar
               count={selection.selectedIds.length}
-              disabled={osm.isPending}
+              disabled={actionsDisabled}
               onPush={() => {
                 void osm.pushSelected(selection.selectedIds, selection.clear);
               }}

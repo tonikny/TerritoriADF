@@ -122,15 +122,26 @@ export async function pushSyncToOSM(
     }
   }
 
+  const progress: SyncJobProgress = {
+    total: pending.length,
+    processed: 0,
+    synced: 0,
+    conflicts: 0,
+    errors: 0,
+    reviewed: 0,
+  };
+  // Progrés best-effort: si el client de la BD ja no hi és (aturada), el push
+  // continua i el job queda `running` perquè el pròxim arrencament el repengui.
+  const report = (): void => {
+    try {
+      options?.onProgress?.({ ...progress });
+    } catch {
+      // Avís perdut, no un error del push.
+    }
+  };
+
   if (pending.length === 0) {
-    options?.onProgress?.({
-      total: 0,
-      processed: 0,
-      synced: 0,
-      conflicts: 0,
-      errors: 0,
-      reviewed: 0,
-    });
+    report();
     return { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   }
 
@@ -143,15 +154,7 @@ export async function pushSyncToOSM(
 
   const result: OsmPushResult = { synced: 0, conflicts: 0, errors: 0, reviewed: 0, details: [] };
   const conflictDetails: ConflictDetail[] = [];
-  const progress: SyncJobProgress = {
-    total: pending.length,
-    processed: 0,
-    synced: 0,
-    conflicts: 0,
-    errors: 0,
-    reviewed: 0,
-  };
-  options?.onProgress?.({ ...progress });
+  report();
 
   for (const h of pending) {
     try {
@@ -182,19 +185,12 @@ export async function pushSyncToOSM(
       });
     }
 
-    // El progrés és best-effort: si el client de la BD ja no hi és (aturada),
-    // el push continua i el job queda `running` perquè el pròxim arrencament el
-    // repengui.
     progress.processed++;
     progress.synced = result.synced;
     progress.conflicts = result.conflicts;
     progress.errors = result.errors;
     progress.reviewed = result.reviewed;
-    try {
-      options?.onProgress?.({ ...progress });
-    } catch {
-      // Es tracta com un avís perdut, no com un error del push.
-    }
+    report();
   }
 
   // Tancar changeset

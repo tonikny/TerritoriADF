@@ -89,7 +89,7 @@ Per exportar canvis pendents:
 
 1. Selecciona els hidrants que vols exportar (individualment o massivament)
 2. Fes clic a **"Pujar seleccionats"** o **"Pujar tots"**
-3. El sistema encua un job i respon `202`; el panell en consulta el progrés
+3. El sistema encua un job i respon `202`; el panell en consulta el progrés (si s'obre o es recarrega, reprèn el job actiu amb `GET /api/osm/push-jobs/active`)
 4. El worker valida les dades i puja els canvis a OSM dins d'un únic changeset
 5. Els hidrants processats marquen com `SYNCED` i el job acaba `done` amb el resultat
 

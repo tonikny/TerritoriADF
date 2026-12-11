@@ -432,7 +432,7 @@ GET  /api/osm/push-jobs/:id                  # { job } amb status i progress
 GET  /api/osm/push-jobs/active               # { job } del push en curs o null
 ```
 
-`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent retorni el mateix job; sense clau, un segon push mentre n'hi ha un de viu respon `409`. En arrencar, un job que va quedar `running` torna a la cua i es reprèn des del que la BD diu que falta. El panell mostra el progrés («Pujant a OSM: 3/10 hidrants») mentre dura. Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
+`Idempotency-Key` (8–128 caràcters `[A-Za-z0-9._:-]`) fa que un reintent retorni el mateix job; sense clau, un segon push mentre n'hi ha un de viu respon `409`. En arrencar, un job que va quedar `running` torna a la cua i es reprèn des del que la BD diu que falta. El panell mostra el progrés («Pujant a OSM: 3/10 hidrants») mentre dura i, en obrir-se o recarregar-se, llegeix `GET /api/osm/push-jobs/active` per reprendre el seguiment del job en curs. Mentre el push dura, les accions de pujar i baixar queden desactivades (un push nou respondria `409`). Els jobs acabats es guarden 30 dies i els esborra el passi diari de retenció.
 
 **Push selectiu / descartar / pull individual:**
 

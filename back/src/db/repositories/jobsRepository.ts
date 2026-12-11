@@ -93,47 +93,34 @@ export const JobsRepository = {
     const row = db
       .select()
       .from(jobs)
-      .where(and(eq(jobs.kind, kind), eq(jobs.status, "queued")))
+      .where(and(eq(jobs.kind, kind), inArray(jobs.status, ["queued", "running"])))
       .get();
-    if (row) {
-      return toJob(row);
-    }
-    const running = db
-      .select()
-      .from(jobs)
-      .where(and(eq(jobs.kind, kind), eq(jobs.status, "running")))
-      .get();
-    return running ? toJob(running) : null;
+    return row ? toJob(row) : null;
   },
 
   /**
    * Agafa el job pendent més antic i el posa en curs. El `WHERE status =
-   * 'queued'` de l'`UPDATE` fa que dos workers no puguin agafar el mateix.
+   * 'queued'` de l'`UPDATE` és la garantia que no es fa servir dues vegades.
    */
   claimNext(kind: SyncJobKind): SyncJob | null {
-    for (;;) {
-      const next = db
-        .select()
-        .from(jobs)
-        .where(and(eq(jobs.kind, kind), eq(jobs.status, "queued")))
-        .orderBy(asc(jobs.created_at), asc(jobs.id))
-        .limit(1)
-        .get();
-      if (!next) {
-        return null;
-      }
-
-      const claimed = db
-        .update(jobs)
-        .set({ status: "running", started_at: new Date().toISOString() })
-        .where(and(eq(jobs.id, next.id), eq(jobs.status, "queued")))
-        .returning()
-        .all()[0];
-      if (claimed) {
-        return toJob(claimed);
-      }
-      // Un altre worker l'ha agafat: es torna a mirar la cua.
+    const next = db
+      .select()
+      .from(jobs)
+      .where(and(eq(jobs.kind, kind), eq(jobs.status, "queued")))
+      .orderBy(asc(jobs.created_at), asc(jobs.id))
+      .limit(1)
+      .get();
+    if (!next) {
+      return null;
     }
+
+    const claimed = db
+      .update(jobs)
+      .set({ status: "running", started_at: new Date().toISOString() })
+      .where(and(eq(jobs.id, next.id), eq(jobs.status, "queued")))
+      .returning()
+      .all()[0];
+    return claimed ? toJob(claimed) : null;
   },
 
   updateProgress(id: string, progress: SyncJobProgress): void {

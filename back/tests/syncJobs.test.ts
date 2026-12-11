@@ -180,6 +180,15 @@ describe("idempotència", () => {
     expect(running.progress.total).toBe(1);
     expect(running.progress.processed).toBe(0);
 
+    // El panell troba aquest job en obrir-se (represa després de recarregar).
+    const active = await app.inject({
+      method: "GET",
+      url: "/api/osm/push-jobs/active",
+      headers: { cookie: adminCookie },
+    });
+    expect(active.statusCode).toBe(200);
+    expect(active.json<{ job: SyncJob | null }>().job?.id).toBe(jobId);
+
     const second = await app.inject({
       method: "POST",
       url: "/api/osm/push-selected",
@@ -210,7 +219,7 @@ describe("represa després d'un reinici", () => {
     expect(claimed?.id).toBe(job.id);
     expect(JobsRepository.findById(job.id)?.status).toBe("running");
 
-    expect(resumeSyncJobs()).toBe(1);
+    resumeSyncJobs();
 
     const finished = await waitForJob(job.id);
     expect(finished.status).toBe("done");

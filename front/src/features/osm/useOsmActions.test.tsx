@@ -4,9 +4,10 @@
 // El test comprova els dos costats de cada acció destructiva: la confirmació
 // prèvia (si es diu que no, no es crida res) i el missatge que es dedueix de la
 // resposta del servidor, no de l'estat local.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import type { OsmSyncStats } from "@territoriadf/contracts/osm";
+import type { SyncJob } from "@territoriadf/contracts/sync";
 
 import { useOsmActions } from "./useOsmActions";
 
@@ -16,10 +17,17 @@ const mutations = vi.hoisted(() => ({
   pull: { mutateAsync: vi.fn(), isPending: false },
   purge: { mutateAsync: vi.fn(), isPending: false },
   pullSync: { mutateAsync: vi.fn(), isPending: false },
+  refresh: vi.fn(),
   isPending: false,
 }));
 
 vi.mock("./mutations", () => ({ useOsmMutations: () => mutations }));
+
+const api = vi.hoisted(() => ({
+  getActiveOsmPush: vi.fn(),
+  followOsmPush: vi.fn(),
+}));
+vi.mock("./api", () => api);
 vi.mock("@/contexts/AdfContext", () => ({
   useAdf: () => ({ activeAdf: { id: 278, nom: "Berguedà" } }),
 }));
@@ -47,6 +55,11 @@ function setup() {
   const { result } = renderHook(() => useOsmActions());
   return result;
 }
+
+beforeEach(() => {
+  // Per defecte no hi ha cap push en curs en obrir el panell.
+  api.getActiveOsmPush.mockResolvedValue(null);
+});
 
 afterEach(() => {
   cleanup();
@@ -87,6 +100,35 @@ describe("useOsmActions", () => {
     expect(toast.error).toHaveBeenCalledWith("1 errors");
     expect(toast.info).toHaveBeenCalledWith("3 per revisar");
     expect(onDone).toHaveBeenCalled();
+  });
+
+  it("en obrir amb un push en curs en reprèn el seguiment i en diu el resultat", async () => {
+    const job: SyncJob = {
+      id: "job-1",
+      kind: "osm_push",
+      status: "running",
+      adfId: 278,
+      ids: ["h1", "h2"],
+      requestedBy: "u1",
+      progress: { total: 2, processed: 1, synced: 1, conflicts: 0, errors: 0, reviewed: 0 },
+      result: null,
+      error: null,
+      createdAt: "2026-12-11T10:00:00.000Z",
+      startedAt: "2026-12-11T10:00:01.000Z",
+      finishedAt: null,
+    };
+    api.getActiveOsmPush.mockResolvedValue(job);
+    api.followOsmPush.mockResolvedValue({ synced: 2, conflicts: 0, errors: 0, reviewed: 0 });
+
+    const result = setup();
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(api.followOsmPush).toHaveBeenCalledWith("job-1", expect.any(Function));
+    expect(toast.success).toHaveBeenCalledWith("2 hidrants pujats");
+    expect(mutations.refresh).toHaveBeenCalled();
+    expect(result.current.pushProgress).toBeNull();
   });
 
   it("si el push falla, avisa i no dona la feina per feta", async () => {
