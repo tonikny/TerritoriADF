@@ -50,7 +50,8 @@ describe("Timeline", () => {
     // `u-nou` (3 de gener), després el de l'1 amb «Anònim» i al final `u-antic`.
     expect(nou.compareDocumentPosition(anonim)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(anonim.compareDocumentPosition(antic)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(screen.getByText(/ - u-nou/).textContent).toMatch(/\d{2}\/\d{2}/);
+    // Dia i hora, en el format local que llegeix la gent.
+    expect(screen.getByText(/ - u-nou/).textContent).toMatch(/\d{2}\/\d{2}\D+\d{2}:\d{2} - u-nou/);
   });
 
   it("mostra el text de cada tipus d'esdeveniment", () => {

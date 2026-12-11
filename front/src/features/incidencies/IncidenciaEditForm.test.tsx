@@ -4,7 +4,7 @@
 // separat, i la visibilitat només la pot canviar qui mana. És un camí
 // d'escriptura que el test de navegador només recorre pel camí feliç.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Incidencia } from "@territoriadf/contracts/incidencies";
 
@@ -34,9 +34,13 @@ vi.mock("@/contexts/AdfContext", () => ({
   useAdf: () => ({ activeAdf: { id: 278, nom: "ADF 278" } }),
 }));
 
-vi.mock("react-toastify", () => ({
-  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
+const toast = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+  info: vi.fn(),
 }));
+vi.mock("react-toastify", () => ({ toast }));
 
 const INCIDENCIA: Incidencia = {
   id: "i1",
@@ -132,6 +136,31 @@ describe("IncidenciaEditForm", () => {
     });
   });
 
+  it("mentre desa, bloqueja el botó", async () => {
+    api.getIncidencies.mockResolvedValue([]);
+    let release!: () => void;
+    api.addIncidenciaEvent.mockImplementation(
+      () =>
+        new Promise<unknown>((resolve) => {
+          release = () => resolve({});
+        }),
+    );
+    const { onDone } = renderForm();
+
+    fireEvent.change(screen.getByLabelText(/Comentari/), { target: { value: "Prova" } });
+    submit();
+
+    const button = screen.getByRole("button", { name: "Guardant..." }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+
+    await act(async () => {
+      release();
+    });
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(button.disabled).toBe(false);
+  });
+
   it("el coordinador pot canviar la visibilitat de la seva ADF", async () => {
     api.getIncidencies.mockResolvedValue([]);
     api.addIncidenciaEvent.mockResolvedValue({});
@@ -188,5 +217,6 @@ describe("IncidenciaEditForm", () => {
 
     await waitFor(() => expect(api.addIncidenciaEvent).toHaveBeenCalledTimes(1));
     expect(onDone).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith("Error al actualitzar la incidència");
   });
 });

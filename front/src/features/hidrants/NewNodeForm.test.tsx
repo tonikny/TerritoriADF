@@ -127,8 +127,12 @@ describe("NewNodeForm", () => {
     renderForm();
 
     const inspected = screen.getByLabelText(/He revisat l'estat/);
+    // El camp de data només surt mentre la casella és marcada.
+    expect(screen.queryByLabelText(/Data revisió/)).toBeNull();
     fireEvent.click(inspected);
+    expect(screen.getByLabelText(/Data revisió/)).toBeTruthy();
     fireEvent.click(inspected);
+    expect(screen.queryByLabelText(/Data revisió/)).toBeNull();
 
     submit();
 

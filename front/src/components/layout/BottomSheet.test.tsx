@@ -100,6 +100,17 @@ describe("BottomSheet", () => {
     expect(sheet(container).dataset.bottomSheet).toBe("closed");
   });
 
+  it("en arrossegar amunt de tot s'atura a l'ancoratge màxim", () => {
+    const { container } = renderSheet();
+
+    drag(container, 700, 400);
+    drag(container, 600, -2000);
+
+    // 95 % de 768 px: el full no pot tapar la barra del navegador.
+    expect(sheet(container).style.height).toBe("730px");
+    expect(sheet(container).dataset.bottomSheet).toBe("open");
+  });
+
   it("amb un node, la capçalera porta títol, Editar i Tancar", () => {
     const onClose = vi.fn();
     const onEdit = vi.fn();

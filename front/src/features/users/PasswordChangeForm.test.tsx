@@ -60,6 +60,14 @@ describe("PasswordChangeForm", () => {
     expect(input(/Contrasenya actual/).hasAttribute("minlength")).toBe(false);
   });
 
+  it("els tres camps són obligatoris per al navegador", () => {
+    renderForm();
+
+    expect(input(/Contrasenya actual/).required).toBe(true);
+    expect(input(/Nova contrasenya/).required).toBe(true);
+    expect(input(/Repeteix la nova contrasenya/).required).toBe(true);
+  });
+
   it("l'ull mostra el text i el torna a amagar", () => {
     renderForm();
 

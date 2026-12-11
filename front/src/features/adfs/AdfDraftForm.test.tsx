@@ -78,6 +78,14 @@ describe("AdfDraftForm", () => {
     expect(screen.getByRole("button", { name: "Guardar" })).toBeTruthy();
   });
 
+  it("a l'edició, el formulari també s'envia", () => {
+    const { onSubmit } = renderForm({ mode: "edit", draft: DRAFT });
+
+    submit();
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
   it("mentre es desa, bloqueja el botó i ho diu", () => {
     renderForm({ submitting: true });
 
