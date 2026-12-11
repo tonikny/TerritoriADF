@@ -52,10 +52,10 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 57,
-          branches: 48,
-          functions: 53,
-          lines: 57,
+          statements: 59,
+          branches: 52,
+          functions: 55,
+          lines: 59,
           // Formularis i pantalles: tenen un terra propi, uns punts per sota
           // del global. Si no, el conjunt podria pujar a base de codi pur de
           // `map/core` mentre els formularis continuen sense executar-se mai.
@@ -75,10 +75,10 @@ export default mergeConfig(
           // Adaptadors de mapa: el mapa natiu es dobla i es prova el que decideix
           // l'adaptador (càmera, capes, esdeveniments, errors), no el pintat WebGL.
           "src/map/engines/**": {
-            statements: 80,
-            branches: 52,
-            functions: 72,
-            lines: 80,
+            statements: 91,
+            branches: 87,
+            functions: 89,
+            lines: 91,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
