@@ -176,6 +176,13 @@
       "when": 1797002206173,
       "tag": "0024_useful_marten_broadcloak",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797021244562,
+      "tag": "0025_cool_archangel",
+      "breakpoints": true
     }
   ]
 }

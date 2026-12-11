@@ -70,7 +70,7 @@ territoriadf/
 
 L'accés a dades dels serveis i les rutes passa sempre pels repositoris de `back/src/db/repositories/` (un per entitat: ADFs, hidrants, incidències, usuaris, identitats MQTT, tokens d'accés, Telegram i jobs); cap ruta ni servei no importa `db` ni l'esquema. Els scripts de `back/src/scripts/` en són l'excepció deliberada.
 
-Els jobs (`jobs`, migració `0024`) són feines llargues que no viuen dins d'una petició. El push d'OSM n'és l'únic ús: els `POST` responen `202` amb el `jobId`, un worker del procés llegeix la cua i desa el progrés a la fila, i en arrencar els jobs `running` tornen a `queued` i es reprenen (ADR 0020, `local-doc/decisions/0020-push-d-osm-com-a-job.md`). Els acabats es guarden 30 dies i els esborra el passi diari de retenció del monitoratge; els actius no es toquen.
+Els jobs (`jobs`, migracions `0024` i `0025`) són feines llargues que no viuen dins d'una petició. El push d'OSM n'és l'únic ús: els `POST` responen `202` amb el `jobId`, un worker del procés llegeix la cua i desa el progrés a la fila, i en arrencar els jobs `running` sense senyal de vida tornen a `queued` i es reprenen (ADR 0020, `local-doc/decisions/0020-push-d-osm-com-a-job.md`). El senyal és `heartbeat_at`, que el worker refresca cada 30 s: amb dos processos sobre la mateixa BD, el que arrenca no es queda el push d'un worker viu. Els acabats es guarden 30 dies i els esborra el passi diari de retenció del monitoratge; els actius no es toquen.
 
 Un mòdul gran es parteix i el fitxer de l'entrada només ajunta les peces, perquè els cridadors i els tests continuen veient un sol objecte o una sola funció:
 

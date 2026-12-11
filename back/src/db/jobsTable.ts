@@ -38,6 +38,10 @@ export const jobs = sqliteTable(
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),
     started_at: text("started_at"),
+    // Senyal de vida del worker que té el job (ISO). El worker la refresca cada
+    // 30 s; la recuperació d'arrencada només reprèn els `running` sense senyal
+    // recent, així un segon procés no es queda la feina d'un de viu.
+    heartbeat_at: text("heartbeat_at"),
     finished_at: text("finished_at"),
   },
   (t) => jobConstraints(t),

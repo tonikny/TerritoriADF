@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, sql } from "drizzle-orm";
 
 import type {
   OsmPushResult,
@@ -100,7 +100,8 @@ export const JobsRepository = {
 
   /**
    * Agafa el job pendent més antic i el posa en curs. El `WHERE status =
-   * 'queued'` de l'`UPDATE` és la garantia que no es fa servir dues vegades.
+   * 'queued'` de l'`UPDATE` és la garantia que no es fa servir dues vegades,
+   * encara que dos processos mirin la mateixa cua.
    */
   claimNext(kind: SyncJobKind): SyncJob | null {
     const next = db
@@ -114,17 +115,30 @@ export const JobsRepository = {
       return null;
     }
 
+    const now = new Date().toISOString();
     const claimed = db
       .update(jobs)
-      .set({ status: "running", started_at: new Date().toISOString() })
+      .set({ status: "running", started_at: now, heartbeat_at: now })
       .where(and(eq(jobs.id, next.id), eq(jobs.status, "queued")))
       .returning()
       .all()[0];
     return claimed ? toJob(claimed) : null;
   },
 
+  /** Progrés nou; també és un senyal de vida del worker. */
   updateProgress(id: string, progress: SyncJobProgress): void {
-    db.update(jobs).set({ progress }).where(eq(jobs.id, id)).run();
+    db.update(jobs)
+      .set({ progress, heartbeat_at: new Date().toISOString() })
+      .where(eq(jobs.id, id))
+      .run();
+  },
+
+  /**
+   * Senyal de vida sense canviar el progrés: entre dos hidrants hi pot haver
+   * una crida llarga a OSM, i el job no ha de semblar abandonat.
+   */
+  touch(id: string): void {
+    db.update(jobs).set({ heartbeat_at: new Date().toISOString() }).where(eq(jobs.id, id)).run();
   },
 
   finish(id: string, result: OsmPushResult, progress: SyncJobProgress): SyncJob | null {
@@ -175,19 +189,27 @@ export const JobsRepository = {
   },
 
   /**
-   * Reconciliació d'arrencada: un job `running` que troba el procés nou és un
-   * push interromput per un reinici o una caiguda. Torna a `queued` i el worker
-   * el reprèn; el lot es recalcula de la BD, així que el que ja s'havia pujat no
-   * es repeteix.
+   * Reconciliació d'arrencada: un job `running` sense senyal de vida des de
+   * `staleBefore` (ISO) és d'un procés que s'ha mort. Torna a `queued` i el
+   * worker el reprèn; el lot es recalcula de la BD, així que el que ja s'havia
+   * pujat no es repeteix.
    *
-   * Parteix que només hi ha un procés sobre la BD (el contenidor): amb dos, el
-   * segon prendria la feina del primer en arrencar.
+   * El llindar és el que fa segur compartir la BD: un segon procés que arrenca
+   * no es queda la feina d'un worker viu, perquè aquest refresca
+   * `heartbeat_at`. Els jobs anteriors a la columna no en tenen, i per això es
+   * mira `started_at` com a alternativa.
    */
-  requeueInterrupted(kind: SyncJobKind): number {
+  requeueInterrupted(kind: SyncJobKind, staleBefore: string): number {
     return db
       .update(jobs)
-      .set({ status: "queued", started_at: null })
-      .where(and(eq(jobs.kind, kind), eq(jobs.status, "running")))
+      .set({ status: "queued", started_at: null, heartbeat_at: null })
+      .where(
+        and(
+          eq(jobs.kind, kind),
+          eq(jobs.status, "running"),
+          sql`COALESCE(${jobs.heartbeat_at}, ${jobs.started_at}) < ${staleBefore}`,
+        ),
+      )
       .returning()
       .all().length;
   },

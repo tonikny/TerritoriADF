@@ -20,6 +20,15 @@ import { pushSyncToOSM } from "./osmPushSync.js";
 
 const log = logger.child({ module: "osm", operation: "pushJobs" });
 
+/** Senyal de vida del worker mentre el job dura. */
+const HEARTBEAT_MS = 30_000;
+/**
+ * Un job `running` sense senyal de vida en aquest temps és d'un procés mort.
+ * És el marge que permet compartir la BD: arrencar un segon procés no es queda
+ * la feina d'un worker viu, i un push interromput es reprèn en cinc minuts.
+ */
+const LEASE_MS = 5 * 60_000;
+
 let running = false;
 
 /**
@@ -82,12 +91,15 @@ function sameRequest(
 
 /**
  * Arrencada del servei: els jobs `running` d'abans d'un reinici tornen a la
- * cua i es reprenen.
+ * cua i es reprenen. Només es toquen els que no tenen senyal de vida recent:
+ * amb dos processos sobre la mateixa BD, el que arrenca no es queda el push de
+ * l'altre.
  */
 export function resumeSyncJobs(): void {
-  const requeued = JobsRepository.requeueInterrupted("osm_push");
+  const staleBefore = new Date(Date.now() - LEASE_MS).toISOString();
+  const requeued = JobsRepository.requeueInterrupted("osm_push", staleBefore);
   if (requeued > 0) {
-    log.warn({ count: requeued }, "Push d'OSM interromput: es reprèn");
+    log.warn({ count: requeued }, "Push d'OSM interromput sense senyal de vida: es reprèn");
   }
   startWorker();
 }
@@ -123,6 +135,17 @@ async function executeOsmJob(job: SyncJob): Promise<void> {
   let progress = job.progress;
   jobLog.info("Push d'OSM en curs");
 
+  // Senyal de vida: entre dos hidrants hi pot haver una crida llarga a OSM.
+  // El temporitzador no ha de mantindre el procés obert en tancar-lo.
+  const heartbeat = setInterval(() => {
+    try {
+      JobsRepository.touch(job.id);
+    } catch {
+      // Sense BD no hi ha res a fer-hi: el resultat final ho dirà.
+    }
+  }, HEARTBEAT_MS);
+  heartbeat.unref();
+
   try {
     const result = await pushSyncToOSM({
       adfId: job.adfId ?? undefined,
@@ -152,6 +175,8 @@ async function executeOsmJob(job: SyncJob): Promise<void> {
     const message = err instanceof Error ? err.message : String(err);
     finishQuietly(() => JobsRepository.fail(job.id, message, progress));
     jobLog.error({ err }, "Push d'OSM fallit");
+  } finally {
+    clearInterval(heartbeat);
   }
 }
 

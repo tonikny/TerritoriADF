@@ -274,8 +274,8 @@ describe("idempotència", () => {
   });
 });
 
-describe("represa després d'un reinici", () => {
-  it("un job `running` torna a la cua i s'acaba", async () => {
+describe("represa d'un job interromput", () => {
+  it("un job `running` sense senyal de vida torna a la cua i s'acaba", async () => {
     createHydrant({ id: "resume", sync_status: "PENDING_CREATE", osm_tags: FULL_OSM_TAGS });
 
     const job = JobsRepository.create({
@@ -288,11 +288,31 @@ describe("represa després d'un reinici", () => {
     expect(claimed?.id).toBe(job.id);
     expect(JobsRepository.findById(job.id)?.status).toBe("running");
 
+    // El procés va morir fa estona: el senyal de vida és vell.
+    sqlite
+      .prepare("UPDATE jobs SET heartbeat_at = '2020-01-01T00:00:00.000Z' WHERE id = ?")
+      .run(job.id);
+
     resumeSyncJobs();
 
     const finished = await waitForJob(job.id);
     expect(finished.status).toBe("done");
     expect(finished.result?.synced).toBe(1);
+  });
+
+  it("no es pren el job d'un altre procés que encara respira", () => {
+    const job = JobsRepository.create({
+      kind: "osm_push",
+      requestedBy: ADMIN_ID,
+      adfId: ADF_278,
+    });
+    // Un worker d'un altre procés l'acaba d'agafar: `heartbeat_at` és d'ara.
+    JobsRepository.claimNext("osm_push");
+
+    resumeSyncJobs();
+
+    expect(JobsRepository.findById(job.id)?.status).toBe("running");
+    expect(JobsRepository.findActive("osm_push")?.id).toBe(job.id);
   });
 });
 
