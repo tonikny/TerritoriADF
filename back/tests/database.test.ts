@@ -154,6 +154,32 @@ describe("claus CHECK (0020)", () => {
     ).toThrow(/CHECK constraint failed/);
   });
 
+  it("rebutja un job amb kind o status desconeguts", () => {
+    const handle = migrated();
+
+    handle.sqlite
+      .prepare(
+        "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-ok', 'osm_push', 'queued', 'u')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-kind', 'inventat', 'queued', 'u')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO jobs (id, kind, status, requested_by) VALUES ('j-status', 'osm_push', 'acabat', 'u')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
   it("rebutja comptadors negatius", () => {
     const handle = migrated();
 
