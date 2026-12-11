@@ -51,6 +51,9 @@ export async function followOsmPush(
 ): Promise<OsmPushResult> {
   const deadline = Date.now() + JOB_TIMEOUT_MS;
   for (;;) {
+    if (Date.now() > deadline) {
+      throw new Error("El push continua al servidor; consulta l'estat més tard");
+    }
     const { job } = await request<SyncJobResponse>(`/api/osm/push-jobs/${jobId}`);
     onProgress?.(job);
     if (job.status === "done") {
@@ -58,9 +61,6 @@ export async function followOsmPush(
     }
     if (job.status === "failed") {
       throw new Error(job.error ?? "El push a OSM ha fallat");
-    }
-    if (Date.now() > deadline) {
-      throw new Error("El push continua al servidor; consulta l'estat més tard");
     }
     await new Promise((resolve) => setTimeout(resolve, JOB_POLL_MS));
   }
