@@ -1,4 +1,5 @@
 import { ADF_PRIMARY, HIDRANT_PRIMARY } from "./fixtures/accounts";
+import { HIDRANTS_PER_PUSH, seedPushAdf, withPushSlot } from "./fixtures/push";
 import { expect, test } from "./fixtures/test";
 
 /**
@@ -45,6 +46,41 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
     await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
     await expect(panel.getByRole("button", { name: "Editar" })).toBeVisible();
+  });
+
+  test("el push d'OSM es veu i es pot seguir dins del full inferior", async ({
+    page,
+    engine,
+    panel,
+  }, testInfo) => {
+    // Pot tocar esperar el torn del push i després els 8 s del job.
+    test.setTimeout(120_000);
+    const sheet = page.locator("[data-bottom-sheet]");
+    const adfId = await seedPushAdf(page.request, testInfo.project.name, testInfo.retry);
+
+    await withPushSlot(async () => {
+      await page.goto(`/?adf=${adfId}&engine=${engine}`);
+      await page.getByRole("button", { name: "ADF" }).click();
+      await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
+
+      // El panell d'OSM és dins del full, amb les accions a mà.
+      await expect(panel.getByText("Nous locals")).toBeVisible();
+      await panel.getByText("Sel·leccionar tot").click();
+      await panel.getByRole("button", { name: `Pujar (${HIDRANTS_PER_PUSH})` }).click();
+
+      await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
+      const bar = panel.getByRole("progressbar", { name: "Progrés del push" });
+      await expect(bar).toBeVisible();
+      await expect(bar).toHaveAttribute("aria-valuemax", String(HIDRANTS_PER_PUSH));
+      await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
+
+      // El full continua obert mentre el job corre: no tapa el progrés.
+      await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
+
+      // 8 s de push a l'OSM de proves; el marge és per a l'asserció.
+      await expect(panel.getByRole("status")).toHaveCount(0, { timeout: 15_000 });
+      await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeEnabled();
+    });
   });
 
   test("la pestanya d'usuari arriba al tancament de sessió", async ({ page, engine, panel }) => {

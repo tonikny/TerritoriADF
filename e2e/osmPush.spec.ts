@@ -1,3 +1,4 @@
+import { HIDRANTS_PER_PUSH, seedPushAdf, withPushSlot } from "./fixtures/push";
 import { expect, test } from "./fixtures/test";
 
 /**
@@ -10,61 +11,47 @@ import { expect, test } from "./fixtures/test";
  *
  * Els hidrants es creen per l'API perquè el test comenci amb feina pendent; la
  * resta del recorregut és el que fa una persona: seleccionar, pujar, esperar.
- *
- * Cada projecte crea la seua ADF i hi treballa sol: el number ix del nom del
- * projecte i el reintent hi suma un. Així `chromium` i `chromium-maplibre`
- * poden córrer alhora i el push d'un no respon `409` al de l'altre.
+ * El torn del push i l'ADF venen de `fixtures/push.ts`.
  */
-const ADF_BASE: Record<string, number> = { chromium: 301, "chromium-maplibre": 311 };
-const CREATED = 4;
+const CREATED = HIDRANTS_PER_PUSH;
+
+// Pot tocar esperar el torn del push i després els 8 s del job.
+test.setTimeout(120_000);
 
 test("el panell ensenya el progrés, bloqueja les accions i reprèn el job en recarregar", async ({
   page,
   panel,
 }, testInfo) => {
-  const adfId = (ADF_BASE[testInfo.project.name] ?? 301) + testInfo.retry;
-  const adf = await page.request.post("/api/adfs", {
-    data: {
-      id: adfId,
-      nom: `Proves del push (${testInfo.project.name})`,
-      osm_relations: "R345699",
-    },
+  const adfId = await seedPushAdf(page.request, testInfo.project.name, testInfo.retry);
+
+  await withPushSlot(async () => {
+    await page.goto(`/?adf=${adfId}`);
+    await expect(panel.getByText("Nous locals")).toBeVisible();
+
+    await panel.getByText("Sel·leccionar tot").click();
+    await panel.getByRole("button", { name: `Pujar (${CREATED})` }).click();
+
+    // Progrés: el text i la barra surten mentre el job dura.
+    await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
+    const bar = panel.getByRole("progressbar", { name: "Progrés del push" });
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveAttribute("aria-valuemax", String(CREATED));
+
+    // Un altre push respondria 409: les accions queden desactivades.
+    await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: `Pujar (${CREATED})` })).toBeDisabled();
+    await expect(panel.getByRole("button", { name: "Pujar a OSM" }).first()).toBeDisabled();
+
+    // Recarregar no atura el job: el panell rellegeix el job actiu i el segueix.
+    await page.reload();
+    await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
+    await expect(bar).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
+
+    // En acabar, el progrés desapareix i les accions tornen.
+    // 8 s de push; el marge deixa que l'error siga de l'asserció i no del test.
+    await expect(panel.getByRole("status")).toHaveCount(0, { timeout: 15_000 });
+    await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeEnabled();
+    await expect(panel.getByText("No hi ha canvis pendents")).toBeVisible();
   });
-  expect(adf.status()).toBe(201);
-
-  for (let i = 0; i < CREATED; i++) {
-    const response = await page.request.post("/api/hidrants", {
-      data: { adf_id: adfId, lat: 41.7, lon: 1.7 },
-    });
-    expect(response.status()).toBe(201);
-  }
-
-  await page.goto(`/?adf=${adfId}`);
-  await expect(panel.getByText("Nous locals")).toBeVisible();
-
-  await panel.getByText("Sel·leccionar tot").click();
-  await panel.getByRole("button", { name: `Pujar (${CREATED})` }).click();
-
-  // Progrés: el text i la barra surten mentre el job dura.
-  await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
-  const bar = panel.getByRole("progressbar", { name: "Progrés del push" });
-  await expect(bar).toBeVisible();
-  await expect(bar).toHaveAttribute("aria-valuemax", String(CREATED));
-
-  // Un altre push respondria 409: les accions queden desactivades.
-  await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
-  await expect(panel.getByRole("button", { name: `Pujar (${CREATED})` })).toBeDisabled();
-  await expect(panel.getByRole("button", { name: "Pujar a OSM" }).first()).toBeDisabled();
-
-  // Recarregar no atura el job: el panell rellegeix el job actiu i el segueix.
-  await page.reload();
-  await expect(panel.getByRole("status")).toHaveText(/Pujant a OSM/);
-  await expect(bar).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeDisabled();
-
-  // En acabar, el progrés desapareix i les accions tornen.
-  // 8 s de push; el marge deixa que l'error siga de l'asserció i no del test.
-  await expect(panel.getByRole("status")).toHaveCount(0, { timeout: 15_000 });
-  await expect(panel.getByRole("button", { name: "Baixar d'OSM" })).toBeEnabled();
-  await expect(panel.getByText("No hi ha canvis pendents")).toBeVisible();
 });

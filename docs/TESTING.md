@@ -399,7 +399,7 @@ variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existe
 | `e2e/permissions.spec.ts` | Coordinador sense panell i 403; admin amb «veure com» i 403                                                                                  |
 | `e2e/offline.spec.ts`     | Tallar la xarxa i continuar llegint el que ja s'ha carregat                                                                                  |
 | `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum          |
-| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                               |
+| `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa, veure un node profund i seguir el push d'OSM dins del full                                           |
 | `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo   |
 | `e2e/osmPush.spec.ts`     | Push d'OSM amb un job: progrés i barra visibles, accions desactivades mentre dura i represa del seguiment en recarregar (amb els dos motors) |
 
@@ -430,7 +430,7 @@ servir `mapLocator`. El panell també és una fixture: `aside` a escriptori i
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `chromium`          | Leaflet a 1440×900; tots els recorreguts, amb arrencada ràpida i estable al CI                                                       |
 | `chromium-maplibre` | Els recorreguts crítics amb el motor per defecte (WebGL2): sessió/mapa/ADF, alta d'incidència, monitoratge, permisos i el push d'OSM |
-| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund i sessió                                                   |
+| `mobile-chrome`     | Pixel 7 amb `hasTouch` i `isMobile`: pestanyes, bottomsheet, node profund, push d'OSM i sessió                                       |
 
 Si en el projecte MapLibre el navegador no té WebGL2, `resolveEngine` cau a
 Leaflet i l'asserció del canvas falla: el test no pot donar per bo el motor de
