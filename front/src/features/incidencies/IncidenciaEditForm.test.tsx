@@ -65,11 +65,20 @@ function submit(): void {
   fireEvent.submit(form);
 }
 
-function renderForm(onDone = vi.fn(), onCancel = vi.fn()) {
+function renderForm(
+  onDone = vi.fn(),
+  onCancel = vi.fn(),
+  draftPosition: { lat: number; lon: number } | null = null,
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <IncidenciaEditForm incidencia={INCIDENCIA} onDone={onDone} onCancel={onCancel} />
+      <IncidenciaEditForm
+        incidencia={INCIDENCIA}
+        draftPosition={draftPosition}
+        onDone={onDone}
+        onCancel={onCancel}
+      />
     </QueryClientProvider>,
   );
   return { onDone, onCancel };
@@ -133,6 +142,38 @@ describe("IncidenciaEditForm", () => {
     expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "CANVI_PRECISIO", {
       anterior: "EXACTA",
       nou: "AREA",
+    });
+  });
+
+  it("el títol es pot editar i es desa com a esdeveniment", async () => {
+    api.getIncidencies.mockResolvedValue([]);
+    api.addIncidenciaEvent.mockResolvedValue({});
+    const { onDone } = renderForm();
+
+    fireEvent.change(screen.getByLabelText(/Títol/), {
+      target: { value: "Fum a la riera" },
+    });
+    submit();
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "CANVI_TITOL", {
+      anterior: "Fum al bosc",
+      nou: "Fum a la riera",
+    });
+  });
+
+  it("una posició arrossegada es desa com a canvi d'ubicació", async () => {
+    api.getIncidencies.mockResolvedValue([]);
+    api.addIncidenciaEvent.mockResolvedValue({});
+    const { onDone } = renderForm(vi.fn(), vi.fn(), { lat: 42.2, lon: 1.9 });
+
+    submit();
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const tipus = api.addIncidenciaEvent.mock.calls.map((call) => call[1]);
+    expect(tipus).toEqual(["CANVI_UBICACIO"]);
+    expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "CANVI_UBICACIO", {
+      nova: { lat: 42.2, lon: 1.9, precisio: "EXACTA" },
     });
   });
 

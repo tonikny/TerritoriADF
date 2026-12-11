@@ -33,6 +33,7 @@ export function useMapMarkers({
   selectedIncidenciaId,
   editing,
   draftPosition,
+  incidenciaDraftPosition,
   creationPosition,
   showHidrants,
   showIncidencies,
@@ -41,6 +42,7 @@ export function useMapMarkers({
   onSelectNode,
   onSelectIncidencia,
   onDragNode,
+  onDragIncidencia,
   onOpenCreate,
   renderTrackingPopup,
 }: {
@@ -54,6 +56,7 @@ export function useMapMarkers({
   selectedIncidenciaId: string | null;
   editing: boolean;
   draftPosition: LatLon | null;
+  incidenciaDraftPosition: LatLon | null;
   creationPosition: LatLon | null;
   showHidrants: boolean;
   showIncidencies: boolean;
@@ -62,6 +65,7 @@ export function useMapMarkers({
   onSelectNode: (feature: HidrantFeature) => void;
   onSelectIncidencia: (feature: IncidenciaFeature) => void;
   onDragNode: (position: LatLon) => void;
+  onDragIncidencia: (position: LatLon) => void;
   onOpenCreate: (position: LatLon) => void;
   renderTrackingPopup: (username: string, position: Position) => ReactNode;
 }): MapMarkerSpec[] {
@@ -85,7 +89,10 @@ export function useMapMarkers({
       markers.push(
         ...incidenciaMarkers(incidenciaFeatures, {
           selectedId: selectedIncidenciaId,
+          editingId: editing ? selectedIncidenciaId : null,
+          draftPosition: incidenciaDraftPosition,
           onSelect: onSelectIncidencia,
+          onDrag: (_feature, position) => onDragIncidencia(position),
         }),
       );
     }
@@ -112,8 +119,10 @@ export function useMapMarkers({
     draftPosition,
     editing,
     features,
+    incidenciaDraftPosition,
     incidenciaFeatures,
     maxMoveMeters,
+    onDragIncidencia,
     onDragNode,
     onOpenCreate,
     onSelectIncidencia,

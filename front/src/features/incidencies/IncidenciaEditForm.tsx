@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Incidencia } from "@territoriadf/contracts/incidencies";
+import type { LatLon } from "@/map/core/types";
 import { useIncidencies } from "./useIncidencies";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "react-toastify";
@@ -20,10 +21,13 @@ import {
 
 export function IncidenciaEditForm({
   incidencia,
+  draftPosition = null,
   onCancel,
   onDone,
 }: {
   incidencia: Incidencia;
+  /** Posició arrossegada al mapa (sense límit). `null` = no s'ha mogut. */
+  draftPosition?: LatLon | null;
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -33,6 +37,7 @@ export function IncidenciaEditForm({
   const canChangeVisibility =
     user?.role === "admin" ||
     (user?.role === "coordinador" && user.adf_id !== null && user.adf_id === incidencia.adf_id);
+  const [newTitol, setNewTitol] = useState(incidencia.titol);
   const [newTipus, setNewTipus] = useState<string>(incidencia.tipus);
   const [newStatus, setNewStatus] = useState<string>(incidencia.estat);
   const [newPriority, setNewPriority] = useState<string>(incidencia.prioritat);
@@ -41,7 +46,14 @@ export function IncidenciaEditForm({
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const positionChanged =
+    draftPosition !== null &&
+    (draftPosition.lat !== incidencia.lat || draftPosition.lon !== incidencia.lon);
+  const titleChanged = newTitol.trim() !== incidencia.titol;
+
   const hasChanges =
+    titleChanged ||
+    positionChanged ||
     newTipus !== incidencia.tipus ||
     newStatus !== incidencia.estat ||
     newPriority !== incidencia.prioritat ||
@@ -58,6 +70,12 @@ export function IncidenciaEditForm({
 
     setIsSubmitting(true);
     try {
+      if (titleChanged) {
+        await addEvent(incidencia.id, "CANVI_TITOL", {
+          anterior: incidencia.titol,
+          nou: newTitol.trim(),
+        });
+      }
       if (newTipus !== incidencia.tipus) {
         await addEvent(incidencia.id, "CANVI_TIPUS", {
           anterior: incidencia.tipus,
@@ -76,10 +94,16 @@ export function IncidenciaEditForm({
           nou: newPriority,
         });
       }
-      if (newPrecisio !== incidencia.precisio) {
+      // Si s'ha mogut, l'esdeveniment d'ubicació ja hi porta la precisió nova.
+      if (newPrecisio !== incidencia.precisio && !positionChanged) {
         await addEvent(incidencia.id, "CANVI_PRECISIO", {
           anterior: incidencia.precisio,
           nou: newPrecisio,
+        });
+      }
+      if (positionChanged && draftPosition) {
+        await addEvent(incidencia.id, "CANVI_UBICACIO", {
+          nova: { lat: draftPosition.lat, lon: draftPosition.lon, precisio: newPrecisio },
         });
       }
       if (canChangeVisibility && newVisibilitat !== incidencia.visibilitat) {
@@ -110,6 +134,21 @@ export function IncidenciaEditForm({
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-col gap-3">
+        <div className="text-sm flex flex-col gap-1 rounded-lg text-center text-ink bg-accent px-2 py-1">
+          Pots arrossegar el marcador per corregir la ubicació de la incidència
+        </div>
+
+        <label className="text-sm text-muted flex flex-col gap-1">
+          Títol:
+          <input
+            type="text"
+            value={newTitol}
+            onChange={(e) => setNewTitol(e.target.value)}
+            className={inputClass}
+            required
+          />
+        </label>
+
         <label className="text-sm text-muted flex flex-col gap-1">
           Tipus d'incidència:
           <select

@@ -58,15 +58,17 @@ function MarkerContent({ icon }: { icon: MarkerIcon }) {
 
 function CircleShape({ spec }: { spec: MapMarkerSpec }) {
   const circle = spec.circle;
+  const centerLon = circle?.center?.lon ?? spec.position.lon;
+  const centerLat = circle?.center?.lat ?? spec.position.lat;
   const polygon = useMemo(() => {
     if (!circle) {
       return null;
     }
-    return turfCircle([spec.position.lon, spec.position.lat], circle.radiusMeters / 1000, {
+    return turfCircle([centerLon, centerLat], circle.radiusMeters / 1000, {
       steps: 48,
       units: "kilometers",
     });
-  }, [circle, spec.position.lat, spec.position.lon]);
+  }, [circle, centerLon, centerLat]);
 
   if (!circle || !polygon) {
     return null;

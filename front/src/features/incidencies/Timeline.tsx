@@ -32,6 +32,12 @@ export const Timeline = ({ events }: TimelineProps) => {
             )}
           </div>
         );
+      case "CANVI_TITOL":
+        return (
+          <div className="font-inherit">
+            Títol: <s>{dades.anterior}</s> ➡️ <strong>{dades.nou}</strong>
+          </div>
+        );
       case "CANVI_ESTAT":
         return (
           <div className="font-inherit">

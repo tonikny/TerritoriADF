@@ -55,7 +55,12 @@ export function hidrantMarkers(
       selected: selectedId === feature.id,
       ringClassName: HIDRANT_RING,
       draggable: maxMeters !== null,
-      circle: maxMeters !== null ? { radiusMeters: maxMeters, ...MOVE_RADIUS_STYLE } : undefined,
+      // El cercle queda fix a l'origen: en arrossegar-lo, el límit no es mou amb
+      // el marcador (si no, no limitaria res).
+      circle:
+        maxMeters !== null
+          ? { radiusMeters: maxMeters, center: origin, ...MOVE_RADIUS_STYLE }
+          : undefined,
       onClick: maxMeters !== null ? undefined : () => onSelect(feature),
       onDragEnd:
         maxMeters !== null
@@ -67,21 +72,35 @@ export function hidrantMarkers(
 
 export interface IncidenciaMarkerOptions {
   selectedId: string | null;
+  /** Incidència en edició: només aquesta es pot arrossegar, sense límit. */
+  editingId: string | null;
+  draftPosition: LatLon | null;
   onSelect: (feature: IncidenciaFeature) => void;
+  onDrag: (feature: IncidenciaFeature, position: LatLon) => void;
 }
 
+/**
+ * Marcadors d'incidències. En edició, el marcador és arrossegable sense radi
+ * de límit: el servidor encara comprova que quedi dins de l'ADF.
+ */
 export function incidenciaMarkers(
   features: readonly IncidenciaFeature[],
-  { selectedId, onSelect }: IncidenciaMarkerOptions,
+  { selectedId, editingId, draftPosition, onSelect, onDrag }: IncidenciaMarkerOptions,
 ): MapMarkerSpec[] {
-  return features.map((feature) => ({
-    id: `incidencia-${feature.id}`,
-    position: fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]),
-    icon: incidenciaIcon(feature),
-    selected: selectedId === feature.id,
-    ringClassName: INCIDENCIA_RING,
-    onClick: () => onSelect(feature),
-  }));
+  return features.map((feature) => {
+    const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
+    const editingThis = editingId === feature.id;
+    return {
+      id: `incidencia-${feature.id}`,
+      position: editingThis && draftPosition !== null ? draftPosition : origin,
+      icon: incidenciaIcon(feature),
+      selected: selectedId === feature.id,
+      ringClassName: INCIDENCIA_RING,
+      draggable: editingThis,
+      onClick: editingThis ? undefined : () => onSelect(feature),
+      onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,
+    };
+  });
 }
 
 /**

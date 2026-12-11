@@ -20,6 +20,7 @@ export type IncidenciaVisibilitat = z.infer<typeof incidenciaVisibilitatSchema>;
 
 const TIPUS_EVENTS = [
   "CREACIO",
+  "CANVI_TITOL",
   "CANVI_ESTAT",
   "CANVI_TIPUS",
   "CANVI_PRIORITAT",

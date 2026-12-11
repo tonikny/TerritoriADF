@@ -79,6 +79,10 @@ describe("Timeline", () => {
           event("7", "CANVI_UBICACIO", "2026-01-01T15:00:00.000Z"),
           event("8", "OBSERVACIO", "2026-01-01T16:00:00.000Z", { comentari: "Arriba dotació" }),
           event("9", "MULTIMEDIA", "2026-01-01T17:00:00.000Z"),
+          event("10", "CANVI_TITOL", "2026-01-01T18:00:00.000Z", {
+            anterior: "Fum al bosc",
+            nou: "Fum a la riera",
+          }),
         ]}
       />,
     );
@@ -94,6 +98,7 @@ describe("Timeline", () => {
     expect(screen.getByText("Ubicació actualitzada")).toBeTruthy();
     expect(screen.getByText(/Observació:/)).toBeTruthy();
     expect(screen.getByText("Arriba dotació")).toBeTruthy();
+    expect(screen.getByText(/Títol:/).textContent).toContain("Fum a la riera");
     // Sense text propi, el tipus desconegut es mostra tal qual.
     expect(screen.getByText("MULTIMEDIA")).toBeTruthy();
   });
