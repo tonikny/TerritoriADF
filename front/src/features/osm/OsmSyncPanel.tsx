@@ -47,6 +47,8 @@ export function OsmSyncPanel({
       ? `Pujant a OSM: ${progress.processed}/${progress.total} hidrants`
       : "Pujant a OSM…"
     : null;
+  const percent =
+    progress && progress.total > 0 ? Math.min(100, (progress.processed / progress.total) * 100) : 0;
 
   // Les seccions amb items surten obertes per defecte.
   const isSectionOpen = (key: SectionKey) => openSections[key] ?? true;
@@ -97,6 +99,23 @@ export function OsmSyncPanel({
           <p role="status" className="m-0 mt-1 text-xs text-muted">
             {progressLabel}
           </p>
+        )}
+        {progress && (
+          // La barra acompanya el text: de lluny es veu quant falta sense
+          // llegir els números, i el lector de pantalla en té el valor.
+          <div
+            role="progressbar"
+            aria-label="Progrés del push"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(progress.total, 1)}
+            aria-valuenow={progress.processed}
+            className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
         )}
         {loadError && <p className="m-0 mt-1 text-xs text-alert">{loadError}</p>}
       </div>

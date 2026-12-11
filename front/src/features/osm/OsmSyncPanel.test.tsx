@@ -146,9 +146,14 @@ describe("OsmSyncPanel", () => {
 
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain("Pujant a OSM: 1/2 hidrants");
+    // La barra diu el mateix que el text: un hidrant de dos.
+    const bar = screen.getByRole("progressbar");
+    expect(bar.getAttribute("aria-valuemax")).toBe("2");
+    expect(bar.getAttribute("aria-valuenow")).toBe("1");
 
     act(() => release());
     await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
+    expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("en obrir amb un push en curs en mostra el progrés i el tanca en acabar", async () => {
