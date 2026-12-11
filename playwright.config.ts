@@ -5,6 +5,7 @@ import {
   BACKEND_URL,
   DEV_FRONT_PORT,
   DEV_FRONT_URL,
+  OSM_STUB_URL,
   TELEGRAM_STUB_URL,
   backendEnv,
   frontEnv,
@@ -83,6 +84,17 @@ export default defineConfig({
       // API de Telegram de proves: el backend l'apunta amb `TELEGRAM_API_URL`.
       command: "npm run e2e:telegram-stub -w back",
       url: `${TELEGRAM_STUB_URL}/healthz`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      // OSM de proves: crea cada node amb dos segons de retard, perquè el push
+      // d'un job es puga veure al navegador. El backend l'apunta amb
+      // `OSM_API_URL` i un token fals.
+      command: "npm run e2e:osm-stub -w back",
+      url: `${OSM_STUB_URL}/healthz`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       stdout: "pipe",

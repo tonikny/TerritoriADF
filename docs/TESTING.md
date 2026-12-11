@@ -374,14 +374,15 @@ npx playwright test --project=mobile-chrome       # només el bottomsheet mòbil
 Playwright arrenca els seus servidors, sense tocar el `npm run dev` que pugui
 haver obert:
 
-| Peça     | Valor                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                                                         |
-| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`)                                    |
-| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                                                   |
-| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts                                           |
-| Telegram | Servidor local a `127.0.0.1:3106` (`e2e/telegramStub.ts`); el backend hi apunta amb `TELEGRAM_API_URL` i en rep l'enllaç d'invitació |
-| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                                                     |
+| Peça     | Valor                                                                                                                                                   |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend  | `127.0.0.1:3105`, `NODE_ENV=test` i variables dummy (no llegeix `back/.env`)                                                                            |
+| Frontend | `127.0.0.1:3103` amb `vite --mode e2e` i el proxy `/api` cap al backend (`VITE_API_PROXY_TARGET`)                                                       |
+| BD       | `.e2e/territoriadf.db`, recreada a cada execució per `back/src/scripts/seedE2E.ts`                                                                      |
+| Sessió   | Un `storageState` per compte a `.e2e/auth/`; el login es fa per API abans dels recorreguts                                                              |
+| Telegram | Servidor local a `127.0.0.1:3106` (`e2e/telegramStub.ts`); el backend hi apunta amb `TELEGRAM_API_URL` i en rep l'enllaç d'invitació                    |
+| OSM      | Servidor local a `127.0.0.1:3108` (`e2e/osmStub.ts`); el backend hi apunta amb `OSM_API_URL` i un token fals. Cada node triga 2 s (`OSM_STUB_DELAY_MS`) |
+| Xarxa    | Tessel·les, Overpass i GraphHopper interceptats; mai OSM, Telegram ni MQTT reals                                                                        |
 
 El seed s'atura si `DB_PATH` no conté `.e2e/` o si `NODE_ENV=production`, i crea
 dues ADFs (278 i 279), un admin, un coordinador (`278/001`), un voluntari
@@ -400,6 +401,7 @@ variable). La ruta `/api/e2e/boom/<projecte>`, que provoca un 500, només existe
 | `e2e/monitoring.spec.ts`  | 500 provocat i error de JavaScript real → panell → Veure/Resoldre/Reobrir/Ignorar; i un cas de Leaflet → «Motors de mapa» del resum        |
 | `e2e/mobile.spec.ts`      | Bottomsheet: obrir, tancar amb el mapa i veure un node profund                                                                             |
 | `e2e/telegram.spec.ts`    | Fitxa de Telegram amb el backend i el servidor de Telegram locals: el voluntari veu l'enllaç d'invitació i l'admin el veu per compartir-lo |
+| `e2e/osmPush.spec.ts`     | Push d'OSM amb un job: progrés i barra visibles, accions desactivades mentre dura i represa del seguiment en recarregar                    |
 
 El segon recorregut de monitoratge dispara un error de JavaScript real dins
 d'un `setTimeout`, amb una ruta única per execució i projecte, i recorre la cadena sencera:
