@@ -231,7 +231,6 @@ function MapPanelView() {
       }
       tabs={buildTabs({
         features,
-        incidenciaFeatures,
         positions: tracking.positions,
         onSelectNode: sheet.selectNode,
         onSelectIncidencia: sheet.selectIncidencia,

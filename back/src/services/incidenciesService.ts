@@ -162,7 +162,7 @@ export const IncidenciesService = {
       id: incidenciaId,
       titol: data.titol,
       tipus: data.tipus,
-      estat: "OBERT",
+      estat: "CREAT",
       prioritat: data.prioritat || "MITJANA",
       adf_id: data.adf_id,
       lat: data.lat,

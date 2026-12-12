@@ -46,7 +46,7 @@ const INCIDENCIA: Incidencia = {
   id: "i1",
   titol: "Fum al bosc",
   tipus: "FUM",
-  estat: "OBERT",
+  estat: "CREAT",
   prioritat: "MITJANA",
   adf_id: 278,
   lat: 42.1,
@@ -114,7 +114,7 @@ describe("IncidenciaEditForm", () => {
     const tipus = api.addIncidenciaEvent.mock.calls.map((call) => call[1]);
     expect(tipus).toEqual(["CANVI_ESTAT", "CANVI_PRIORITAT", "OBSERVACIO"]);
     expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "CANVI_ESTAT", {
-      anterior: "OBERT",
+      anterior: "CREAT",
       nou: "EN_PROGRES",
     });
     expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "OBSERVACIO", {
@@ -233,7 +233,7 @@ describe("IncidenciaEditForm", () => {
 
     await waitFor(() => expect(api.addIncidenciaEvent).toHaveBeenCalledTimes(1));
     expect(api.addIncidenciaEvent).toHaveBeenCalledWith("i1", "CANVI_ESTAT", {
-      anterior: "OBERT",
+      anterior: "CREAT",
       nou: "RESOLT",
     });
   });

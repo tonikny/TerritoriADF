@@ -67,25 +67,33 @@ export function useHidrantFilters(features: HidrantFeature[]) {
 
 export type HidrantFilters = ReturnType<typeof useHidrantFilters>;
 
-export type IncidenciaEstatFilter = "" | IncidenciaEstat;
+/** «OBERT_TOTES» és l'opció «Obert»: totes les que no estan tancades. */
+export type IncidenciaEstatFilter = "OBERT_TOTES" | IncidenciaEstat;
 export type IncidenciaPrioritatFilter = "" | IncidenciaPrioritat;
 
 export function useIncidenciaFilters(features: IncidenciaFeature[]) {
-  const [estat, setEstat] = useState<IncidenciaEstatFilter>("");
+  const [estat, setEstat] = useState<IncidenciaEstatFilter>("OBERT_TOTES");
   const [prioritat, setPrioritat] = useState<IncidenciaPrioritatFilter>("");
 
-  const filtered = useMemo(
+  // El filtre comença a «Obert»: les tancades només entren a la llista si es
+  // trien, que és el seu accés des de l'informe.
+  const inScope = useMemo(
     () =>
-      features.filter(
-        (feature) =>
-          (!estat || feature.properties.estat === estat) &&
-          (!prioritat || feature.properties.prioritat === prioritat),
+      features.filter((feature) =>
+        estat === "OBERT_TOTES"
+          ? feature.properties.estat !== "TANCAT"
+          : feature.properties.estat === estat,
       ),
-    [features, estat, prioritat],
+    [features, estat],
+  );
+
+  const filtered = useMemo(
+    () => inScope.filter((feature) => !prioritat || feature.properties.prioritat === prioritat),
+    [inScope, prioritat],
   );
 
   const description = [
-    estat ? `estat «${shortLabel(ESTATS_INCIDENCIA, estat)}»` : "",
+    estat === "OBERT_TOTES" ? "" : `estat «${shortLabel(ESTATS_INCIDENCIA, estat)}»`,
     prioritat ? `prioritat «${shortLabel(PRIORITATS_INCIDENCIA, prioritat)}»` : "",
   ]
     .filter(Boolean)
@@ -97,7 +105,7 @@ export function useIncidenciaFilters(features: IncidenciaFeature[]) {
     prioritat,
     setPrioritat,
     filtered,
-    total: features.length,
+    total: inScope.length,
     description,
     isFiltered: description !== "",
   };

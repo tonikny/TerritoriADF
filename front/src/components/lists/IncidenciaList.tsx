@@ -8,7 +8,7 @@ import { useAdf } from "@/contexts/AdfContext";
 import { exportIncidenciaListPdf } from "@/utils/listPdf";
 import { PdfExportButton } from "./PdfExportButton";
 import {
-  ESTATS_INCIDENCIA,
+  FILTRE_ESTATS_INCIDENCIA,
   PRIORITATS_INCIDENCIA,
   emojiPrioritatIncidencia,
   emojiTipusIncidencia,
@@ -37,8 +37,9 @@ export function IncidenciaList({
           onChange={(e) => filters.setEstat(e.target.value as IncidenciaEstatFilter)}
           className={filterSelectClass}
         >
-          <option value="">Tots els estats</option>
-          {ESTATS_INCIDENCIA.map((option) => (
+          {/* «Obert» i «Tancat» són triables; les tres de dins d'Obert van
+              sagnades perquè el navegador no permet triar un `optgroup`. */}
+          {FILTRE_ESTATS_INCIDENCIA.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -98,14 +99,14 @@ export function IncidenciaList({
                 <div className="mt-1 flex min-w-0 items-center gap-2.5 text-xs text-muted">
                   <span
                     className={`shrink-0 font-medium ${
-                      p.estat === "OBERT"
+                      p.estat === "CREAT"
                         ? "text-alert"
                         : p.estat === "RESOLT" || p.estat === "TANCAT"
                           ? "text-ok"
                           : "text-warn"
                     }`}
                   >
-                    {p.estat}
+                    {p.estat.toUpperCase()}
                   </span>
                   {/* Prioritat amb la mateixa icona de domini que el detall. */}
                   <span className="inline-flex min-w-0 items-center gap-1">

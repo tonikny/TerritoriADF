@@ -60,7 +60,7 @@ describe("Timeline", () => {
         events={[
           event("1", "CREACIO", "2026-01-01T09:00:00.000Z", { comentari: "Fum espès" }),
           event("2", "CANVI_ESTAT", "2026-01-01T10:00:00.000Z", {
-            anterior: "OBERT",
+            anterior: "CREAT",
             nou: "RESOLT",
           }),
           event("3", "CANVI_TIPUS", "2026-01-01T11:00:00.000Z", { anterior: "FUM", nou: "FOC" }),
@@ -89,7 +89,8 @@ describe("Timeline", () => {
 
     expect(screen.getByText(/Creat l'incidència/)).toBeTruthy();
     expect(screen.getByText(/Fum espès/)).toBeTruthy();
-    expect(screen.getByText(/Estat:/).textContent).toContain("OBERT");
+    // La cronologia mostra el codi en majúscules, com la resta de camps.
+    expect(screen.getByText(/Estat:/).textContent).toContain("CREAT");
     expect(screen.getByText(/Estat:/).textContent).toContain("RESOLT");
     expect(screen.getByText(/Tipus:/).textContent).toContain("FOC");
     expect(screen.getByText(/Prioritat:/).textContent).toContain("ALTA");

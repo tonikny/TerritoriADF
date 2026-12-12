@@ -39,7 +39,7 @@ function seedIncidencies(): void {
         lat: 41.6,
         lon: 1.6,
         visibilitat: incidencia.visibilitat as IncidenciaVisibilitat,
-        estat: "OBERT" as IncidenciaEstat,
+        estat: "CREAT" as IncidenciaEstat,
       })
       .run();
   }

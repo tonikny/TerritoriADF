@@ -42,7 +42,11 @@ function hidrant(id: string, street: string, estat: string): HidrantFeature {
   };
 }
 
-function incidencia(id: string, estat: "OBERT" | "RESOLT", prioritat: "ALTA" | "BAIXA") {
+function incidencia(
+  id: string,
+  estat: IncidenciaFeature["properties"]["estat"],
+  prioritat: "ALTA" | "BAIXA",
+) {
   return {
     type: "Feature" as const,
     id,
@@ -117,12 +121,35 @@ describe("useHidrantFilters", () => {
 });
 
 describe("useIncidenciaFilters", () => {
-  const INCIDENCIES = [incidencia("i1", "OBERT", "ALTA"), incidencia("i2", "RESOLT", "BAIXA")];
+  const INCIDENCIES = [
+    incidencia("i1", "CREAT", "ALTA"),
+    incidencia("i2", "RESOLT", "BAIXA"),
+    incidencia("i3", "TANCAT", "ALTA"),
+  ];
+
+  it("per defecte és «Obert» i deixa fora les tancades", () => {
+    const { result } = renderHook(() => useIncidenciaFilters(INCIDENCIES));
+
+    expect(result.current.estat).toBe("OBERT_TOTES");
+    expect(result.current.filtered.map((f) => f.id)).toEqual(["i1", "i2"]);
+    expect(result.current.total).toBe(2);
+    expect(result.current.isFiltered).toBe(false);
+  });
+
+  it("triar Tancat al desplegable és l'única manera de veure-les", () => {
+    const { result } = renderHook(() => useIncidenciaFilters(INCIDENCIES));
+
+    act(() => result.current.setEstat("TANCAT"));
+
+    expect(result.current.filtered.map((f) => f.id)).toEqual(["i3"]);
+    expect(result.current.total).toBe(1);
+    expect(result.current.description).toBe("estat «Tancat»");
+  });
 
   it("filtra per estat i per prioritat a la vegada", () => {
     const { result } = renderHook(() => useIncidenciaFilters(INCIDENCIES));
 
-    act(() => result.current.setEstat("OBERT"));
+    act(() => result.current.setEstat("CREAT"));
     expect(result.current.filtered.map((f) => f.id)).toEqual(["i1"]);
 
     act(() => result.current.setPrioritat("BAIXA"));
@@ -133,7 +160,7 @@ describe("useIncidenciaFilters", () => {
     const { result } = renderHook(() => useIncidenciaFilters(INCIDENCIES));
 
     act(() => {
-      result.current.setEstat("EN_PROGRES" as never);
+      result.current.setEstat("EN_PROGRES");
       result.current.setPrioritat("ALTA");
     });
 

@@ -16,11 +16,11 @@ let coord279Cookie: string;
 let voluntariCookie: string;
 
 const INCIDENCIES = [
-  { id: "inc-public-278", adf: ADF_278, visibilitat: "PUBLICA", estat: "OBERT" },
-  { id: "inc-shared-278", adf: ADF_278, visibilitat: "TOTES_ADFS", estat: "OBERT" },
-  { id: "inc-private-278", adf: ADF_278, visibilitat: "ADF_PRIVADA", estat: "OBERT" },
+  { id: "inc-public-278", adf: ADF_278, visibilitat: "PUBLICA", estat: "CREAT" },
+  { id: "inc-shared-278", adf: ADF_278, visibilitat: "TOTES_ADFS", estat: "CREAT" },
+  { id: "inc-private-278", adf: ADF_278, visibilitat: "ADF_PRIVADA", estat: "CREAT" },
   { id: "inc-public-closed-278", adf: ADF_278, visibilitat: "PUBLICA", estat: "TANCAT" },
-  { id: "inc-private-279", adf: ADF_279, visibilitat: "ADF_PRIVADA", estat: "OBERT" },
+  { id: "inc-private-279", adf: ADF_279, visibilitat: "ADF_PRIVADA", estat: "CREAT" },
 ] as const;
 
 function seedIncidencies(): void {

@@ -22,6 +22,29 @@ import { markDataSynced } from "@/utils/offlineData";
  * de manera que cada resposta cau a la seva entrada i només es llegeix la de
  * l'ADF activa. Les mutacions invaliden la llista i el detall tocats.
  */
+/**
+ * Incidències de l'informe: també les tancades.
+ *
+ * És una consulta a part perquè `incloure_tancades=true` no carregue el mapa amb
+ * incidències velles: el mapa, la fitxa i els enllaços directes continuen veient
+ * només les que no estan tancades.
+ */
+export function useIncidenciaReport() {
+  const { activeAdf } = useAdf();
+  const { user } = useAuth();
+  const adfId = activeAdf?.id ?? null;
+  const viewer = viewerKey(user);
+
+  const listQuery = useQuery({
+    queryKey: queryKeys.incidencies(adfId, viewer, true),
+    queryFn: ({ signal }) =>
+      adfId === null ? Promise.resolve([]) : getIncidencies(adfId, signal, true),
+    enabled: adfId !== null,
+  });
+
+  return adfId === null ? [] : (listQuery.data ?? []);
+}
+
 export function useIncidencies() {
   const { activeAdf } = useAdf();
   const { user } = useAuth();
@@ -45,7 +68,7 @@ export function useIncidencies() {
     if (adfId === null) {
       return;
     }
-    await queryClient.invalidateQueries({ queryKey: queryKeys.incidencies(adfId, viewer) });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.incidenciesPrefix(adfId, viewer) });
   }, [adfId, viewer, queryClient]);
 
   const getIncidencia = useCallback(
@@ -65,7 +88,7 @@ export function useIncidencies() {
         ...data,
         adf_id: data.adf_id ?? adfId ?? undefined,
       });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.incidencies(adfId, viewer) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.incidenciesPrefix(adfId, viewer) });
       return result;
     },
     [adfId, viewer, queryClient],
@@ -79,7 +102,7 @@ export function useIncidencies() {
         queryClient.invalidateQueries({
           queryKey: queryKeys.incidencia(incidenciaId, adfId, viewer),
         }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.incidencies(adfId, viewer) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.incidenciesPrefix(adfId, viewer) }),
       ]);
       return result;
     },

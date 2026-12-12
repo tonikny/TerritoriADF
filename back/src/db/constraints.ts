@@ -76,7 +76,7 @@ export function incidenciaConstraints(
     estatIdx: index("idx_incidencies_estat").on(t.estat),
     estatCheck: check(
       "incidencies_estat_check",
-      sql`${t.estat} IN ('OBERT', 'EN_PROGRES', 'RESOLT', 'TANCAT')`,
+      sql`${t.estat} IN ('CREAT', 'EN_PROGRES', 'RESOLT', 'TANCAT')`,
     ),
     prioritatCheck: check(
       "incidencies_prioritat_check",

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 // L'estat no valida cap entrada (els canvis d'estat arriben com a text a
 // `dades.nou` de l'esdeveniment), així que no té esquema Zod.
-export type IncidenciaEstat = "OBERT" | "EN_PROGRES" | "RESOLT" | "TANCAT";
+export type IncidenciaEstat = "CREAT" | "EN_PROGRES" | "RESOLT" | "TANCAT";
 
 const INCIDENCIA_PRIORITATS = ["BAIXA", "MITJANA", "ALTA"] as const;
 export const incidenciaPrioritatSchema = z.enum(INCIDENCIA_PRIORITATS);
