@@ -32,11 +32,12 @@ export const PRECISIONS_INCIDENCIA: IncidenciaOption<IncidenciaPrecisio>[] = [
 
 // `CREAT` vol dir «creada i encara no tancada»: al desplegable de l'informe és
 // la primera sub-opció d'«Obert», que agrupa les que no estan tancades.
+// Les etiquetes van en majúscules, com el codi de l'estat als llistats.
 export const ESTATS_INCIDENCIA: IncidenciaOption<IncidenciaEstat>[] = [
-  { value: "CREAT", label: "Creat" },
-  { value: "EN_PROGRES", label: "En progrés" },
-  { value: "RESOLT", label: "Resolt" },
-  { value: "TANCAT", label: "Tancat" },
+  { value: "CREAT", label: "CREAT" },
+  { value: "EN_PROGRES", label: "EN PROGRÉS" },
+  { value: "RESOLT", label: "RESOLT" },
+  { value: "TANCAT", label: "TANCAT" },
 ];
 
 /** Sub-opcions d'«Obert» al filtre de l'informe (les que no estan tancades). */
@@ -50,12 +51,12 @@ const ESTATS_INCIDENCIA_OBERTS = ESTATS_INCIDENCIA.filter((estat) => estat.value
  * per això el sagnat és text i no un grup.
  */
 export const FILTRE_ESTATS_INCIDENCIA: { value: string; label: string }[] = [
-  { value: "OBERT_TOTES", label: "Obert" },
+  { value: "OBERT_TOTES", label: "OBERT" },
   ...ESTATS_INCIDENCIA_OBERTS.map((estat) => ({
     value: estat.value,
     label: `\u00a0\u00a0\u00a0${estat.label}`,
   })),
-  { value: "TANCAT", label: "Tancat" },
+  { value: "TANCAT", label: "TANCAT" },
 ];
 
 export const VISIBILITATS_INCIDENCIA: IncidenciaOption[] = [

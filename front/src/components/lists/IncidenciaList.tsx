@@ -106,7 +106,7 @@ export function IncidenciaList({
                           : "text-warn"
                     }`}
                   >
-                    {p.estat.toUpperCase()}
+                    {p.estat}
                   </span>
                   {/* Prioritat amb la mateixa icona de domini que el detall. */}
                   <span className="inline-flex min-w-0 items-center gap-1">

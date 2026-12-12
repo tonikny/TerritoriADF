@@ -143,7 +143,7 @@ describe("useIncidenciaFilters", () => {
 
     expect(result.current.filtered.map((f) => f.id)).toEqual(["i3"]);
     expect(result.current.total).toBe(1);
-    expect(result.current.description).toBe("estat «Tancat»");
+    expect(result.current.description).toBe("estat «TANCAT»");
   });
 
   it("filtra per estat i per prioritat a la vegada", () => {
@@ -164,6 +164,6 @@ describe("useIncidenciaFilters", () => {
       result.current.setPrioritat("ALTA");
     });
 
-    expect(result.current.description).toBe("estat «En progrés» · prioritat «Alta»");
+    expect(result.current.description).toBe("estat «EN PROGRÉS» · prioritat «Alta»");
   });
 });
