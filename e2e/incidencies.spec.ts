@@ -117,63 +117,75 @@ test("moure una incidència i canviar-ne el títol queda a la cronologia", async
     await expect(page.locator('#map-container path[stroke="#eab308"]')).toHaveCount(0);
   }
 
-  // El mapa centra la incidència: el seu marcador és el més a prop del centre i
-  // els d'altres proves de la mateixa BD queden més lluny.
-  await expect(page.locator(".incidencia-marker").first()).toBeVisible();
-  // El deep link centra la incidència amb una animació (400 ms de marge del
-  // panell + 1,2 s de vol): cal deixar-la acabar abans d'arrossegar.
-  await page.waitForTimeout(1700);
-  const marker = (
-    await page.evaluateHandle(() => {
-      const container = document.querySelector("#map-container");
-      if (!(container instanceof HTMLElement)) {
-        throw new Error("No s'ha trobat el contenidor del mapa");
-      }
-      const rect = container.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      let best: Element | null = null;
-      let bestDistance = Infinity;
-      for (const element of document.querySelectorAll(".incidencia-marker")) {
-        const box = element.getBoundingClientRect();
-        const distance = Math.hypot(
-          box.left + box.width / 2 - centerX,
-          box.top + box.height / 2 - centerY,
-        );
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = element;
-        }
-      }
-      return best;
-    })
-  ).asElement();
-  if (!marker) {
-    throw new Error("No s'ha trobat el marcador de la incidència");
+  // L'anell de selecció és únic de la incidència oberta i està centrat al seu
+  // marcador: serveix per a esperar el vol i per a començar el drag.
+  const ring = page.locator(".incidencia-ring");
+  await expect(ring).toBeVisible();
+
+  const ringCentre = async () => {
+    const box = await ring.boundingBox();
+    return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+  };
+
+  // El deep link centra la incidència amb una animació. S'espera que l'anell
+  // arribe al centre del mapa en lloc d'un temps fix: així un CI lent no
+  // arrossega el marcador a mig vol. A la vista inicial és a centenars de
+  // píxels, i l'anell no queda al píxel exacte del centre: 20 px n'hi ha prou.
+  const map = await page.locator("#map-container").boundingBox();
+  if (!map) {
+    throw new Error("No s'ha pogut mesurar el contenidor del mapa");
   }
-  const before = await marker.boundingBox();
-  if (!before) {
+  const mapCentre = { x: map.x + map.width / 2, y: map.y + map.height / 2 };
+  await expect
+    .poll(
+      async () => {
+        const centre = await ringCentre();
+        return centre
+          ? Math.hypot(centre.x - mapCentre.x, centre.y - mapCentre.y)
+          : Number.POSITIVE_INFINITY;
+      },
+      { timeout: 10_000, intervals: [100, 250, 500] },
+    )
+    .toBeLessThan(20);
+
+  // Arribar a prop del centre no vol dir que el vol hagi acabat: a Leaflet, un
+  // drag a mig vol es perd. S'espera que l'anell no es moga entre dues lectures
+  // seguides. El pols només canvia la mida, no el centre.
+  let previousCentre: { x: number; y: number } | null = null;
+  await expect
+    .poll(
+      async () => {
+        const centre = await ringCentre();
+        const moved =
+          centre && previousCentre
+            ? Math.hypot(centre.x - previousCentre.x, centre.y - previousCentre.y)
+            : Number.POSITIVE_INFINITY;
+        previousCentre = centre;
+        return moved;
+      },
+      { timeout: 3_000, intervals: [100, 250, 500] },
+    )
+    .toBeLessThan(0.5);
+
+  // Es mesura l'anell ja quiet: si es mesclara abans amb l'animació, el ratolí
+  // començaria el drag a unes coordenades on el marcador ja no és.
+  const start = await ringCentre();
+  if (!start) {
     throw new Error("No s'ha pogut mesurar el marcador");
   }
 
   // Cap a dins de l'ADF: a l'est i al sud del punt original.
-  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   for (let step = 1; step <= 8; step += 1) {
-    await page.mouse.move(
-      before.x + before.width / 2 + step * 15,
-      before.y + before.height / 2 + step * 10,
-    );
+    await page.mouse.move(start.x + step * 15, start.y + step * 10);
   }
   await page.mouse.up();
 
   await expect
     .poll(async () => {
-      const after = await marker.boundingBox();
-      if (!after || !before) {
-        return 0;
-      }
-      return Math.abs(after.x - before.x) + Math.abs(after.y - before.y);
+      const centre = await ringCentre();
+      return centre ? Math.abs(centre.x - start.x) + Math.abs(centre.y - start.y) : 0;
     })
     .toBeGreaterThan(100);
 
