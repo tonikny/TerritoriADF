@@ -2,7 +2,7 @@ import type { AdfBoundaryFeature, BoundaryGeometry } from "@territoriadf/contrac
 
 // Distancia màxima que es pot arrossegar un hidrant respecte a la seva posició actual.
 // Única font de veritat: el frontend la consulta a GET /api/config (routes/appConfig.ts).
-export const MAX_HYDRANT_MOVE_METERS = 50;
+export const MAX_HYDRANT_MOVE_METERS = 20;
 
 // Tolerància (en graus) per considerar dues coordenades iguals: ~11 cm de latitud. Mateix criteri que
 // osmConflictResolver; OSM només desa 7 decimals, així que diferències menors no són canvis reals.

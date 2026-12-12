@@ -266,7 +266,7 @@ describe("PUT /api/hidrants/:id: màquina d'estats", () => {
     expect(row?.service_tags).toEqual({ observacions: "actualitzada" });
   });
 
-  it("limita el desplaçament a 50 metres", async () => {
+  it("limita el desplaçament a 20 metres", async () => {
     createSyncedHydrant();
 
     const response = await app.inject({
@@ -278,8 +278,10 @@ describe("PUT /api/hidrants/:id: màquina d'estats", () => {
 
     expect(response.statusCode).toBe(200);
     const row = db.select().from(hidrants).where(eq(hidrants.id, "hydrant-synced")).get();
-    expect(row!.lat).toBeGreaterThan(41.6);
-    expect(row!.lat).toBeLessThan(41.601);
+    // Cap al nord, fins al límit: 20 m per sobre de 41.6, sense moure la longitud.
+    const movedMeters = Math.hypot(row!.lat - 41.6, row!.lon - 1.6) * 111_320;
+    expect(movedMeters).toBeGreaterThan(19.5);
+    expect(movedMeters).toBeLessThan(20.5);
     expect(row!.lon).toBeCloseTo(1.6, 6);
   });
 

@@ -37,7 +37,7 @@ vi.mock("@/contexts/AdfContext", () => ({
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: authState.user }) }));
 vi.mock("@/contexts/AppConfigContext", () => ({
-  useAppConfig: () => ({ maxHidrantMoveMeters: 50 }),
+  useAppConfig: () => ({ maxHidrantMoveMeters: 20 }),
 }));
 
 vi.mock("@/features/hidrants/useHidrantData", () => ({

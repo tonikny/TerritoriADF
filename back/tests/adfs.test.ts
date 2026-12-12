@@ -125,7 +125,7 @@ describe("endpoints de plataforma", () => {
       min_password_length: number;
       role_permissions: Record<string, string[]>;
     }>();
-    expect(body.max_hydrant_move_meters).toBe(50);
+    expect(body.max_hydrant_move_meters).toBe(20);
     expect(body.min_password_length).toBe(8);
     expect(body.role_permissions.admin).toContain("manage_adfs");
     expect(body.role_permissions.voluntari).not.toContain("manage_users");
