@@ -147,7 +147,7 @@ export const incidencies = sqliteTable(
     id: text("id").primaryKey(), // UUID
     titol: text("titol").notNull(),
     tipus: text("tipus").notNull(),
-    estat: text("estat", { enum: ["OBERT", "EN_PROGRES", "RESOLT", "TANCAT"] }).default("OBERT"),
+    estat: text("estat", { enum: ["CREAT", "EN_PROGRES", "RESOLT", "TANCAT"] }).default("CREAT"),
     prioritat: text("prioritat", { enum: ["BAIXA", "MITJANA", "ALTA"] }).default("MITJANA"),
     // Les incidències són historial: es conserven encara que desaparegui l'ADF.
     adf_id: integer("adf_id").references(() => adfs.id, { onDelete: "set null" }),

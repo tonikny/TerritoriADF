@@ -7,6 +7,7 @@ import type {
 } from "@territoriadf/contracts/incidencies";
 import { IncidenciaInfoView } from "./IncidenciaInfoView";
 import { IncidenciaEditForm } from "./IncidenciaEditForm";
+import type { LatLon } from "@/map/core/types";
 import { logError } from "@/utils/log";
 import { usePreventLeave } from "@/hooks/usePreventLeave";
 
@@ -19,6 +20,8 @@ export const IncidenciaInfo = ({
   canEdit,
   editing,
   setEditing,
+  draftPosition,
+  setDraftPosition,
   className = "",
 }: {
   incidencia: IncidenciaFeature;
@@ -29,6 +32,8 @@ export const IncidenciaInfo = ({
   canEdit: boolean;
   editing: boolean;
   setEditing: (v: boolean) => void;
+  draftPosition?: LatLon | null;
+  setDraftPosition?: (v: LatLon | null) => void;
   className?: string;
 }) => {
   const { getIncidencia, refresh } = useIncidencies();
@@ -58,6 +63,7 @@ export const IncidenciaInfo = ({
 
   const handleCancelEdit = () => {
     if (window.confirm("Hi ha canvis sense desar. Si tanques ara, es perdran. Vols continuar?")) {
+      setDraftPosition?.(null);
       setEditing(false);
     }
   };
@@ -77,7 +83,9 @@ export const IncidenciaInfo = ({
       ) : (
         <IncidenciaEditForm
           incidencia={base}
+          draftPosition={draftPosition ?? null}
           onDone={() => {
+            setDraftPosition?.(null);
             setEditing(false);
             void loadDetail();
             void refresh();

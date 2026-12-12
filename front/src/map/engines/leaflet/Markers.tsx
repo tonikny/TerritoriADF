@@ -1,16 +1,25 @@
+import { memo } from "react";
 import type L from "leaflet";
 import { Circle, Marker, Popup } from "react-leaflet";
 import type { MapMarkerSpec } from "@/map/core/types";
 import { ringIcon, toLeafletIcon } from "./icons";
 
-export function LeafletMarker({ spec }: { spec: MapMarkerSpec }) {
+/**
+ * Memoïtzat: les especificacions ja venen memoïtzades de `useMapMarkers` i, si
+ * el marcador es re-renderitza mentre s'arrossega (per exemple, quan el mapa es
+ * mou), `setIcon` reinicia el gest i el drag es perd a mig camí.
+ */
+export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMarkerSpec }) {
   const position: [number, number] = [spec.position.lat, spec.position.lon];
+  const circleCenter: [number, number] = spec.circle?.center
+    ? [spec.circle.center.lat, spec.circle.center.lon]
+    : position;
 
   return (
     <>
       {spec.circle && (
         <Circle
-          center={position}
+          center={circleCenter}
           radius={spec.circle.radiusMeters}
           interactive={false}
           pathOptions={{
@@ -47,4 +56,4 @@ export function LeafletMarker({ spec }: { spec: MapMarkerSpec }) {
       </Marker>
     </>
   );
-}
+});

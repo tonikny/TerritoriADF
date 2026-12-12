@@ -22,7 +22,13 @@ export const queryKeys = {
   // seu historial alhora.
   hidrantHistory: (id: string, adfId: number | null, viewer: string) =>
     ["hidrants", adfId, viewer, "history", id] as const,
-  incidencies: (adfId: number | null, viewer: string) => ["incidencies", adfId, viewer] as const,
+  // L'informe les demana amb les tancades: són una entrada a part, i el prefix
+  // comú fa que una mutació invalide les dues alhora.
+  incidencies: (adfId: number | null, viewer: string, includeClosed = false) =>
+    ["incidencies", adfId, viewer, includeClosed ? "tancades" : "obertes"] as const,
+  /** Prefix per invalidar la llista del mapa i la de l'informe alhora. */
+  incidenciesPrefix: (adfId: number | null, viewer: string) =>
+    ["incidencies", adfId, viewer] as const,
   // El detall també depèn de l'ADF efectiva: la visibilitat d'una `ADF_PRIVADA`
   // es resol contra l'ADF de qui mira, i no s'ha de reutilitzar entre ADFs.
   incidencia: (id: string, adfId: number | null, viewer: string) =>

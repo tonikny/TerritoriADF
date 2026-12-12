@@ -15,7 +15,7 @@ import type {
 } from "../types.js";
 import type { IncidenciaEventDades } from "@territoriadf/contracts/incidencies";
 import { parseEventDades } from "../utils/jsonColumns.js";
-import { ForbiddenError, NotFoundError } from "../errors.js";
+import { BadRequestError, ForbiddenError, NotFoundError } from "../errors.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { assertPointInAdf } from "./adfArea.js";
 
@@ -162,7 +162,7 @@ export const IncidenciesService = {
       id: incidenciaId,
       titol: data.titol,
       tipus: data.tipus,
-      estat: "OBERT",
+      estat: "CREAT",
       prioritat: data.prioritat || "MITJANA",
       adf_id: data.adf_id,
       lat: data.lat,
@@ -252,7 +252,17 @@ ${appUrl ? `📍 <a href="${appUrl}">Veure a l'aplicació</a>` : ""}
       : null;
     const linkHtml = appUrl ? `\n📍 <a href="${appUrl}">Veure a l'aplicació</a>` : "";
 
-    if (tipusEvent === "CANVI_ESTAT" && dades.nou) {
+    if (tipusEvent === "CANVI_TITOL" && dades.nou !== undefined) {
+      const titol = dades.nou.trim();
+      if (!titol) {
+        throw new BadRequestError("El títol no pot quedar buit");
+      }
+      updates.titol = titol;
+      msgTelegram = `✏️ <b>CANVI DE TÍTOL</b>
+📌 Incidència: ${escapeHtml(incidencia.titol)}
+🆕 Títol: ${escapeHtml(dades.anterior)} ➡️ <b>${escapeHtml(titol)}</b>
+👤 Per: ${escapeHtml(displayUser)}${linkHtml}`;
+    } else if (tipusEvent === "CANVI_ESTAT" && dades.nou) {
       updates.estat = dades.nou as IncidenciaEstat;
       msgTelegram = `🔄 <b>CANVI D'ESTAT</b>
 📌 Incidència: ${escapeHtml(incidencia.titol)}

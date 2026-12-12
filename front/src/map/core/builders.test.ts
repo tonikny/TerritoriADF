@@ -94,8 +94,10 @@ describe("hidrantMarkers", () => {
 
     expect(at(markers, 0).draggable).toBe(true);
     expect(at(markers, 0).position).toBe(draft);
+    // El cercle queda centrat a l'origen original, no al punt arrossegat.
     expect(at(markers, 0).circle).toEqual({
       radiusMeters: 25,
+      center: { lat: 41.5, lon: 2.3 },
       color: "#eab308",
       fillOpacity: 0.08,
       weight: 1,
@@ -132,14 +134,51 @@ describe("hidrantMarkers", () => {
 describe("incidenciaMarkers", () => {
   it("afegeix el prefix i l'anell propi de les incidències", () => {
     const onSelect = vi.fn();
-    const marker = at(incidenciaMarkers([incidencia("x")], { selectedId: "x", onSelect }), 0);
+    const marker = at(
+      incidenciaMarkers([incidencia("x")], {
+        selectedId: "x",
+        editingId: null,
+        draftPosition: null,
+        onSelect,
+        onDrag: vi.fn(),
+      }),
+      0,
+    );
 
     expect(marker.id).toBe("incidencia-x");
     expect(marker.selected).toBe(true);
     expect(marker.ringClassName).toBe("incidencia-ring");
+    expect(marker.draggable).toBe(false);
 
     marker.onClick?.();
     expect(onSelect).toHaveBeenCalled();
+  });
+
+  it("en edició la deixa arrossegar sense cercle de límit", () => {
+    const onDrag = vi.fn();
+    const draft = { lat: 42.9, lon: 1.1 };
+    const marker = at(
+      incidenciaMarkers([incidencia("x")], {
+        selectedId: "x",
+        editingId: "x",
+        draftPosition: draft,
+        onSelect: vi.fn(),
+        onDrag,
+      }),
+      0,
+    );
+
+    expect(marker.draggable).toBe(true);
+    expect(marker.position).toBe(draft);
+    expect(marker.circle).toBeUndefined();
+    expect(marker.onClick).toBeUndefined();
+
+    // Sense retallada: la posició destí arriba tal qual.
+    marker.onDragEnd?.({ lat: 43.5, lon: 0.5 });
+    expect(onDrag).toHaveBeenCalledWith(expect.objectContaining({ id: "x" }), {
+      lat: 43.5,
+      lon: 0.5,
+    });
   });
 });
 

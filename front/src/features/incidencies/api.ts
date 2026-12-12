@@ -21,13 +21,18 @@ export interface CreateIncidenciaInput {
   adf_id?: number | undefined;
 }
 
-/** Incidències visibles per al visor actual (la visibilitat depèn de la sessió). */
+/**
+ * Incidències visibles per al visor actual (la visibilitat depèn de la sessió).
+ * `includeClosed` les demana totes: només ho fa l'informe, perquè el mapa no
+ * pinta les tancades.
+ */
 export async function getIncidencies(
   adfId: number,
   signal?: AbortSignal,
+  includeClosed = false,
 ): Promise<IncidenciaFeature[]> {
   const data = await request<{ features?: IncidenciaFeature[] }>("/api/incidencies", {
-    query: { adf: adfId },
+    query: { adf: adfId, incloure_tancades: includeClosed ? "true" : undefined },
     signal,
   });
   return data.features ?? [];

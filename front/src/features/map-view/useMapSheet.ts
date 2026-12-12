@@ -24,6 +24,7 @@ import type { CreateType } from "./createType";
  */
 export function useMapSheet({
   features,
+  incidenciaFeatures,
   user,
   activeAdf,
   boundaryGeojson,
@@ -31,6 +32,7 @@ export function useMapSheet({
   requestFocus,
 }: {
   features: readonly HidrantFeature[];
+  incidenciaFeatures: readonly IncidenciaFeature[];
   user: SessionUser | null;
   activeAdf: Adf | null;
   boundaryGeojson: string | null;
@@ -41,6 +43,7 @@ export function useMapSheet({
   const [selectedIncidencia, setSelectedIncidencia] = useState<IncidenciaFeature | null>(null);
   const [editing, setEditing] = useState(false);
   const [draftPosition, setDraftPosition] = useState<LatLon | null>(null);
+  const [incidenciaDraftPosition, setIncidenciaDraftPosition] = useState<LatLon | null>(null);
   const [createPosition, setCreatePosition] = useState<LatLon | null>(null);
   const [createForm, setCreateForm] = useState<CreateType>(null);
 
@@ -52,6 +55,7 @@ export function useMapSheet({
     setSelectedIncidencia(null);
     setEditing(false);
     setDraftPosition(null);
+    setIncidenciaDraftPosition(null);
     setCreatePosition(null);
     setCreateForm(null);
   }, []);
@@ -133,6 +137,7 @@ export function useMapSheet({
   const toggleEditing = useCallback(() => {
     if (editing) {
       setDraftPosition(null);
+      setIncidenciaDraftPosition(null);
     }
     setEditing(!editing);
   }, [editing]);
@@ -151,14 +156,29 @@ export function useMapSheet({
     }
   }, [features, selectedNode]);
 
+  // El mateix per a la incidència: després de desar un moviment, la selecció ha
+  // de mostrar la posició nova i no la vella.
+  useEffect(() => {
+    if (!selectedIncidencia) {
+      return;
+    }
+    const updated = incidenciaFeatures.find((feature) => feature.id === selectedIncidencia.id);
+    if (updated && updated !== selectedIncidencia) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sincronitza la selecció amb dades refrescades
+      setSelectedIncidencia(updated);
+    }
+  }, [incidenciaFeatures, selectedIncidencia]);
+
   return {
     selectedNode,
     selectedIncidencia,
     editing,
     draftPosition,
+    incidenciaDraftPosition,
     setEditing,
     toggleEditing,
     setDraftPosition,
+    setIncidenciaDraftPosition,
     selectNode,
     selectIncidencia,
     selectNodeById,

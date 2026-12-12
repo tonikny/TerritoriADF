@@ -229,7 +229,7 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
   {
     table: "incidencies",
     columns: "estat, prioritat, precisio, visibilitat",
-    where: `estat NOT IN ('OBERT', 'EN_PROGRES', 'RESOLT', 'TANCAT')
+    where: `estat NOT IN ('CREAT', 'EN_PROGRES', 'RESOLT', 'TANCAT')
        OR prioritat NOT IN ('BAIXA', 'MITJANA', 'ALTA')
        OR precisio NOT IN ('DESCONEGUDA', 'MUNICIPI', 'AREA', 'EXACTA')
        OR visibilitat NOT IN ('PUBLICA', 'TOTES_ADFS', 'ADF_PRIVADA')

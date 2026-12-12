@@ -48,6 +48,8 @@ export type MarkerIcon =
 
 type MarkerCircle = {
   radiusMeters: number;
+  /** Centre del cercle; si falta, s'usa el del marcador. */
+  center?: LatLon | undefined;
   color: string;
   fillOpacity?: number | undefined;
   weight?: number | undefined;

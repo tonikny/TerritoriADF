@@ -66,6 +66,8 @@ export function buildNodeSheet({
           canEdit={canEdit}
           editing={editing}
           setEditing={sheet.setEditing}
+          draftPosition={sheet.incidenciaDraftPosition}
+          setDraftPosition={sheet.setIncidenciaDraftPosition}
           showRoute={showRoute}
           setShowRoute={setShowRoute}
           hasLocation={hasLocation}

@@ -4,20 +4,20 @@ import { useHidrantFilters, useIncidenciaFilters } from "@/hooks/useListFilters"
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { HidrantList } from "@/components/lists/HidrantList";
 import { IncidenciaList } from "@/components/lists/IncidenciaList";
+import { useIncidenciaReport } from "@/features/incidencies/useIncidencies";
 
 export function InformesTab({
   features,
-  incidenciaFeatures,
   onSelectNode,
   onSelectIncidencia,
 }: {
   features: HidrantFeature[];
-  incidenciaFeatures: IncidenciaFeature[];
   onSelectNode?: ((feature: HidrantFeature) => void) | undefined;
   onSelectIncidencia?: ((feature: IncidenciaFeature) => void) | undefined;
 }) {
   const hidrantFilters = useHidrantFilters(features);
-  const incidenciaFilters = useIncidenciaFilters(incidenciaFeatures);
+  // L'informe porta les tancades; el filtre les amaga fins que es demanen.
+  const incidenciaFilters = useIncidenciaFilters(useIncidenciaReport());
 
   return (
     <div className="p-4">

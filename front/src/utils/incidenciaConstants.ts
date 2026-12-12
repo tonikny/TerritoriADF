@@ -30,11 +30,33 @@ export const PRECISIONS_INCIDENCIA: IncidenciaOption<IncidenciaPrecisio>[] = [
   { value: "DESCONEGUDA", icon: "❓", label: "Desconeguda" },
 ];
 
+// `CREAT` vol dir «creada i encara no tancada»: al desplegable de l'informe és
+// la primera sub-opció d'«Obert», que agrupa les que no estan tancades.
+// Les etiquetes van en majúscules, com el codi de l'estat als llistats.
 export const ESTATS_INCIDENCIA: IncidenciaOption<IncidenciaEstat>[] = [
-  { value: "OBERT", label: "Obert" },
-  { value: "EN_PROGRES", label: "En progrés" },
-  { value: "RESOLT", label: "Resolt" },
-  { value: "TANCAT", label: "Tancat" },
+  { value: "CREAT", label: "CREAT" },
+  { value: "EN_PROGRES", label: "EN PROGRÉS" },
+  { value: "RESOLT", label: "RESOLT" },
+  { value: "TANCAT", label: "TANCAT" },
+];
+
+/** Sub-opcions d'«Obert» al filtre de l'informe (les que no estan tancades). */
+const ESTATS_INCIDENCIA_OBERTS = ESTATS_INCIDENCIA.filter((estat) => estat.value !== "TANCAT");
+
+/**
+ * Opcions del filtre de l'informe, en orde: «Obert» (totes les que no estan
+ * tancades), les seues sub-opcions sagnades i «Tancat» al mateix nivell.
+ *
+ * Un `optgroup` del navegador no es pot triar, i «Obert» ha de ser una opció;
+ * per això el sagnat és text i no un grup.
+ */
+export const FILTRE_ESTATS_INCIDENCIA: { value: string; label: string }[] = [
+  { value: "OBERT_TOTES", label: "OBERT" },
+  ...ESTATS_INCIDENCIA_OBERTS.map((estat) => ({
+    value: estat.value,
+    label: `\u00a0\u00a0\u00a0${estat.label}`,
+  })),
+  { value: "TANCAT", label: "TANCAT" },
 ];
 
 export const VISIBILITATS_INCIDENCIA: IncidenciaOption[] = [

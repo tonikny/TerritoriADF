@@ -85,7 +85,7 @@ La prioritat surt amb un color: 🟢 baixa, 🟠 mitjana, 🔴 alta.
 
 1. Toca la icona d'una incidència al mapa (o obre-la des de **Informes → Incidències**).
 2. A la fitxa veuràs el títol, el tipus, la prioritat, l'estat i l'historial de canvis.
-3. L'estat pot ser **Obert**, **En progrés**, **Resolt** o **Tancat**.
+3. L'estat pot ser **CREAT**, **EN PROGRÉS**, **RESOLT** o **TANCAT**.
 
 Si una incidència no surt al mapa, no és pública.
 
@@ -252,7 +252,7 @@ La incidència es crea com a **🔒 Només la pròpia ADF**. Si necessites que l
 
 1. Obre la incidència al mapa (o des de **Informes → Incidències**).
 2. Prem **Editar**.
-3. Canvia **Estat** (Obert, En progrés, Resolt, Tancat), **Prioritat**, **Tipus** o **Precisió**.
+3. Canvia **Estat** (CREAT, EN PROGRÉS, RESOLT, TANCAT), **Prioritat**, **Tipus** o **Precisió**.
 4. Afegeix un **Comentari** si cal explicar què ha passat.
 5. **Guardar**.
 

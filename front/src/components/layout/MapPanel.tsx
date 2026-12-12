@@ -110,6 +110,7 @@ function MapPanelView() {
 
   const sheet = useMapSheet({
     features,
+    incidenciaFeatures,
     user,
     activeAdf,
     boundaryGeojson,
@@ -167,6 +168,7 @@ function MapPanelView() {
     selectedIncidenciaId: sheet.selectedIncidencia?.id ?? null,
     editing: sheet.editing,
     draftPosition: sheet.draftPosition,
+    incidenciaDraftPosition: sheet.incidenciaDraftPosition,
     creationPosition: sheet.creation.position,
     showHidrants: layers.hidrantsVisible,
     showIncidencies: layers.incidenciesVisible,
@@ -175,6 +177,7 @@ function MapPanelView() {
     onSelectNode: sheet.selectNode,
     onSelectIncidencia: sheet.selectIncidencia,
     onDragNode: sheet.setDraftPosition,
+    onDragIncidencia: sheet.setIncidenciaDraftPosition,
     onOpenCreate: sheet.creation.open,
     renderTrackingPopup,
   });
@@ -228,7 +231,6 @@ function MapPanelView() {
       }
       tabs={buildTabs({
         features,
-        incidenciaFeatures,
         positions: tracking.positions,
         onSelectNode: sheet.selectNode,
         onSelectIncidencia: sheet.selectIncidencia,

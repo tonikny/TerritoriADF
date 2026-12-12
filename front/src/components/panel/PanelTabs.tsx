@@ -17,7 +17,6 @@ import {
 
 export function buildTabs({
   features,
-  incidenciaFeatures,
   positions,
   onSelectNode,
   onSelectIncidencia,
@@ -28,7 +27,6 @@ export function buildTabs({
   onEngineChange,
 }: {
   features: HidrantFeature[];
-  incidenciaFeatures: IncidenciaFeature[];
   positions: Record<string, Position>;
   onSelectNode?: (feature: HidrantFeature) => void;
   onSelectIncidencia?: (feature: IncidenciaFeature) => void;
@@ -70,7 +68,6 @@ export function buildTabs({
         <TabBoundary>
           <InformesTab
             features={features}
-            incidenciaFeatures={incidenciaFeatures}
             onSelectNode={onSelectNode}
             onSelectIncidencia={onSelectIncidencia}
           />
