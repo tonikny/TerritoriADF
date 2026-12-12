@@ -19,6 +19,10 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 
 vi.mock("@/contexts/AdfContext", () => ({ useAdf: () => ({ activeAdf: null }) }));
 
+vi.mock("@/contexts/AppConfigContext", () => ({
+  useAppConfig: () => ({ maxHidrantMoveMeters: 20, minPasswordLength: 8, rolePermissions: null }),
+}));
+
 vi.mock("./useHidrantActions", () => ({
   useHidrantActions: () => ({
     busy: false,

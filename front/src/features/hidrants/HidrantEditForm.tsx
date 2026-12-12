@@ -7,6 +7,7 @@ import {
   dangerButtonClass,
 } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
+import { useAppConfig } from "@/contexts/AppConfigContext";
 
 export function HidrantEditForm({
   data,
@@ -27,10 +28,16 @@ export function HidrantEditForm({
   onCancel: () => void;
   onDelete?: (() => void) | undefined;
 }) {
+  const { maxHidrantMoveMeters } = useAppConfig();
+  // El límit ve de `/api/config`: l'avís i el clamp del drag no poden divergir.
+  const dragHint =
+    maxHidrantMoveMeters === null
+      ? "Pots arrossegar el node per corregir la posició del hidrant"
+      : `Pots arrossegar el node per corregir la posició del hidrant (fins a ${maxHidrantMoveMeters} m)`;
   return (
     <div className="flex flex-col gap-3">
       <div className="text-sm flex flex-col gap-1 rounded-lg text-center text-ink bg-accent px-2 py-1">
-        Pots arrossegar el node per corregir la posició del hidrant
+        {dragHint}
       </div>
       <HidrantFormFields data={data} onChange={setData} showSurveyDateAndStatus={true} />
 

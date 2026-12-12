@@ -46,6 +46,10 @@ vi.mock("@/contexts/AuthContext", () => ({
 
 vi.mock("@/hooks/usePreventLeave", () => ({ usePreventLeave: vi.fn() }));
 
+vi.mock("@/contexts/AppConfigContext", () => ({
+  useAppConfig: () => ({ maxHidrantMoveMeters: 20, minPasswordLength: 8, rolePermissions: null }),
+}));
+
 vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
@@ -107,6 +111,9 @@ describe("HidrantEditForm", () => {
     api.updateHidrant.mockResolvedValue(undefined);
     notifications.sendToTelegram.mockResolvedValue(undefined);
     renderForm();
+
+    // L'avís de l'arrossegament porta el límit que publica `/api/config`.
+    expect(screen.getByText(/corregir la posició del hidrant \(fins a 20 m\)/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText(/Carrer/), { target: { value: "Carrer Nou" } });
     fireEvent.change(screen.getByLabelText(/Observacions/), { target: { value: "Clau nova" } });
