@@ -12,7 +12,9 @@ interface IncidenciesResponse {
  */
 test("crear una incidència al mapa la desa i la mostra a Informes", async ({ page, engine }) => {
   const panel = page.locator("aside");
-  const title = `Fum de prova ${Date.now()}`;
+  // Els dos projectes creen la incidència alhora sobre la mateixa BD: el títol
+  // porta el motor perquè dos `Date.now()` del mateix mil·lisegon no coincidisquen.
+  const title = `Fum de prova ${engine} ${Date.now()}`;
 
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
   const map = mapLocator(page, engine);
@@ -85,7 +87,7 @@ test("moure una incidència i canviar-ne el títol queda a la cronologia", async
   // Coordenades diferents per motor: dos projectes poden executar la prova alhora
   // sobre la mateixa BD i els marcadors no s'han de tapar.
   const origin = engine === "maplibre" ? { lat: 41.61, lon: 1.61 } : { lat: 41.595, lon: 1.595 };
-  const title = `Incidència mòbil ${Date.now()}`;
+  const title = `Incidència mòbil ${engine} ${Date.now()}`;
   const newTitle = `${title} (corregida)`;
 
   const created = await page.request.post("/api/incidencies", {
