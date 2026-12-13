@@ -8,6 +8,7 @@ import type { UserDraft } from "./useUserManagement";
 function NumeroField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
     <input
+      id="user-numero"
       type="text"
       inputMode="numeric"
       pattern="[0-9]*"
@@ -54,7 +55,7 @@ export function UserDraftForm({
       className={className}
     >
       <div className="text-sm font-semibold mb-2">{title}</div>
-      <label className="block text-sm text-muted mb-2">
+      <label htmlFor="user-numero" className="block text-sm text-muted mb-2">
         Número:
         <div className="flex gap-2 items-center mt-0.5">
           <span className="text-base font-semibold whitespace-nowrap">

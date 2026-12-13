@@ -84,6 +84,9 @@ Barlow 400/500/600 per a la UI i IBM Plex Mono 400/500 per a dades. Cos 16 px a
   Seccions: `p-3` dins d'un quadre, `p-4` a la pàgina.
 - **Alçada de control**: 32 px (`min-h-8`) per a tot: botons, inputs, selects i
   capçaleres d'acordió. Els quadrats de mapa fan 34 px (`w-8.5 h-8.5`).
+- **Tacte**: amb punter gruixut (`pointer: coarse`, `index.css`) tot botó,
+  select i camp puja a 44 px. És la mida que s'encerta amb guants i amb el mòbil
+  en moviment; amb ratolí es manté la densitat de 32 px.
 - **Elevació** (tokens `shadow-*`): `shadow-control` per a controls i targetes,
   `shadow-panel` per a popups i menús, `shadow-chrome` per a barres fixes i
   `shadow-sheet` per al full. No s'inventen ombres amb `shadow-[…]`.
@@ -126,6 +129,13 @@ Mai un emoji en un botó d'acció ni un `<svg>` escrit a mà dins d'un component
 
 `inputClass` (32 px, `px-2.5`, `text-base` perquè iOS no faci zoom),
 `selectClass` i `compactSelectClass` (15 px, per a files etiqueta + control).
+
+### Notificacions
+
+Els avisos (`react-toastify`, `theme="colored"`) usen els tokens de la marca
+(`ok`, `warn`, `alert` i `primary`) sobre text blanc. Els colors per defecte de
+la llibreria no arriben a 4,5:1 (el verd `#07bc0c` en fa 2,3) i es
+sobreescriuen a `index.css` amb les variables `--toastify-color-*`.
 
 ### Quadres i llistes
 

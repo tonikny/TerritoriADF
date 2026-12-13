@@ -48,10 +48,13 @@ export function hidrantMarkers(
   return features.map((feature) => {
     const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
     const maxMeters = maxMoveMeters !== null && editingId === feature.id ? maxMoveMeters : null;
+    const ui = feature.properties.ui_fields;
+    const address = `${ui.street ?? ""} ${ui.num ?? ""}`.trim();
     return {
       id: `hydrant-${feature.id}`,
       position: maxMeters !== null && draftPosition !== null ? draftPosition : origin,
       icon: hidrantIcon(feature),
+      label: `Hidrant ${address || "sense adreça"} (${ui.estat || "sense estat"})`,
       selected: selectedId === feature.id,
       ringClassName: HIDRANT_RING,
       draggable: maxMeters !== null,
@@ -94,6 +97,7 @@ export function incidenciaMarkers(
       id: `incidencia-${feature.id}`,
       position: editingThis && draftPosition !== null ? draftPosition : origin,
       icon: incidenciaIcon(feature),
+      label: `Incidència ${feature.properties.titol}`,
       selected: selectedId === feature.id,
       ringClassName: INCIDENCIA_RING,
       draggable: editingThis,
@@ -114,6 +118,7 @@ export function trackingMarkers(
   return Object.entries(positions).map(([username, tracked]) => ({
     id: `tracking-${username}`,
     position: { lat: tracked.lat, lon: tracked.lon },
+    label: `Posició de ${username}`,
     icon: trackingPin(username, ageColor(tracked.receivedAt || tracked.timestamp * 1000)),
     // Per sota dels controls de la UI (z-990); vegeu `MapMarkerSpec.zIndex`.
     zIndex: 10,
@@ -129,6 +134,7 @@ export function userMarker(
   return {
     id: "user-position",
     position,
+    label: "La meva posició",
     icon: USER_ICON,
     zIndex: 20,
     circle: accuracy
@@ -143,6 +149,7 @@ export function createMarker(position: LatLon): MapMarkerSpec {
   return {
     id: "create-position",
     position,
+    label: "Punt de creació",
     icon: CREATE_ICON,
     interactive: false,
     zIndex: 30,

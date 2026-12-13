@@ -24,8 +24,9 @@ test("la sessió, el mapa i el canvi d'ADF funcionen de punta a punta", async ({
   await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
   await expect(panel.getByText("Gestió d'usuaris")).toBeVisible();
 
-  // Canvi d'ADF pel selector de la pestanya ADF (no per URL).
-  await page.getByRole("button", { name: "ADF" }).click();
+  // Canvi d'ADF pel selector de la pestanya ADF (no per URL). El nom ha de ser
+  // exacte: a la pestanya Usuaris hi ha un botó per cada grup d'ADF.
+  await page.getByRole("button", { name: "ADF", exact: true }).click();
   await panel.getByLabel("Escull l'ADF").selectOption(String(ADF_NEIGHBOUR));
   await expect(page).toHaveTitle(/veïna/);
   await expect(page).toHaveURL(new RegExp(`adf=${ADF_NEIGHBOUR}`));

@@ -1,4 +1,12 @@
-import { forwardRef, useImperativeHandle, useRef, useState, type PointerEvent } from "react";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+} from "react";
 import { HANDLE_H, ICONS_H, BAR_HEIGHT, tabBarHeight } from "./metrics";
 import { TabBar } from "./TabBar";
 import { NodeHeader } from "./NodeHeader";
@@ -53,12 +61,42 @@ function BottomSheetView(
     tabId: string | null;
   } | null>(null);
   const dragMovedRef = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const setSnap = (h: number) => {
-    setOpen(h > closedHeight(nodeMode));
-    setHeight(h);
-    setSnapping(true);
-  };
+  const setSnap = useCallback(
+    (h: number) => {
+      setOpen(h > closedHeight(nodeMode));
+      setHeight(h);
+      setSnapping(true);
+    },
+    [nodeMode],
+  );
+
+  // V8-06: amb teclat, `Escape` tanca el full obert (o el node) igual que el
+  // gest. El full no és modal i no atrapa el focus: el mapa ha de continuar a
+  // l'abast del `Tab`. Si l'Escape ve de fora del full (el diàleg del manual és
+  // un portal a `body`), no es toca.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+      }
+      const root = rootRef.current;
+      if (root && event.target instanceof Node && !root.contains(event.target)) {
+        return;
+      }
+      if (node) {
+        node.onClose();
+      } else {
+        setSnap(snapPoints(nodeMode).closed);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, node, nodeMode, setSnap]);
 
   useImperativeHandle(
     ref,
@@ -165,6 +203,7 @@ function BottomSheetView(
 
   return (
     <div
+      ref={rootRef}
       data-bottom-sheet={open ? "open" : "closed"}
       className={`fixed inset-x-0 bottom-0 z-1000 tb:hidden flex flex-col bg-white rounded-t-xl shadow-sheet ${
         open ? "" : "h-[var(--sheet-bar-h)]"
@@ -181,8 +220,11 @@ function BottomSheetView(
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
       >
+        {/* El mànec només és un gest visual: el teclat obri i canvia de pestanya
+            amb la barra, i el tanca amb `Escape` o amb el botó del node. */}
         <div
           data-handle
+          aria-hidden="true"
           className="flex justify-center items-start pt-0.75 select-none cursor-grab"
           style={{ height: HANDLE_H }}
         >

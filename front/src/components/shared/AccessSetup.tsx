@@ -81,9 +81,10 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
 
         {username && (
           <>
-            <label className="block text-sm text-muted mb-2">
+            <label htmlFor="new-password" className="block text-sm text-muted mb-2">
               Contrasenya nova:
               <PasswordInput
+                id="new-password"
                 autoComplete="new-password"
                 minLength={minPasswordLength}
                 value={password}
@@ -92,9 +93,10 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
                 required
               />
             </label>
-            <label className="block text-sm text-muted mb-2">
+            <label htmlFor="repeat-password" className="block text-sm text-muted mb-2">
               Repeteix la contrasenya:
               <PasswordInput
+                id="repeat-password"
                 autoComplete="new-password"
                 minLength={minPasswordLength}
                 value={repeat}

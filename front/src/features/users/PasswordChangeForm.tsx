@@ -30,9 +30,10 @@ export function PasswordChangeForm({
       className="border-t border-primary bg-soft p-3"
     >
       <div className="text-sm font-semibold mb-2">Canviar contrasenya · {username}</div>
-      <label className="block text-sm text-muted mb-2">
+      <label htmlFor="current-password" className="block text-sm text-muted mb-2">
         Contrasenya actual:
         <PasswordInput
+          id="current-password"
           autoComplete="current-password"
           value={draft.current}
           onChange={(e) => onChange({ current: e.target.value })}
@@ -40,9 +41,10 @@ export function PasswordChangeForm({
           required
         />
       </label>
-      <label className="block text-sm text-muted mb-2">
+      <label htmlFor="new-password" className="block text-sm text-muted mb-2">
         Nova contrasenya:
         <PasswordInput
+          id="new-password"
           autoComplete="new-password"
           minLength={minPasswordLength}
           value={draft.next}
@@ -51,9 +53,10 @@ export function PasswordChangeForm({
           required
         />
       </label>
-      <label className="block text-sm text-muted mb-2">
+      <label htmlFor="repeat-password" className="block text-sm text-muted mb-2">
         Repeteix la nova contrasenya:
         <PasswordInput
+          id="repeat-password"
           autoComplete="new-password"
           minLength={minPasswordLength}
           value={draft.repeat}

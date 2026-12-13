@@ -127,6 +127,10 @@ export function IncidenciaEditForm({
   };
 
   return (
+    // Els clics del formulari no han d'arribar al mapa ni al panell, que els
+    // fan servir per deseleccionar. El formulari no muta res en clicar: per
+    // això no hi ha cap tecla equivalent.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- el clic no fa cap acció, només atura la propagació
     <form
       onSubmit={(e) => {
         void handleSubmit(e);

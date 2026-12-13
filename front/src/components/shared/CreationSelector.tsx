@@ -34,7 +34,8 @@ export const CreationSelector: React.FC<CreationSelectorProps> = ({
 
       <div className="flex gap-4 w-full">
         {/* Card Hidrant */}
-        <div
+        <button
+          type="button"
           className={cardClass("hydrant")}
           onMouseEnter={() => setHoveredCard("hydrant")}
           onMouseLeave={() => setHoveredCard(null)}
@@ -45,10 +46,11 @@ export const CreationSelector: React.FC<CreationSelectorProps> = ({
           <span className="text-xs text-muted leading-[1.2]">
             Registra un nou hidrant amb dades tècniques.
           </span>
-        </div>
+        </button>
 
         {/* Card Incidència */}
-        <div
+        <button
+          type="button"
           className={cardClass("incidencia")}
           onMouseEnter={() => setHoveredCard("incidencia")}
           onMouseLeave={() => setHoveredCard(null)}
@@ -59,7 +61,7 @@ export const CreationSelector: React.FC<CreationSelectorProps> = ({
           <span className="text-xs text-muted leading-[1.2]">
             Reporta un foc, obstacle, o anomalia a la zona.
           </span>
-        </div>
+        </button>
       </div>
 
       <div className="flex justify-end mt-2">

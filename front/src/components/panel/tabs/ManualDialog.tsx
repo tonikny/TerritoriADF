@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { iconButtonClass } from "@/styles/uiStyles";
@@ -119,7 +120,11 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
   const [content, setContent] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // V8-06: el focus entra al diàleg, `Tab` no en surt, `Escape` el tanca i en
+  // marxar torna a qui el tenia.
+  useFocusTrap(dialogRef, { onEscape: onClose });
 
   useEffect(() => {
     let active = true;
@@ -140,23 +145,14 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
     };
   }, [loadContent]);
 
+  // El document de sota no ha de fer scroll mentre el diàleg és obert.
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = previousOverflow;
-      opener?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   const parsed = useMemo(
     () => (content === null ? null : parseManual(content, role)),
@@ -193,6 +189,7 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
 
   return createPortal(
     <div
+      role="presentation"
       className="fixed inset-0 z-[2000] flex items-end justify-center bg-black/50 sm:items-center sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
@@ -201,6 +198,7 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="manual-dialog-title"
@@ -211,7 +209,6 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
             {label}
           </h2>
           <button
-            ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Tanca el manual"

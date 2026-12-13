@@ -81,10 +81,11 @@ export function IncidenciaList({
           {filtered.map((f) => {
             const p = f.properties;
             return (
-              <div
+              <button
                 key={f.id}
+                type="button"
                 onClick={() => onSelectIncidencia?.(f)}
-                className="px-3 py-2 border-b border-soft cursor-pointer transition-colors duration-100 hover:bg-soft"
+                className="block w-full px-3 py-2 border-b border-soft cursor-pointer text-left transition-colors duration-100 hover:bg-soft"
               >
                 <div className="flex items-start gap-2.5">
                   {/* Icona de domini: la mateixa del detall i del formulari. */}
@@ -125,7 +126,7 @@ export function IncidenciaList({
                     })}
                   </span>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>

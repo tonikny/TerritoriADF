@@ -51,7 +51,9 @@ export function TabBar({
                 // (`rounded-l-xl` + `overflow-hidden`): amb els dos radis es veia
                 // una doble corba amb un filet groc entremig.
                 `bg-primary text-accent font-semibold ${index === 0 ? "rounded-tr-lg" : "rounded-t-lg"}`
-              : "bg-transparent text-ink/65 hover:text-ink"
+              : // 65 % sobre el groc no arriba a 4,5:1; amb el 85 % es llegeix i
+                // continua semblant apagat al costat de la pestanya activa.
+                "bg-transparent text-ink/85 hover:text-ink"
           }`}
         >
           <span

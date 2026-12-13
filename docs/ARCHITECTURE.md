@@ -174,7 +174,7 @@ El motor triat també decideix què es baixa i quan. `front/src/main.tsx` resol 
 
 - vista inicial (`ViewState`) i focus (`MapFocus`);
 - ràsters base i superposicions (`MapRasterSpec`, incloent-hi WMS);
-- polígons, línies i marcadors;
+- polígons, línies i marcadors, amb un nom (`label`) per a cada marcador: Leaflet el posa a l'`alt` i MapLibre a l'`aria-label` (amb `role="img"`). A Leaflet un marcador interactiu també és al `Tab`; a MapLibre no, i el camí de teclat comú és la llista del panell;
 - callbacks de clic, context menu, long press i canvi de vista;
 - senyal d'error fatal per fer el fallback.
 
@@ -247,6 +247,8 @@ Els tests viuen al costat del codi que proven i es descobreixen sols: `npm test 
 | `front/src/features/hidrants/HidrantHistory.test.tsx`        | Historial de la fitxa: sense sessió no es pinta, la consulta no surt fins que la secció s'obre, i les files mostren l'usuari, l'acció i els canvis «abans → després» (o l'avís d'error).                                                 |
 | `front/src/features/incidencies/NovaIncidenciaForm.test.tsx` | Alta d'incidència: cos enviat (títol, tipus, prioritat, posició i ADF), visibilitat forçada del voluntari i error que no tanca el formulari.                                                                                             |
 | `front/src/components/layout/MapPanel.test.tsx`              | Composició en canviar d'ADF: es tanca el node obert i el `MapCanvas` rep les especificacions de la nova ADF.                                                                                                                             |
+| `front/src/components/shared/CreationSelector.test.tsx`      | Selector de creació: cada targeta obri el seu formulari i Cancel·lar tanca sense cridar-ne cap.                                                                                                                                          |
+| `front/src/components/panel/tabs/ManualDialog.test.tsx`      | Diàleg del manual: seccions filtrades pel rol, quadres de gestió, enllaços interns, tancament pel fons i amb `Escape`, i focus atrapat que torna a qui el tenia.                                                                         |
 | `front/src/features/monitoring/MonitoringPanel.test.tsx`     | Panell de monitoratge: porta `view_monitoring`, «Veure» amb la referència de la petició, «Resoldre», accessos, resum i l'avís de sèrie del host aturada.                                                                                 |
 | `front/src/features/monitoring/format.test.ts`               | Formats del monitoratge: temps relatiu, mil·lisegons, taxa en ‰ amb coma decimal i amplada de la barra proporcional.                                                                                                                     |
 | `front/src/features/hidrants/NewNodeForm.test.tsx`           | Alta d'hidrant des del mapa: posició del clic, camps i ADF al cos de la petició, «he revisat l'estat» amb la data d'avui, Telegram caigut que no invalida el node creat, error que no tanca el formulari i sense ADF que no crida l'API. |

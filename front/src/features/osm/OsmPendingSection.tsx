@@ -40,30 +40,33 @@ export function OsmPendingSection({
 
   return (
     <div>
-      <button
-        onClick={onToggleOpen}
-        type="button"
-        aria-expanded={isOpen}
-        className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-left bg-white hover:bg-soft cursor-pointer border-0"
-      >
-        <span className={`flex items-center gap-1.5 text-sm font-semibold ${config.color}`}>
-          <span aria-hidden className={`text-xs transition-transform ${isOpen ? "rotate-90" : ""}`}>
-            ▸
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-white hover:bg-soft">
+        <button
+          onClick={onToggleOpen}
+          type="button"
+          aria-expanded={isOpen}
+          className="min-w-0 flex-1 flex items-center text-left cursor-pointer border-0 bg-transparent p-0"
+        >
+          <span className={`flex items-center gap-1.5 text-sm font-semibold ${config.color}`}>
+            <span
+              aria-hidden
+              className={`text-xs transition-transform ${isOpen ? "rotate-90" : ""}`}
+            >
+              ▸
+            </span>
+            {config.label} ({items.length})
           </span>
-          {config.label} ({items.length})
-        </span>
+        </button>
         {isOpen && section !== "MISSING_IN_OSM" && (
-          <span
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleAll(ids);
-            }}
-            className="text-xs text-muted hover:text-ink cursor-pointer"
+          <button
+            type="button"
+            onClick={() => onToggleAll(ids)}
+            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-xs text-muted hover:text-ink"
           >
             {allSelected(ids) ? "Desseleccionar tot" : "Sel·leccionar tot"}
-          </span>
+          </button>
         )}
-      </button>
+      </div>
 
       {isOpen && (
         <div className="px-3 py-1 text-xs text-muted bg-bg/50 border-t border-border">
