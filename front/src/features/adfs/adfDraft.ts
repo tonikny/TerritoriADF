@@ -2,6 +2,8 @@
 // fora del component i es pot provar sol.
 import turfArea from "@turf/area";
 
+import type { FieldErrors } from "@/shared/ui/fieldErrors";
+
 export type AdfDraft = {
   numero: string;
   nom: string;
@@ -11,6 +13,25 @@ export type AdfDraft = {
 export type DraftMode = "create" | "edit";
 
 export const EMPTY_ADF_DRAFT: AdfDraft = { numero: "", nom: "", relations: "" };
+
+/**
+ * Regles del formulari d'ADF. Les comparteixen la vista (errors de camp) i el
+ * hook (missatge de reserva abans de cridar l'API): una sola llista de regles.
+ */
+export function adfDraftErrors(draft: AdfDraft, mode: DraftMode): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!draft.nom.trim()) {
+    errors["adf-nom"] = "El nom de l'ADF és obligatori.";
+  }
+  if (parseRelations(draft.relations).length === 0) {
+    errors["adf-relations"] = "Cal almenys una relació OSM (p. ex. R345695).";
+  }
+  const adfId = Number(draft.numero);
+  if (mode === "create" && (!Number.isInteger(adfId) || adfId < 1 || adfId > 999)) {
+    errors["adf-numero"] = "El número d'ADF ha de ser un enter entre 1 i 999.";
+  }
+  return errors;
+}
 
 export const draftFrom = (adf: { id: number; nom: string; osm_relations: string[] }): AdfDraft => ({
   numero: String(adf.id),

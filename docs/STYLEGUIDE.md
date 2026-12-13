@@ -150,11 +150,13 @@ Els errors de camp es lliguen al camp amb `aria-invalid` i `aria-describedby`, i
 den el focus al primer camp amb error. Els ajudants viuen a
 `front/src/shared/ui/fieldErrors.ts` (`fieldErrorProps` i `useFocusFirstError`) i
 el missatge, a `front/src/shared/ui/FieldError.tsx`. El missatge porta `role="alert"` i un `id` estable
-(`<camp>-error`). Els formularis amb validació pròpia porten `noValidate` perquè
+(`<camp>-error`). Si el camp té un text d'ajut, el seu `id` va també a
+`aria-describedby`, davant de l'error. Els formularis amb validació pròpia porten `noValidate` perquè
 el missatge el done l'aplicació i no el navegador. Les regles de contrasenya
 (longitud mínima i les dues noves iguals) viuen en una sola funció,
 `front/src/utils/passwordRules.ts`, que comparteixen el canvi de contrasenya,
-la pantalla d'un enllaç d'accés i el hook que envia a l'API. Un error que no és d'un camp
+la pantalla d'un enllaç d'accés i el hook que envia a l'API. Les del formulari
+d'ADF fan el mateix a `adfDraftErrors`, a `front/src/features/adfs/adfDraft.ts`. Un error que no és d'un camp
 (servidor caigut, credencials dolents) sigueu un toast o un paràgraf amb
 `role="alert"`; no es penja del camp.
 

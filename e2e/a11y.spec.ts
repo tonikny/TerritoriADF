@@ -135,6 +135,34 @@ test.describe("accessibilitat", () => {
     ).toBeVisible();
   });
 
+  test("el formulari d'un ADF nou marca els camps buits", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "ADF", exact: true }).click();
+    const panel = page.locator("aside");
+    await panel.getByRole("button", { name: "+ Nova" }).click();
+    await expect(panel.getByText("Nova ADF")).toBeVisible();
+
+    // Enviament buit: no s'ha de crear res i els tres camps queden marcats.
+    await panel.getByRole("button", { name: "Crear", exact: true }).click();
+
+    const numero = panel.getByLabel(/Número d'ADF/);
+    const nom = panel.getByLabel(/^Nom:/);
+    const relacions = panel.getByLabel(/Relacions OSM/);
+    await expect(numero).toHaveAttribute("aria-invalid", "true");
+    await expect(nom).toHaveAttribute("aria-invalid", "true");
+    await expect(relacions).toHaveAttribute("aria-invalid", "true");
+
+    // El focus va al primer camp del formulari amb error.
+    await expect(numero).toBeFocused();
+    expect(await numero.getAttribute("aria-describedby")).toBe("adf-numero-error");
+    await expect(panel.locator("#adf-numero-error")).toHaveText(/entre 1 i 999/);
+    // El text d'ajut també es descriu, abans que l'error.
+    expect(await relacions.getAttribute("aria-describedby")).toBe(
+      "adf-relations-hint adf-relations-error",
+    );
+    await expect(panel.getByText("Nova ADF")).toBeVisible();
+  });
+
   test("la pestanya Seguiment", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await page.getByRole("button", { name: "Seguiment", exact: true }).click();

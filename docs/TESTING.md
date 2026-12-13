@@ -521,7 +521,10 @@ suites.
 
 Els errors de camp es proven als formularis que els tenen: `PasswordChangeForm`
 (contrasenya curta i les dues noves diferents), `UserDraftForm` (número de tres
-xifres) i `NovaIncidenciaForm` (títol buit). El test mira `aria-invalid`, el
+xifres), `NovaIncidenciaForm` (títol buit) i `AdfDraftForm` (nom buit). A `e2e/a11y.spec.ts` hi ha
+l'enviament buit del formulari d'ADF en un navegador de debò: mira
+`aria-invalid`, el `aria-describedby` (amb el text d'ajut davant de l'error) i
+que el focus ha anat al primer camp. El test mira `aria-invalid`, el
 `aria-describedby` que apunta al missatge i que el focus ha anat al camp.
 
 Els avisos que canvien sols també es proven: el toast de desar una incidència
