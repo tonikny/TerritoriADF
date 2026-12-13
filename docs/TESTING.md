@@ -509,7 +509,7 @@ fallada i un `globalTimeout` de 3 minuts. El check es diu `Navegador
 
 `e2e/a11y.spec.ts` passa `@axe-core/playwright` sobre les pantalles que
 l'usuari fa servir de debò: el mapa amb la pestanya ADF, la fitxa d'un hidrant,
-el formulari d'una incidència, Seguiment, Usuaris, les llistes d'Informes (amb
+el formulari d'una incidència (fins al toast de desar), Seguiment, Usuaris, les llistes d'Informes (amb
 les dues seccions obertes), els Ajustos, el panell de monitoratge (amb Errors,
 Accessos i Resum oberts), l'Ajuda i el diàleg del manual. Només s'apliquen les regles
 WCAG 2.1 A i AA; qualsevol `violation` fa fallar el test amb la regla,
@@ -518,6 +518,11 @@ que a escriptori no existeix, es mira al projecte de mòbil
 (`e2e/mobile.spec.ts`): el full obert amb la pestanya ADF i amb la fitxa d'un
 hidrant. L'escaneig viu a `e2e/fixtures/a11y.ts` i el fan servir les dues
 suites.
+
+Els avisos que canvien sols també es proven: el toast de desar una incidència
+ha d'arribar amb `role="alert"`, i el progrés del push d'OSM porta el text amb
+`role="status"` i la barra amb `role="progressbar"`. Els errors escrits a la
+pantalla (formularis i avisos de sincronització) porten `role="alert"`.
 
 El que `axe` no veu no es dona per fet. L'ordre de tabulació, el focus que torna
 a qui el tenia en tancar un diàleg (`front/src/hooks/useFocusTrap.ts`) i el

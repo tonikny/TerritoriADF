@@ -119,7 +119,11 @@ export function OsmSyncPanel({
             />
           </div>
         )}
-        {loadError && <p className="m-0 mt-1 text-xs text-alert">{loadError}</p>}
+        {loadError && (
+          <p role="alert" className="m-0 mt-1 text-xs text-alert">
+            {loadError}
+          </p>
+        )}
       </div>
 
       {/* Contingut */}

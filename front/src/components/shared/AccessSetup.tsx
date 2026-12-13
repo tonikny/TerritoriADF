@@ -118,7 +118,11 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
           </>
         )}
 
-        {error && <p className="m-0 mt-3 text-alert text-sm">{error}</p>}
+        {error && (
+          <p role="alert" className="m-0 mt-3 text-alert text-sm">
+            {error}
+          </p>
+        )}
       </form>
     </div>
   );

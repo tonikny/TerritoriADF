@@ -137,6 +137,13 @@ Els avisos (`react-toastify`, `theme="colored"`) usen els tokens de la marca
 la llibreria no arriben a 4,5:1 (el verd `#07bc0c` en fa 2,3) i es
 sobreescriuen a `index.css` amb les variables `--toastify-color-*`.
 
+El contenidor posa `role="alert"` a cada avís (és el valor per defecte de
+`react-toastify`), així que un lector de pantalla el llig tot sol. Els errors
+que no van per toast, sinó escrits a la mateixa pantalla (formularis i avisos
+de sincronització), porten `role="alert"` al paràgraf o al requadre. El progrés
+d'un job porta `role="status"` al text i `role="progressbar"` amb
+`aria-valuenow` a la barra.
+
 ### Quadres i llistes
 
 `rounded-lg` + `border border-border-strong` + `shadow-control` per als quadres;

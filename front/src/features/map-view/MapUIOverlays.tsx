@@ -94,7 +94,10 @@ export function MapUIOverlays({
       )}
 
       {hidrantsError && (
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 bg-alert/90 text-white px-4 py-2 rounded-lg z-990 text-sm">
+        <div
+          role="alert"
+          className="absolute top-24 left-1/2 -translate-x-1/2 bg-alert/90 text-white px-4 py-2 rounded-lg z-990 text-sm"
+        >
           Error: {hidrantsError}
         </div>
       )}

@@ -113,7 +113,7 @@ test.describe("accessibilitat", () => {
     await expectAccessible(page, "la fitxa del hidrant");
   });
 
-  test("recorregut 3: el formulari d'una incidència", async ({ page, engine }) => {
+  test("recorregut 3: el formulari d'una incidència", async ({ page, engine }, testInfo) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await openMapMenu(page, engine);
 
@@ -122,6 +122,17 @@ test.describe("accessibilitat", () => {
     await expect(panel.getByLabel(/Títol de la incidència/)).toBeVisible();
 
     await expectAccessible(page, "el formulari d'incidència");
+
+    // En desar, el toast ha d'arribar tot sol al lector: el contenidor hi posa
+    // `role="alert"`. Es mira el nom accessible, no la classe del contenidor.
+    await panel
+      .getByLabel(/Títol de la incidència/)
+      .fill(`Incidència d'accessibilitat (${testInfo.project.name})`);
+    await panel.getByLabel(/Observacions inicials/).fill("Provat pel test d'accessibilitat.");
+    await panel.getByRole("button", { name: "Reportar Incidència" }).click();
+    await expect(
+      page.getByRole("alert").filter({ hasText: "Incidència reportada amb èxit!" }),
+    ).toBeVisible();
   });
 
   test("la pestanya Seguiment", async ({ page, engine }) => {

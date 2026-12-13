@@ -219,7 +219,7 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
         </header>
         <div className="overflow-y-auto px-4 py-3 sm:px-6">
           {failed && (
-            <p className="text-sm text-alert">
+            <p role="alert" className="text-sm text-alert">
               No s'ha pogut carregar el manual. Tanca'l i torna-lo a obrir.
             </p>
           )}
