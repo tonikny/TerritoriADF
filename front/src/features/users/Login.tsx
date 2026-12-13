@@ -1,38 +1,27 @@
 import type { SessionResponse } from "@territoriadf/contracts/users";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { apiErrorMessage, request } from "@/shared/api/client";
 import { inputClass, primaryButtonClass } from "@/styles/uiStyles";
-import { fieldErrorProps, useFocusFirstError, type FieldErrors } from "@/shared/ui/fieldErrors";
-import { FieldError } from "@/shared/ui/FieldError";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
 import { APP_NAME } from "@/utils/appInfo";
 
+/**
+ * Entrada amb usuari i contrasenya. Els dos camps són `required`: el navegador
+ * ja atura l'enviament, enfoca el camp buit i l'anuncia. Un error de
+ * credencials no és d'un camp, i va per toast.
+ */
 export const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const formRef = useRef<HTMLFormElement>(null);
-  useFocusFirstError(formRef, errors);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const next: FieldErrors = {};
-    if (!username.trim()) {
-      next.username = "Escriu l'usuari.";
-    }
-    if (!password) {
-      next.password = "Escriu la contrasenya.";
-    }
-    setErrors(next);
-    if (Object.keys(next).length > 0) {
-      return;
-    }
     setLoading(true);
 
     try {
@@ -52,8 +41,6 @@ export const Login: React.FC = () => {
   return (
     <div className="p-2.5">
       <form
-        ref={formRef}
-        noValidate
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
@@ -69,15 +56,10 @@ export const Login: React.FC = () => {
             id="username"
             type="text"
             value={username}
-            onChange={(e) => {
-              setUsername(e.target.value);
-              setErrors({});
-            }}
+            onChange={(e) => setUsername(e.target.value)}
             required
             className={`${inputClass} p-2!`}
-            {...fieldErrorProps("username", errors)}
           />
-          <FieldError field="username" errors={errors} />
         </div>
 
         <div className="flex flex-col gap-1.25">
@@ -87,15 +69,10 @@ export const Login: React.FC = () => {
           <PasswordInput
             id="password"
             value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setErrors({});
-            }}
+            onChange={(e) => setPassword(e.target.value)}
             required
             className={`${inputClass} p-2!`}
-            {...fieldErrorProps("password", errors)}
           />
-          <FieldError field="password" errors={errors} />
         </div>
 
         <button type="submit" disabled={loading} className={`${primaryButtonClass} mt-2.5`}>

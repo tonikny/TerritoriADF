@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { ADF_PRIMARY, HIDRANT_PRIMARY } from "./fixtures/accounts";
+import { ADF_PRIMARY, E2E_PASSWORD, HIDRANT_PRIMARY } from "./fixtures/accounts";
 import { expectAccessible } from "./fixtures/a11y";
 import { expect, mapLocator, test, type MapEngine } from "./fixtures/test";
 
@@ -161,6 +161,35 @@ test.describe("accessibilitat", () => {
       "adf-relations-hint adf-relations-error",
     );
     await expect(panel.getByText("Nova ADF")).toBeVisible();
+  });
+
+  test("el canvi de contrasenya marca les dues que no coincideixen", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Usuaris", exact: true }).click();
+    const panel = page.locator("aside");
+
+    // L'admin no té ADF: el seu usuari és al grup «Sense ADF», que neix plegat.
+    await panel.getByRole("button", { name: /^Sense ADF/ }).click();
+    const selfRow = panel.getByText("admin", { exact: true }).locator("../..");
+    await selfRow.getByRole("button", { name: "Editar l'usuari" }).click();
+    await expect(panel.getByText("Canviar contrasenya · admin")).toBeVisible();
+
+    const current = panel.getByLabel(/Contrasenya actual/);
+    const next = panel.getByLabel(/^Nova contrasenya/);
+    const repeat = panel.getByLabel(/Repeteix la nova contrasenya/);
+    await current.fill(E2E_PASSWORD);
+    await next.fill("nova-segura-2026");
+    await repeat.fill("nova-segura-2027");
+
+    // Les dues noves no coincideixen: no s'ha d'enviar res al servidor.
+    await panel.getByRole("button", { name: "Guardar", exact: true }).click();
+
+    await expect(repeat).toHaveAttribute("aria-invalid", "true");
+    await expect(next).not.toHaveAttribute("aria-invalid", "true");
+    await expect(repeat).toBeFocused();
+    expect(await repeat.getAttribute("aria-describedby")).toBe("repeat-password-error");
+    await expect(panel.locator("#repeat-password-error")).toHaveText(/no coincideixen/);
+    await expect(panel.getByText("Contrasenya actualitzada")).toHaveCount(0);
   });
 
   test("la pestanya Seguiment", async ({ page, engine }) => {
