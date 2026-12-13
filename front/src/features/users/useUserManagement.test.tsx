@@ -208,14 +208,18 @@ describe("useUserManagement", () => {
 
     act(() => result.current.startSelfEdit());
     act(() =>
-      result.current.updatePasswordDraft({ current: "vella", next: "nova-1", repeat: "nova-2" }),
+      result.current.updatePasswordDraft({
+        current: "vella",
+        next: "nova-segura-1",
+        repeat: "nova-segura-2",
+      }),
     );
     await act(async () => {
       await result.current.submitPassword(submitEvent);
     });
 
     expect(authApi.changePassword).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledWith("Les contrasenyes noves no coincideixen");
+    expect(toast.error).toHaveBeenCalledWith("Les contrasenyes noves no coincideixen.");
   });
 
   it("canvia la contrasenya amb els noms que espera l'API", async () => {

@@ -1,5 +1,5 @@
 import type React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useIncidencies } from "./useIncidencies";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdf } from "@/contexts/AdfContext";
@@ -11,6 +11,8 @@ import {
   selectClass,
 } from "@/styles/uiStyles";
 import { CoordinatesLabel } from "@/shared/ui/CoordinatesLabel";
+import { fieldErrorProps, useFocusFirstError, type FieldErrors } from "@/shared/ui/fieldErrors";
+import { FieldError } from "@/shared/ui/FieldError";
 import { logError } from "@/utils/log";
 import {
   PRIORITATS_INCIDENCIA,
@@ -44,9 +46,17 @@ export const NovaIncidenciaForm = ({ lat, lon, onClose }: NovaIncidenciaFormProp
   const [titol, setTitol] = useState("");
   const [comentari, setComentari] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, errors);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!titol.trim()) {
+      setErrors({ titol: "Escriu un títol per a la incidència." });
+      return;
+    }
+    setErrors({});
     setIsSubmitting(true);
 
     try {
@@ -72,6 +82,8 @@ export const NovaIncidenciaForm = ({ lat, lon, onClose }: NovaIncidenciaFormProp
 
   return (
     <form
+      ref={formRef}
+      noValidate
       onSubmit={(e) => {
         void handleSubmit(e);
       }}
@@ -83,14 +95,20 @@ export const NovaIncidenciaForm = ({ lat, lon, onClose }: NovaIncidenciaFormProp
       <label className="text-sm text-muted mb-2">
         Títol de la incidència:
         <input
+          id="incidencia-titol"
           type="text"
           value={titol}
-          onChange={(e) => setTitol(e.target.value)}
+          onChange={(e) => {
+            setTitol(e.target.value);
+            setErrors({});
+          }}
           placeholder="Ex: Fum a prop de Can Gall"
           className={inputClass}
           required
+          {...fieldErrorProps("titol", errors)}
         />
       </label>
+      <FieldError field="titol" errors={errors} />
 
       {/* Tipus d'Incidència */}
       <label className="text-sm text-muted mb-2">

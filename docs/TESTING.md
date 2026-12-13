@@ -519,6 +519,11 @@ que a escriptori no existeix, es mira al projecte de mòbil
 hidrant. L'escaneig viu a `e2e/fixtures/a11y.ts` i el fan servir les dues
 suites.
 
+Els errors de camp es proven als formularis que els tenen: `PasswordChangeForm`
+(contrasenya curta i les dues noves diferents), `UserDraftForm` (número de tres
+xifres) i `NovaIncidenciaForm` (títol buit). El test mira `aria-invalid`, el
+`aria-describedby` que apunta al missatge i que el focus ha anat al camp.
+
 Els avisos que canvien sols també es proven: el toast de desar una incidència
 ha d'arribar amb `role="alert"`, i el progrés del push d'OSM porta el text amb
 `role="status"` i la barra amb `role="progressbar"`. Els errors escrits a la

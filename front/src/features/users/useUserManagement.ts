@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { changePassword } from "@/shared/api/auth";
 import { viewerKey } from "@/shared/query/keys";
 import { adfLabel } from "@/utils/adfLabel";
+import { passwordErrors } from "@/utils/passwordRules";
 import { createAccessLink } from "./api";
 import { buildUsername, parseUsername } from "./userIdentity";
 import { useUserMutations, useUsers } from "./useUsers";
@@ -198,8 +199,10 @@ export function useUserManagement() {
     if (!pwDraft) {
       return;
     }
-    if (pwDraft.next !== pwDraft.repeat) {
-      toast.error("Les contrasenyes noves no coincideixen");
+    const invalid = passwordErrors(pwDraft, minPasswordLength);
+    const firstMessage = Object.values(invalid)[0];
+    if (firstMessage) {
+      toast.error(firstMessage);
       return;
     }
     setPwSubmitting(true);

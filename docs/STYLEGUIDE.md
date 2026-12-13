@@ -144,6 +144,20 @@ de sincronització), porten `role="alert"` al paràgraf o al requadre. El progr�
 d'un job porta `role="status"` al text i `role="progressbar"` amb
 `aria-valuenow` a la barra.
 
+### Formularis
+
+Els errors de camp es lliguen al camp amb `aria-invalid` i `aria-describedby`, i
+den el focus al primer camp amb error. Els ajudants viuen a
+`front/src/shared/ui/fieldErrors.ts` (`fieldErrorProps` i `useFocusFirstError`) i
+el missatge, a `front/src/shared/ui/FieldError.tsx`. El missatge porta `role="alert"` i un `id` estable
+(`<camp>-error`). Els formularis amb validació pròpia porten `noValidate` perquè
+el missatge el done l'aplicació i no el navegador. Les regles de contrasenya
+(longitud mínima i les dues noves iguals) viuen en una sola funció,
+`front/src/utils/passwordRules.ts`, que comparteixen el canvi de contrasenya,
+la pantalla d'un enllaç d'accés i el hook que envia a l'API. Un error que no és d'un camp
+(servidor caigut, credencials dolents) sigueu un toast o un paràgraf amb
+`role="alert"`; no es penja del camp.
+
 ### Quadres i llistes
 
 `rounded-lg` + `border border-border-strong` + `shadow-control` per als quadres;

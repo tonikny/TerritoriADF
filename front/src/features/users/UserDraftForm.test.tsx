@@ -90,8 +90,21 @@ describe("UserDraftForm", () => {
     expect(onChange).toHaveBeenCalledWith({ role: "coordinador" });
   });
 
+  it("demana les tres xifres amb l'error lligat al camp", () => {
+    const { onSubmit } = renderForm({ draft: { numero: "", gi: false, role: "voluntari" } });
+
+    submit();
+
+    const numero = screen.getByPlaceholderText("---");
+    expect(numero.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = numero.getAttribute("aria-describedby");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toContain("tres xifres");
+    expect(document.activeElement).toBe(numero);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("envia el formulari i, mentre desa, bloqueja el botó", () => {
-    const { onSubmit } = renderForm();
+    const { onSubmit } = renderForm({ draft: { numero: "001", gi: false, role: "voluntari" } });
 
     submit();
 

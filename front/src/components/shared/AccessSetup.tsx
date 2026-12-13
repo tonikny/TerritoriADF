@@ -1,12 +1,15 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { apiErrorMessage, request } from "@/shared/api/client";
+import { fieldErrorProps, useFocusFirstError, type FieldErrors } from "@/shared/ui/fieldErrors";
+import { FieldError } from "@/shared/ui/FieldError";
 import { inputClass, primaryButtonClass } from "@/styles/uiStyles";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
 import { enterApp } from "@/utils/urlRoute";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { APP_NAME } from "@/utils/appInfo";
+import { passwordErrors } from "@/utils/passwordRules";
 
 /**
  * Pantalla d'un enllaç d'accés (/acces/<token>): l'usuari hi tria la seva contrasenya.
@@ -20,7 +23,10 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, errors);
 
   useEffect(() => {
     let cancelled = false;
@@ -46,8 +52,14 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
     if (saving) {
       return;
     }
-    if (password !== repeat) {
-      setError("Les contrasenyes no coincideixen");
+    // Ací no hi ha contrasenya actual: només es valida la nova i la repetició.
+    const next = passwordErrors({ current: "", next: password, repeat }, minPasswordLength, {
+      requireCurrent: false,
+    });
+    setErrors(next);
+    if (Object.keys(next).length > 0) {
+      // L'error antic del servidor ja no descriu el que passa ara.
+      setError(null);
       return;
     }
 
@@ -69,6 +81,8 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-soft font-sans">
       <form
+        ref={formRef}
+        noValidate
         onSubmit={(e) => {
           void submit(e);
         }}
@@ -88,11 +102,16 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
                 autoComplete="new-password"
                 minLength={minPasswordLength}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setErrors({});
+                }}
                 className={`${inputClass} bg-white`}
                 required
+                {...fieldErrorProps("new-password", errors)}
               />
             </label>
+            <FieldError field="new-password" errors={errors} />
             <label htmlFor="repeat-password" className="block text-sm text-muted mb-2">
               Repeteix la contrasenya:
               <PasswordInput
@@ -100,11 +119,16 @@ export const AccessSetup: React.FC<{ token: string }> = ({ token }) => {
                 autoComplete="new-password"
                 minLength={minPasswordLength}
                 value={repeat}
-                onChange={(e) => setRepeat(e.target.value)}
+                onChange={(e) => {
+                  setRepeat(e.target.value);
+                  setErrors({});
+                }}
                 className={`${inputClass} bg-white`}
                 required
+                {...fieldErrorProps("repeat-password", errors)}
               />
             </label>
+            <FieldError field="repeat-password" errors={errors} />
             <button
               type="submit"
               disabled={saving}

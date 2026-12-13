@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Incidencia } from "@territoriadf/contracts/incidencies";
 import type { LatLon } from "@/map/core/types";
 import { useIncidencies } from "./useIncidencies";
@@ -10,6 +10,8 @@ import {
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
+import { fieldErrorProps, useFocusFirstError, type FieldErrors } from "@/shared/ui/fieldErrors";
+import { FieldError } from "@/shared/ui/FieldError";
 import {
   displayCategoria,
   ESTATS_INCIDENCIA,
@@ -45,6 +47,9 @@ export function IncidenciaEditForm({
   const [newVisibilitat, setNewVisibilitat] = useState<string>(incidencia.visibilitat);
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, errors);
 
   const positionChanged =
     draftPosition !== null &&
@@ -64,6 +69,11 @@ export function IncidenciaEditForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
+    if (!newTitol.trim()) {
+      setErrors({ titol: "Escriu un títol per a la incidència." });
+      return;
+    }
+    setErrors({});
     if (!hasChanges) {
       return;
     }
@@ -132,6 +142,8 @@ export function IncidenciaEditForm({
     // això no hi ha cap tecla equivalent.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- el clic no fa cap acció, només atura la propagació
     <form
+      ref={formRef}
+      noValidate
       onSubmit={(e) => {
         void handleSubmit(e);
       }}
@@ -145,13 +157,19 @@ export function IncidenciaEditForm({
         <label className="text-sm text-muted flex flex-col gap-1">
           Títol:
           <input
+            id="incidencia-edit-titol"
             type="text"
             value={newTitol}
-            onChange={(e) => setNewTitol(e.target.value)}
+            onChange={(e) => {
+              setNewTitol(e.target.value);
+              setErrors({});
+            }}
             className={inputClass}
             required
+            {...fieldErrorProps("titol", errors)}
           />
         </label>
+        <FieldError field="titol" errors={errors} />
 
         <label className="text-sm text-muted flex flex-col gap-1">
           Tipus d'incidència:
