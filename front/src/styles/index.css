@@ -104,6 +104,70 @@
   --toastify-color-success: #1f7a4d;
   --toastify-color-warning: #9a5b00;
   --toastify-color-error: #b3261e;
+
+  /* Avís flotant: el de sèrie va enganxat a la vora del viewport, amb una
+     cantonada de 6 px i una ombra curta. Aquí se separa de la vora (12 px),
+     arrodoneix com els panells i projecta una ombra llarga i suau que el
+     desenganxa del mapa. `--safe-top` hi manté el marge de la barra d'estat. */
+  --toastify-toast-offset: 12px;
+  --toastify-toast-top: calc(var(--safe-top) + var(--toastify-toast-offset));
+  --toastify-toast-bd-radius: var(--radius-xl);
+  --toastify-toast-width: 360px;
+  --toastify-toast-padding: 14px 16px;
+  --toastify-toast-min-height: 56px;
+  --toastify-toast-shadow:
+    0 2px 6px rgb(22 36 27 / 0.12), 0 16px 40px -12px rgb(22 36 27 / 0.45);
+}
+
+/* La fila clara a dalt de la vora fa que l'avís sembli una targeta enlaire i
+   no un pegat pla sobre l'ortofoto. La dreta reserva l'espai de la X: la
+   llibreria la posa en absolut, i sense aquest coixí el missatge hi passava per
+   sota quan era llarg. El coixí és exactament el quadre de la X (32 px a 4 px de
+   la vora) més 4 px, així el text té tota l'amplada que pot. */
+.Toastify__toast {
+  padding-right: 2.5rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--toastify-toast-shadow);
+}
+
+/* La icona fa 14×16 px i no cal més quadre; amb ratolí 32 px n'hi ha prou. */
+.Toastify__close-button {
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+}
+
+/* Amb el dit la X creix fins a l'objectiu tàctil de 44 px i el text hi deixa
+   només 2 px: el mínim perquè no es toquin. */
+@media (pointer: coarse) {
+  .Toastify__toast {
+    padding-right: 2.875rem;
+  }
+
+  .Toastify__close-button {
+    top: 0;
+    right: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Al mòbil la llibreria estira l'avís de vora a vora i li treu la cantonada.
+   Amb el marge lateral i la cantonada flota igual que a l'escriptori. */
+@media only screen and (max-width: 480px) {
+  .Toastify__toast {
+    width: calc(100vw - 2 * var(--toastify-toast-offset));
+    margin-inline: var(--toastify-toast-offset);
+    margin-bottom: 0.5rem;
+    border-radius: var(--toastify-toast-bd-radius);
+  }
+
+  .Toastify__toast-container--top-center {
+    top: calc(var(--safe-top) + var(--toastify-toast-offset));
+  }
 }
 
 /* Objectius tàctils (V8-06): amb el dit cap control baixa de 44 px, la mida que
