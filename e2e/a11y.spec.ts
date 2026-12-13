@@ -1,19 +1,30 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { ADF_PRIMARY, HIDRANT_PRIMARY } from "./fixtures/accounts";
 import { expectAccessible } from "./fixtures/a11y";
 import { expect, mapLocator, test, type MapEngine } from "./fixtures/test";
 
 /**
- * Accessibilitat automatitzada (V8-06): `axe` sobre els quatre recorreguts
- * d'escriptori que l'usuari fa de debò (mapa, fitxa d'hidrant, escriptura d'una
- * incidència i el diàleg del manual). El bottomsheet de mòbil es mira a
- * `mobile.spec.ts`.
+ * Accessibilitat automatitzada (V8-06): `axe` sobre les pantalles d'escriptori
+ * que l'usuari fa de debò (mapa, fitxa d'hidrant, escriptura d'una incidència,
+ * Informes, Ajustos, monitoratge, Ajuda i el diàleg del manual). Les seccions
+ * plegables s'obren abans d'escanejar: el contingut tancat no es pinta. El
+ * bottomsheet de mòbil es mira a `mobile.spec.ts`.
  *
  * Açò no substitueix la passada manual amb teclat: axe no veu si el focus es
  * perd, si una ordre de tabulació no té sentit o si el contrast d'una ortofoto
  * tapa un control.
  */
+
+/** Obre una secció plegable del panell pel títol (pot portar un comptador al darrere). */
+async function openSection(panel: Locator, title: string): Promise<void> {
+  const header = panel.getByRole("button", { name: new RegExp(`^${title}`) }).first();
+  await expect(header).toBeVisible();
+  if ((await header.getAttribute("aria-expanded")) !== "true") {
+    await header.click();
+  }
+  await expect(header).toHaveAttribute("aria-expanded", "true");
+}
 
 /**
  * Obre el menú contextual del mapa.
@@ -110,6 +121,54 @@ test.describe("accessibilitat", () => {
     await expect(panel.getByLabel(/Títol de la incidència/)).toBeVisible();
 
     await expectAccessible(page, "el formulari d'incidència");
+  });
+
+  test("les llistes d'Informes", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Informes" }).click();
+    const panel = page.locator("aside");
+    await openSection(panel, "Hidrants");
+    await openSection(panel, "Incidències");
+    // La llista arriba de l'informe; sense esperar-la s'escanejaria el buit.
+    await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
+
+    await expectAccessible(page, "Informes");
+  });
+
+  test("els Ajustos", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Ajustos" }).click();
+    const panel = page.locator("aside");
+    for (const title of ["Aparença", "Motor de mapa", "Notificacions de Telegram"]) {
+      await openSection(panel, title);
+    }
+
+    await expectAccessible(page, "Ajustos");
+  });
+
+  test("el panell de monitoratge", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Ajustos" }).click();
+    const panel = page.locator("aside");
+    for (const title of ["Errors", "Accessos", "Resum"]) {
+      await openSection(panel, title);
+    }
+    // Els filtres només surten amb les dades carregades.
+    await expect(panel.getByLabel("Filtra els errors per estat")).toBeVisible();
+    await expect(panel.getByLabel("Filtra els accessos per resultat")).toBeVisible();
+    await expect(panel.getByLabel("Període del resum")).toBeVisible();
+
+    await expectAccessible(page, "el panell de monitoratge");
+  });
+
+  test("l'Ajuda", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Ajuda" }).click();
+    const panel = page.locator("aside");
+    await openSection(panel, "Llegenda");
+    await expect(panel.getByText(/Operatiu \(revisat/)).toBeVisible();
+
+    await expectAccessible(page, "Ajuda");
   });
 
   test("recorregut 4: el diàleg del manual", async ({ page, engine }) => {

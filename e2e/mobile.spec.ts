@@ -116,7 +116,7 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
 
 /**
  * Accessibilitat del bottomsheet (V8-06): `axe` sobre el full obert, que és el
- * que veu el mòbil de debò. Els quatre recorreguts d'escriptori són a
+ * que veu el mòbil de debò. Les pantalles d'escriptori són a
  * `a11y.spec.ts` i no poden cobrir aquest panell, que a escriptori no existeix.
  */
 test.describe("accessibilitat del bottomsheet", () => {
