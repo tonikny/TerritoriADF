@@ -7,7 +7,8 @@ import { expect, mapLocator, test, type MapEngine } from "./fixtures/test";
 /**
  * Accessibilitat automatitzada (V8-06): `axe` sobre les pantalles d'escriptori
  * que l'usuari fa de debò (mapa, fitxa d'hidrant, escriptura d'una incidència,
- * Informes, Ajustos, monitoratge, Ajuda i el diàleg del manual). Les seccions
+ * Informes, Ajustos, monitoratge, Ajuda, Seguiment, Usuaris i el diàleg del
+ * manual). Les seccions
  * plegables s'obren abans d'escanejar: el contingut tancat no es pinta. El
  * bottomsheet de mòbil es mira a `mobile.spec.ts`.
  *
@@ -121,6 +122,27 @@ test.describe("accessibilitat", () => {
     await expect(panel.getByLabel(/Títol de la incidència/)).toBeVisible();
 
     await expectAccessible(page, "el formulari d'incidència");
+  });
+
+  test("la pestanya Seguiment", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Seguiment", exact: true }).click();
+    const panel = page.locator("aside");
+    await expect(panel.getByText("Seguiment OwnTracks")).toBeVisible();
+    await openSection(panel, "Usuaris connectats");
+    await openSection(panel, "Seguiment compartit");
+
+    await expectAccessible(page, "Seguiment");
+  });
+
+  test("la pestanya Usuaris", async ({ page, engine }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "Usuaris", exact: true }).click();
+    const panel = page.locator("aside");
+    await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
+    await expect(panel.getByText("Gestió d'usuaris")).toBeVisible();
+
+    await expectAccessible(page, "Usuaris");
   });
 
   test("les llistes d'Informes", async ({ page, engine }) => {
