@@ -193,9 +193,14 @@
   }
 
   /* Els controls propis del motor (zoom i brúixola) no són objectius de
-     formulari: es queden amb la mida que els dona Leaflet o MapLibre. */
-  .leaflet-control-zoom a,
-  .maplibregl-ctrl-group button {
+     formulari: es queden amb la mida que els dona Leaflet o MapLibre. Els
+     selectors porten la classe del botó perquè guanyin a `[role="button"]:not(…)`,
+     que té més pes que un simple `.leaflet-control-zoom a`. */
+  .leaflet-control-zoom a.leaflet-control-zoom-in,
+  .leaflet-control-zoom a.leaflet-control-zoom-out,
+  .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in,
+  .maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out,
+  .maplibregl-ctrl-group button.maplibregl-ctrl-compass {
     min-width: 0;
     min-height: 0;
   }
