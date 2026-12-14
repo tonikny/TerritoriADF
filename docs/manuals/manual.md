@@ -37,7 +37,7 @@ Quan obres un hidrant o una incidència, el contingut del panell canvia per la s
 - **Zoom:** botons `+` i `−`, o els dits (pinça) al mòbil.
 - **Moure't:** arrossega el mapa.
 - **Capes** (icona de capes, a dalt a la dreta): mapa base (OpenStreetMap, OpenTopoMap, Raster IGN, Ortoimagen IGN), superposicions tècniques (risc d'incendi, perill, probabilitat d'ignició, biomassa) i què es veu (hidrants i incidències). Amb el motor MapLibre també hi ha **Relleu 3D** i el seu botó **x2**.
-- **Mesura i rumb** (icona de regla, a dalt a la dreta): toca el mapa per marcar l'inici i torna-hi per marcar el final. Al panell petit surt la distància i l'orientació en graus (0° = nord, 90° = est). El botó de GPS de cada fila posa aquell extrem a la teva posició, la paperera esborra els dos punts i la X tanca la mesura.
+- **Mesura i rumb** (icona de regla, a dalt a la dreta): toca el mapa per marcar l'inici i torna-hi per marcar el final. Al panell petit surt la distància i l'orientació en graus (0° = nord, 90° = est). El botó de GPS de cada fila posa aquell extrem a la teva posició, la paperera esborra els dos punts i la X tanca la mesura. Amb el GPS actiu, la fitxa d'un hidrant i la d'una incidència també diu a quina distància i en quin rumb tens el punt, i la xifra es mou mentre camines. Al teclat, `Esc` tanca la mesura i `Supr` esborra els punts.
 - **Pantalla completa:** amplia el mapa a tota la pantalla. Es torna a prémer per sortir.
 - **Escala i zoom** es mostren a baix a l'esquerra.
 

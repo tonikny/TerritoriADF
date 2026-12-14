@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
 import { distanceMeters } from "@/map/core/geometry";
@@ -58,15 +58,52 @@ export function useMapBearing({
     setEnd(null);
   }, []);
 
+  /** Tanca l'eina i esborra els punts; no fa cap avís. */
+  const close = useCallback(() => {
+    setActive(false);
+    clearPoints();
+  }, [clearPoints]);
+
   /** Obre o tanca l'eina; no fa cap avís, l'estat es llegeix al panell. */
   const toggle = useCallback(() => {
     if (active) {
-      setActive(false);
-      clearPoints();
+      close();
       return;
     }
     setActive(true);
-  }, [active, clearPoints]);
+  }, [active, close]);
+
+  // Amb l'eina oberta, `Esc` la tanca i `Supr` esborra els punts. No s'actua
+  // quan l'usuari escriu en un camp ni quan és dins d'un diàleg: allà `Esc` ja
+  // té un altre amo.
+  useEffect(() => {
+    if (!active) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest("input, textarea, select, [contenteditable='true'], [role='dialog']")
+      ) {
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      } else if (event.key === "Delete") {
+        event.preventDefault();
+        clearPoints();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [active, clearPoints, close]);
 
   /**
    * Posa un extrem al GPS propi i encén el seguiment si estava apagat. És
@@ -128,6 +165,7 @@ export function useMapBearing({
     from,
     to,
     toggle,
+    close,
     mark,
     useOwnPosition,
     clearPoints,

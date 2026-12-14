@@ -159,6 +159,44 @@ describe("useMapBearing", () => {
     expect(result.current.end).toBeNull();
   });
 
+  it("Escape tanca l'eina i Supr esborra els punts", () => {
+    const { result } = setup({ position: null, tracking: false });
+
+    act(() => result.current.toggle());
+    act(() => result.current.mark(start));
+    act(() => result.current.mark(end));
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete" }));
+    });
+    expect(result.current.active).toBe(true);
+    expect(result.current.end).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(result.current.active).toBe(false);
+    expect(result.current.start).toBeNull();
+  });
+
+  it("les tecles no actuen amb l'eina tancada ni des d'un camp d'escriptura", () => {
+    const { result } = setup({ position: null, tracking: false });
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(result.current.active).toBe(false);
+
+    act(() => result.current.toggle());
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(result.current.active).toBe(true);
+    input.remove();
+  });
+
   it("accepta un segon clic al mateix lloc quan ja ha passat l'estona", () => {
     vi.useFakeTimers();
     const { result } = setup({ position: null, tracking: false });

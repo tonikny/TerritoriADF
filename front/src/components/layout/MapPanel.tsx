@@ -290,7 +290,7 @@ function MapPanelView() {
         canEdit,
         isAdmin: user?.role === "admin",
         hasUser: !!user,
-        hasLocation: !!tracking.position,
+        ownPosition: tracking.position,
         showRoute,
         setShowRoute,
       })}

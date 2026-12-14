@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
+import { bearingLabel } from "@/map/core/bearing";
+import type { LatLon } from "@/map/core/types";
 import { getHidrantDisplayData, getHidrantImages } from "./hidrantDisplay";
 import { HidrantImages } from "./HidrantImages";
 import { QuickStatusButtons } from "./QuickStatusButtons";
@@ -13,6 +15,7 @@ export function HidrantInfoView({
   showRoute,
   setShowRoute,
   hasLocation,
+  ownPosition,
   showRouteButton,
   onQuickStatus,
 }: {
@@ -22,11 +25,15 @@ export function HidrantInfoView({
   showRoute?: boolean | undefined;
   setShowRoute?: ((v: boolean) => void) | undefined;
   hasLocation?: boolean | undefined;
+  /** Posició pròpia mentre el GPS és actiu: afegeix distància i rumb. */
+  ownPosition?: LatLon | null | undefined;
   showRouteButton?: boolean | undefined;
   onQuickStatus: (isOperative: boolean) => void;
 }) {
   const props = feature.properties;
   const displayData = getHidrantDisplayData(props.ui_fields);
+  const [lon, lat] = feature.geometry.coordinates;
+  const ownLabel = ownPosition ? bearingLabel(ownPosition, { lat, lon }) : null;
 
   return (
     <>
@@ -43,6 +50,7 @@ export function HidrantInfoView({
             ))}
           </div>
         </div>
+        {ownLabel && <div className="text-xs text-muted">a {ownLabel}</div>}
         <HidrantImages images={getHidrantImages(props.osm_tags)} />
       </div>
 

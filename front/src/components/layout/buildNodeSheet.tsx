@@ -4,6 +4,7 @@ import { HidrantSyncActions } from "@/features/osm/HidrantSyncActions";
 import { CreateNodePanel } from "@/components/panel/CreateNodePanel";
 import { createTitle } from "@/components/panel/createTitle";
 import type { useMapSheet } from "@/features/map-view/useMapSheet";
+import type { LatLon } from "@/map/core/types";
 import { emojiPrioritatIncidencia } from "@/utils/incidenciaConstants";
 
 import type { PanelNode } from "./types";
@@ -18,7 +19,7 @@ export function buildNodeSheet({
   canEdit,
   isAdmin,
   hasUser,
-  hasLocation,
+  ownPosition,
   showRoute,
   setShowRoute,
 }: {
@@ -26,7 +27,8 @@ export function buildNodeSheet({
   canEdit: boolean;
   isAdmin: boolean;
   hasUser: boolean;
-  hasLocation: boolean;
+  /** Posició pròpia mentre el GPS és actiu; dona la distància i el rumb a la fitxa. */
+  ownPosition: LatLon | null;
   showRoute: boolean;
   setShowRoute: (value: boolean) => void;
 }): PanelNode | null {
@@ -46,7 +48,8 @@ export function buildNodeSheet({
           setDraftPosition={sheet.setDraftPosition}
           showRoute={showRoute}
           setShowRoute={setShowRoute}
-          hasLocation={hasLocation}
+          hasLocation={!!ownPosition}
+          ownPosition={ownPosition}
         />
       ),
       onClose: close,
@@ -70,7 +73,8 @@ export function buildNodeSheet({
           setDraftPosition={sheet.setIncidenciaDraftPosition}
           showRoute={showRoute}
           setShowRoute={setShowRoute}
-          hasLocation={hasLocation}
+          hasLocation={!!ownPosition}
+          ownPosition={ownPosition}
           showRouteButton={hasUser}
         />
       ),

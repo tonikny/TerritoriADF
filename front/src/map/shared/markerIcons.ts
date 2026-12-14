@@ -52,11 +52,14 @@ export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
   const prioritat = feature.properties.prioritat?.toUpperCase();
   const emoji = emojiTipusIncidencia(feature.properties.tipus);
   const glow = prioritat === "ALTA" ? "0 0 10px red" : "0 0 5px orange";
+  // Leaflet no posa `alt` a les icones HTML (només a les imatges), així que el
+  // nom accessible del marcador surt d'aquí i no de l'emoji sol.
+  const label = escapeXml(`Incidència ${feature.properties.titol}`);
 
   return {
     kind: "html",
     className: "incidencia-marker",
-    html: `<div style="font-size:28px;display:flex;justify-content:center;align-items:center;filter:drop-shadow(2px 2px 2px rgba(0,0,0,0.5));text-shadow:${glow};">${emoji}</div>`,
+    html: `<div role="img" aria-label="${label}" style="font-size:28px;display:flex;justify-content:center;align-items:center;filter:drop-shadow(2px 2px 2px rgba(0,0,0,0.5));text-shadow:${glow};">${emoji}</div>`,
     size: [30, 30],
     anchor: [15, 15],
   };

@@ -1,4 +1,6 @@
 import type { Incidencia, IncidenciaEvent } from "@territoriadf/contracts/incidencies";
+import { bearingLabel } from "@/map/core/bearing";
+import type { LatLon } from "@/map/core/types";
 import { Timeline } from "./Timeline";
 import { NodeActions } from "@/shared/ui/NodeActions";
 import { getIncidenciaShareUrl } from "@/utils/urlParams";
@@ -28,6 +30,7 @@ export function IncidenciaInfoView({
   showRoute,
   setShowRoute,
   hasLocation,
+  ownPosition,
   showRouteButton,
 }: {
   incidencia: Incidencia;
@@ -36,6 +39,8 @@ export function IncidenciaInfoView({
   showRoute?: boolean | undefined;
   setShowRoute?: ((v: boolean) => void) | undefined;
   hasLocation?: boolean | undefined;
+  /** Posició pròpia mentre el GPS és actiu: afegeix distància i rumb. */
+  ownPosition?: LatLon | null | undefined;
   showRouteButton?: boolean | undefined;
 }) {
   const rows: Array<[string, string]> = [
@@ -47,6 +52,9 @@ export function IncidenciaInfoView({
     ["Creada", formatDate(incidencia.creat_at)],
     ["Actualitzada", formatDate(incidencia.actualitzat_at)],
   ];
+  const ownLabel = ownPosition
+    ? bearingLabel(ownPosition, { lat: incidencia.lat, lon: incidencia.lon })
+    : null;
 
   return (
     <>
@@ -62,6 +70,8 @@ export function IncidenciaInfoView({
           ))}
         </div>
       </div>
+
+      {ownLabel && <div className="text-xs text-muted">a {ownLabel}</div>}
 
       {loadingEvents ? (
         <div className="text-muted text-sm">Carregant historial...</div>
