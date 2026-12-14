@@ -174,17 +174,21 @@
 
 /* Objectius tàctils (V8-06): amb el dit cap control baixa de 44 px, la mida que
    s'encerta amb guants i amb el mòbil en moviment. Amb ratolí i llapis es manté
-   la densitat de 32 px del sistema, que és la que cap al panell lateral. */
+   la densitat de 32 px del sistema, que és la que cap al panell lateral.
+
+   Dues excepcions: els marcadors del mapa (Leaflet els posa `role="button"` i
+   la mida mínima estirava la icona de l'hidrant, només amb el dit) i els botons
+   amb `compact-tap`, que són dins d'un requadre petit i es queden a 32 px. */
 @media (pointer: coarse) {
-  button,
+  button:not(.compact-tap),
   select,
-  [role="button"],
+  [role="button"]:not(.compact-tap, .leaflet-marker-icon),
   input:not([type="checkbox"]):not([type="radio"]) {
     min-height: 2.75rem;
   }
 
-  button,
-  [role="button"] {
+  button:not(.compact-tap),
+  [role="button"]:not(.compact-tap, .leaflet-marker-icon) {
     min-width: 2.75rem;
   }
 }

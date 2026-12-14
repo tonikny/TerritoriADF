@@ -9,9 +9,13 @@ import type { MeasureEndpoint, MeasureState } from "./useMapBearing";
 
 const legendClass = "text-xs font-semibold uppercase tracking-[0.08em] text-primary";
 
-/** Botons d'icona sense requadre: dins del panell només han de destacar al passar-hi. */
+/**
+ * Botons d'icona sense requadre: dins del panell només han de destacar al
+ * passar-hi. `compact-tap` els manté a 32 px amb el dit; amb els 44 px de sèrie
+ * el panell creixia molt al mòbil.
+ */
 const bareIconButtonClass =
-  "inline-flex items-center justify-center bg-transparent border-0 p-0.5 leading-none cursor-pointer text-muted hover:text-ink";
+  "compact-tap inline-flex min-h-8 min-w-8 items-center justify-center bg-transparent border-0 p-0 leading-none cursor-pointer text-muted hover:text-ink";
 
 /** Què ha de fer l'usuari ara; `null` quan ja hi ha els dos punts. */
 function hintFor(measure: MeasureState): string | null {
@@ -85,7 +89,7 @@ export function MeasurePanel({ measure }: { measure: MeasureState }) {
 
   return (
     <div className="w-52 overflow-hidden rounded-lg border border-border-strong bg-white/95 text-sm leading-none shadow-panel">
-      <div className="flex items-center gap-0 bg-warn/15 px-2 py-0.5">
+      <div className="flex items-center gap-0.5 bg-warn/15 px-2 py-1">
         <p className={`${legendClass} m-0 mr-auto`}>Mesura</p>
         <button
           type="button"
@@ -107,13 +111,13 @@ export function MeasurePanel({ measure }: { measure: MeasureState }) {
         </button>
       </div>
 
-      <div className="flex flex-col px-2 pt-1.5 pb-0.5">
+      <div className="flex flex-col gap-1 px-2 pt-1.5 pb-1">
         <EndpointRow measure={measure} endpoint="start" />
         <EndpointRow measure={measure} endpoint="end" />
 
-        {label && <p className="m-0 text-base leading-none font-semibold">{label}</p>}
+        {label && <p className="m-0 text-center text-base leading-none font-semibold">{label}</p>}
         {hint && (
-          <p className="m-0 mt-0.5 text-[11px] leading-tight text-muted/70" aria-live="polite">
+          <p className="m-0 text-xs leading-tight text-muted/80" aria-live="polite">
             {hint}
           </p>
         )}

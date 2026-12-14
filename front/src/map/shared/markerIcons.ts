@@ -14,7 +14,7 @@ export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
 function translucentPin(url: string): MarkerIcon {
   return {
     kind: "html",
-    html: `<img src="${url}" width="25" height="41" alt="" style="display:block;opacity:0.85">`,
+    html: `<img src="${url}" width="25" height="41" alt="" style="display:block;opacity:0.7">`,
     size: [25, 41],
     anchor: [12, 41],
   };
