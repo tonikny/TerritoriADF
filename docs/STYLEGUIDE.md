@@ -84,6 +84,9 @@ Barlow 400/500/600 per a la UI i IBM Plex Mono 400/500 per a dades. Cos 16 px a
   Seccions: `p-3` dins d'un quadre, `p-4` a la pàgina.
 - **Alçada de control**: 32 px (`min-h-8`) per a tot: botons, inputs, selects i
   capçaleres d'acordió. Els quadrats de mapa fan 34 px (`w-8.5 h-8.5`).
+- **Tacte**: amb punter gruixut (`pointer: coarse`, `index.css`) tot botó,
+  select i camp puja a 44 px. És la mida que s'encerta amb guants i amb el mòbil
+  en moviment; amb ratolí es manté la densitat de 32 px.
 - **Elevació** (tokens `shadow-*`): `shadow-control` per a controls i targetes,
   `shadow-panel` per a popups i menús, `shadow-chrome` per a barres fixes i
   `shadow-sheet` per al full. No s'inventen ombres amb `shadow-[…]`.
@@ -126,6 +129,36 @@ Mai un emoji en un botó d'acció ni un `<svg>` escrit a mà dins d'un component
 
 `inputClass` (32 px, `px-2.5`, `text-base` perquè iOS no faci zoom),
 `selectClass` i `compactSelectClass` (15 px, per a files etiqueta + control).
+
+### Notificacions
+
+Els avisos (`react-toastify`, `theme="colored"`) usen els tokens de la marca
+(`ok`, `warn`, `alert` i `primary`) sobre text blanc. Els colors per defecte de
+la llibreria no arriben a 4,5:1 (el verd `#07bc0c` en fa 2,3) i es
+sobreescriuen a `index.css` amb les variables `--toastify-color-*`.
+
+El contenidor posa `role="alert"` a cada avís (és el valor per defecte de
+`react-toastify`), així que un lector de pantalla el llig tot sol. Els errors
+que no van per toast, sinó escrits a la mateixa pantalla (formularis i avisos
+de sincronització), porten `role="alert"` al paràgraf o al requadre. El progrés
+d'un job porta `role="status"` al text i `role="progressbar"` amb
+`aria-valuenow` a la barra.
+
+### Formularis
+
+Els errors de camp es lliguen al camp amb `aria-invalid` i `aria-describedby`, i
+den el focus al primer camp amb error. Els ajudants viuen a
+`front/src/shared/ui/fieldErrors.ts` (`fieldErrorProps` i `useFocusFirstError`) i
+el missatge, a `front/src/shared/ui/FieldError.tsx`. El missatge porta `role="alert"` i un `id` estable
+(`<camp>-error`). Si el camp té un text d'ajut, el seu `id` va també a
+`aria-describedby`, davant de l'error. Els formularis amb validació pròpia porten `noValidate` perquè
+el missatge el done l'aplicació i no el navegador. Les regles de contrasenya
+(longitud mínima i les dues noves iguals) viuen en una sola funció,
+`front/src/utils/passwordRules.ts`, que comparteixen el canvi de contrasenya,
+la pantalla d'un enllaç d'accés i el hook que envia a l'API. Les del formulari
+d'ADF fan el mateix a `adfDraftErrors`, a `front/src/features/adfs/adfDraft.ts`. Un error que no és d'un camp
+(servidor caigut, credencials dolents) sigueu un toast o un paràgraf amb
+`role="alert"`; no es penja del camp.
 
 ### Quadres i llistes
 

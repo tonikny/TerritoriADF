@@ -16,6 +16,8 @@ type MarkerProps = {
   icon: unknown;
   draggable?: boolean;
   interactive?: boolean;
+  keyboard?: boolean;
+  alt?: string;
   zIndexOffset?: number;
   eventHandlers?: {
     click?: () => void;
@@ -153,7 +155,18 @@ describe("LeafletMarker", () => {
     expect(captured.markers).toHaveLength(2);
     expect(captured.divIcons[0]).toMatchObject({ html: '<div class="ring-selected"></div>' });
     expect(captured.markers[0]?.interactive).toBe(false);
+    expect(captured.markers[0]?.keyboard).toBe(false);
     expect(captured.markers[1]?.interactive).toBe(true);
+  });
+
+  it("el nom del spec arriba com a alt i un marcador decoratiu no entra al Tab", () => {
+    render(<LeafletMarker spec={spec({ label: "Hidrant Major 3" })} />);
+    expect(mainMarker().alt).toBe("Hidrant Major 3");
+    expect(mainMarker().keyboard).toBe(true);
+    cleanup();
+
+    render(<LeafletMarker spec={spec({ interactive: false })} />);
+    expect(mainMarker().keyboard).toBe(false);
   });
 
   it("el clic del marcador només informa si és interactiu", () => {

@@ -2,6 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 import { reactRefresh } from "eslint-plugin-react-refresh";
+import jsxA11y from "eslint-plugin-jsx-a11y";
 import globals from "globals";
 import prettier from "eslint-config-prettier";
 
@@ -138,11 +139,18 @@ export default tseslint.config(
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh.plugin,
+      "jsx-a11y": jsxA11y,
     },
 
     rules: {
       ...reactHooks.configs.recommended.rules,
       ...reactRefresh.configs.vite().rules,
+      // V8-06: el que es pot detectar mirant el JSX (etiqueta sense text, imatge
+      // sense `alt`, `aria-*` incoherent, clic sense teclat) falla al lint.
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // Les etiquetes del projecte porten el text en dues línies (un `span` dins
+      // d'un altre); amb la profunditat per defecte (2) el text no es veu.
+      "jsx-a11y/label-has-associated-control": ["error", { depth: 4 }],
 
       eqeqeq: "error",
       curly: "error",
@@ -212,6 +220,18 @@ export default tseslint.config(
     files: ["src/**/*.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-restricted-imports": ["error", { patterns: [noParentImports] }],
+    },
+  },
+
+  // Els tests munten elements falsos (un div que fa de marcador, per exemple)
+  // per provar l'enllaç d'esdeveniments: allà el JSX no és la interfície que
+  // veu ningú i les regles d'interacció no hi diuen res.
+  {
+    files: ["src/**/*.test.{ts,tsx}"],
+    rules: {
+      "jsx-a11y/click-events-have-key-events": "off",
+      "jsx-a11y/no-static-element-interactions": "off",
+      "jsx-a11y/no-noninteractive-element-interactions": "off",
     },
   },
 

@@ -9,6 +9,11 @@ import { inputClass, primaryButtonClass } from "@/styles/uiStyles";
 import { PasswordInput } from "@/shared/ui/PasswordInput";
 import { APP_NAME } from "@/utils/appInfo";
 
+/**
+ * Entrada amb usuari i contrasenya. Els dos camps són `required`: el navegador
+ * ja atura l'enviament, enfoca el camp buit i l'anuncia. Un error de
+ * credencials no és d'un camp, i va per toast.
+ */
 export const Login: React.FC = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

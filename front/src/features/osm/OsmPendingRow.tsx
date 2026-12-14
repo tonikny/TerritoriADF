@@ -39,7 +39,13 @@ export function OsmPendingRow({
   return (
     <div className="flex items-start gap-2 px-3 py-2 border-t border-border">
       {section !== "MISSING_IN_OSM" && (
-        <input type="checkbox" checked={selected} onChange={onToggle} className="mt-0.5" />
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggle}
+          aria-label={`Selecciona ${label}`}
+          className="mt-0.5"
+        />
       )}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">

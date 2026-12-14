@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import turfCircle from "@turf/circle";
 import { Layer, Marker, Popup, Source } from "@vis.gl/react-maplibre";
 import type { Marker as MaplibreMarkerInstance, Popup as MaplibrePopupInstance } from "maplibre-gl";
@@ -97,7 +97,33 @@ function CircleShape({ spec }: { spec: MapMarkerSpec }) {
 export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
   const [popupOpen, setPopupOpen] = useState(false);
   const markerRef = useRef<MaplibreMarkerInstance>(null);
+  const [markerElement, setMarkerElement] = useState<HTMLElement | null>(null);
   const popupRef = useRef<MaplibrePopupInstance>(null);
+
+  // MapLibre crea el botó del marcador amb un nom genèric (en anglès). El `label`
+  // del spec el substitueix, igual que l'`alt` de Leaflet. Cal un estat i no un
+  // efecte sobre el ref: el marcador es crea quan el mapa ja és a punt, i el ref
+  // no fa tornar a executar res.
+  const attachMarker = useCallback((instance: MaplibreMarkerInstance | null) => {
+    markerRef.current = instance;
+    setMarkerElement(instance?.getElement() ?? null);
+  }, []);
+
+  useEffect(() => {
+    if (!markerElement) {
+      return;
+    }
+    if (spec.label) {
+      // `role="img"` i no `button`: MapLibre no posa el marcador al `Tab`, i un
+      // botó que no es pot activar amb el teclat enganyaria. El nom descriu el
+      // punt; per operar-hi, el teclat fa servir la llista del panell.
+      markerElement.setAttribute("role", "img");
+      markerElement.setAttribute("aria-label", spec.label);
+    } else {
+      markerElement.removeAttribute("role");
+      markerElement.removeAttribute("aria-label");
+    }
+  }, [markerElement, spec.label]);
   const icon = spec.icon;
   // MapLibre només admet ancoratges centrats; desplacem el marcador perquè
   // qualsevol `icon.anchor` (com la punta de la cua d'OwnTracks) quedi al punt.
@@ -149,7 +175,7 @@ export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
         </Marker>
       )}
       <Marker
-        ref={markerRef}
+        ref={attachMarker}
         longitude={spec.position.lon}
         latitude={spec.position.lat}
         anchor="center"

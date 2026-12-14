@@ -72,6 +72,19 @@ afterEach(() => {
 });
 
 describe("NovaIncidenciaForm", () => {
+  it("el títol buit es marca i el focus hi va", () => {
+    renderForm();
+
+    submit();
+
+    const titol = screen.getByLabelText(/Títol de la incidència/);
+    expect(titol.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = titol.getAttribute("aria-describedby");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toContain("Escriu un títol");
+    expect(document.activeElement).toBe(titol);
+    expect(api.createIncidencia).not.toHaveBeenCalled();
+  });
+
   it("envia la incidència amb el que s'ha omplert i la visibilitat triada", async () => {
     api.createIncidencia.mockResolvedValue({ id: "i1" });
     api.getIncidencies.mockResolvedValue([]);

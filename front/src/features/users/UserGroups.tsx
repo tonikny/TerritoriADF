@@ -101,24 +101,19 @@ export function UserGroups({ m, currentUserId }: { m: UserManagement; currentUse
             key={adfId}
             className="border border-border-strong rounded-lg shadow-control mb-2 overflow-hidden"
           >
-            <div
-              onClick={() => m.toggleGroup(adfId)}
-              aria-expanded={isOpen}
-              className="flex justify-between items-center gap-2 px-3 py-2 bg-white hover:bg-soft cursor-pointer text-base font-semibold leading-tight"
-            >
-              <span>
+            <div className="flex justify-between items-center gap-2 px-3 py-2 bg-white hover:bg-soft text-base font-semibold leading-tight">
+              <button
+                type="button"
+                onClick={() => m.toggleGroup(adfId)}
+                aria-expanded={isOpen}
+                className="min-w-0 flex-1 cursor-pointer border-0 bg-transparent p-0 text-left text-base font-semibold leading-tight text-ink"
+              >
                 {adfId === 0 ? "Sense ADF" : m.adfNom(adfId)}{" "}
                 <span className="text-muted">({users.length})</span>
-              </span>
+              </button>
               <span className="flex items-center gap-2">
                 {isOpen && adfId !== 0 && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      m.startCreate(adfId);
-                    }}
-                    className={primaryButtonClass}
-                  >
+                  <button onClick={() => m.startCreate(adfId)} className={primaryButtonClass}>
                     Nou
                   </button>
                 )}

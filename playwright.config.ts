@@ -67,7 +67,7 @@ export default defineConfig({
       // sencera: només els recorreguts que toquen mapa, escriptura, permisos i
       // el panell d'OSM, que ha de funcionar igual amb els dos motors.
       name: "chromium-maplibre",
-      testMatch: /(smoke|incidencies|monitoring|permissions|osmPush)\.spec\.ts/,
+      testMatch: /(a11y|smoke|incidencies|monitoring|permissions|osmPush)\.spec\.ts/,
       use: { browserName: "chromium", storageState: storagePath("admin") },
       metadata: { engine: "maplibre", layout: "desktop" },
       dependencies: ["setup"],

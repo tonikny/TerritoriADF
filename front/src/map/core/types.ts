@@ -59,6 +59,8 @@ export type MapMarkerSpec = {
   id: string;
   position: LatLon;
   icon: MarkerIcon;
+  /** Nom per a lectors de pantalla i teclat (l'adaptador el posa a l'`alt`). */
+  label?: string | undefined;
   /** Anell de selecció dibuixat sota el marcador (classe CSS pròpia). */
   selected?: boolean | undefined;
   ringClassName?: string | undefined;

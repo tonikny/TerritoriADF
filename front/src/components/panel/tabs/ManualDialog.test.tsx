@@ -128,6 +128,33 @@ describe("ManualDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("atrapa el focus dins del diàleg i el torna en tancar", async () => {
+    const opener = document.createElement("button");
+    opener.textContent = "Obre el manual";
+    document.body.append(opener);
+    opener.focus();
+
+    const { unmount } = render(<ManualDialog manual={manual("public")} onClose={() => {}} />);
+    await screen.findByRole("button", { name: /1\. Públic/ });
+
+    const close = screen.getByRole("button", { name: "Tanca el manual" });
+    expect(document.activeElement).toBe(close);
+
+    const dialog = screen.getByRole("dialog");
+    const focusables = dialog.querySelectorAll<HTMLElement>("button");
+    const last = focusables[focusables.length - 1]!;
+    last.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it("tanca amb Escape", async () => {
     const onClose = vi.fn();
     render(<ManualDialog manual={manual("public")} onClose={onClose} />);

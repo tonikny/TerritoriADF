@@ -141,8 +141,12 @@ export function LayersPanel({
                 <>
                   <div className="my-1 border-t border-soft" />
                   <div className="flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 py-1 pr-1.5 pl-1.5 leading-tight">
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                    <label
+                      htmlFor="terrain-enabled"
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2"
+                    >
                       <input
+                        id="terrain-enabled"
                         type="checkbox"
                         checked={terrainEnabled}
                         onChange={(event) => onTerrainEnabledChange(event.target.checked)}
@@ -153,7 +157,7 @@ export function LayersPanel({
                         <span className="text-xs text-muted">Terreny i ombres</span>
                       </span>
                     </label>
-                    <label
+                    <div
                       className={`flex shrink-0 items-center gap-1 ${
                         terrainEnabled ? "cursor-pointer" : "cursor-not-allowed opacity-50"
                       }`}
@@ -168,7 +172,7 @@ export function LayersPanel({
                         aria-label="Duplica l'exageració del relleu"
                       />
                       <span className="text-xs font-semibold">x2</span>
-                    </label>
+                    </div>
                   </div>
                 </>
               )}

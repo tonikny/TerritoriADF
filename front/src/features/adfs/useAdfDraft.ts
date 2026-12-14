@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { adfLabel } from "@/utils/adfLabel";
 import { logError } from "@/utils/log";
 import {
+  adfDraftErrors,
   boundaryAreaKm2,
   draftFrom,
   EMPTY_ADF_DRAFT,
@@ -80,21 +81,17 @@ export function useAdfDraft() {
       return;
     }
 
+    // Les regles són les mateixes que les de la vista: el formulari ja les ha
+    // mirat, però el hook no es refia de cap cridada.
+    const invalid = adfDraftErrors(draft, draftMode);
+    const firstMessage = Object.values(invalid)[0];
+    if (firstMessage) {
+      toast.error(firstMessage);
+      return;
+    }
     const nom = draft.nom.trim();
-    if (!nom) {
-      toast.error("El nom de l'ADF és obligatori");
-      return;
-    }
     const relations = parseRelations(draft.relations);
-    if (relations.length === 0) {
-      toast.error("Cal almenys una relació OSM (p. ex. R345695)");
-      return;
-    }
     const adfId = Number(draft.numero);
-    if (draftMode === "create" && (!Number.isInteger(adfId) || adfId < 1 || adfId > 999)) {
-      toast.error("El número d'ADF ha de ser un enter entre 1 i 999");
-      return;
-    }
     const relationsChanged =
       draftMode === "edit" &&
       JSON.stringify(activeAdf?.osm_relations ?? []) !== JSON.stringify(relations);

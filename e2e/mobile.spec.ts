@@ -1,4 +1,5 @@
 import { ADF_PRIMARY, HIDRANT_PRIMARY } from "./fixtures/accounts";
+import { expectAccessible } from "./fixtures/a11y";
 import { HIDRANTS_PER_PUSH, seedPushAdf, withPushSlot } from "./fixtures/push";
 import { expect, test } from "./fixtures/test";
 
@@ -19,7 +20,7 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
     await expect(map).toBeVisible();
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "closed");
 
-    await page.getByRole("button", { name: "ADF" }).click();
+    await page.getByRole("button", { name: "ADF", exact: true }).click();
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
     await expect(panel.getByLabel("Escull l'ADF")).toBeVisible();
 
@@ -31,7 +32,27 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
     expect(sheetBox!.height).toBeLessThan(mapBox!.height);
 
     // Un toc per sobre del full tanca el panell (el mapa continua interactiu).
-    await map.click({ position: { x: 24, y: Math.round((mapBox!.height * 0.2) | 0) } });
+    // Es prova en dos punts: una notificació d'un job d'OSM d'un altre projecte
+    // pot estar al damunt del primer i menjar-se el toc.
+    const points: Array<[number, number]> = [
+      [0.08, 0.35],
+      [0.5, 0.25],
+    ];
+    for (const [fx, fy] of points) {
+      await map.click({
+        position: {
+          x: Math.round(mapBox!.width * fx),
+          y: Math.round(mapBox!.height * fy),
+        },
+      });
+      const closed = await expect(sheet)
+        .toHaveAttribute("data-bottom-sheet", "closed", { timeout: 2_000 })
+        .then(() => true)
+        .catch(() => false);
+      if (closed) {
+        break;
+      }
+    }
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "closed");
   });
 
@@ -59,7 +80,7 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
 
     await withPushSlot(async () => {
       await page.goto(`/?adf=${adfId}&engine=${engine}`);
-      await page.getByRole("button", { name: "ADF" }).click();
+      await page.getByRole("button", { name: "ADF", exact: true }).click();
       // `panel` és el full inferior en aquest projecte: si el contingut es veu,
       // és que el panell d'OSM és dins del full.
       await expect(panel).toHaveAttribute("data-bottom-sheet", "open");
@@ -90,5 +111,29 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
     await page.getByRole("button", { name: "Usuaris" }).click();
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
     await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
+  });
+});
+
+/**
+ * Accessibilitat del bottomsheet (V8-06): `axe` sobre el full obert, que és el
+ * que veu el mòbil de debò. Les pantalles d'escriptori són a
+ * `a11y.spec.ts` i no poden cobrir aquest panell, que a escriptori no existeix.
+ */
+test.describe("accessibilitat del bottomsheet", () => {
+  test("la pestanya ADF amb el full obert", async ({ page, engine, panel }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+    await page.getByRole("button", { name: "ADF", exact: true }).click();
+    await expect(panel).toHaveAttribute("data-bottom-sheet", "open");
+    await expect(panel.getByLabel("Escull l'ADF")).toBeVisible();
+
+    await expectAccessible(page, "el bottomsheet amb la pestanya ADF");
+  });
+
+  test("la fitxa del hidrant amb el full obert", async ({ page, engine, panel }) => {
+    await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}&engine=${engine}`);
+    await expect(panel).toHaveAttribute("data-bottom-sheet", "open");
+    await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
+
+    await expectAccessible(page, "el bottomsheet amb la fitxa del hidrant");
   });
 });

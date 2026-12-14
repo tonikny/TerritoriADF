@@ -70,10 +70,11 @@ export function HidrantList({
             const diameters = ui.diameters ? ui.diameters.split(";").join(", ") + " mm" : "";
             const isOutOfService = ui.estat === "Fora de servei";
             return (
-              <div
+              <button
                 key={f.id}
+                type="button"
                 onClick={() => onSelectNode?.(f)}
-                className="flex items-center gap-3 px-3 py-2.5 border-b border-soft cursor-pointer transition-colors duration-100 hover:bg-soft"
+                className="flex w-full items-center gap-3 px-3 py-2.5 border-b border-soft cursor-pointer text-left transition-colors duration-100 hover:bg-soft"
               >
                 <img
                   src={getHidrantIconUrl(getHidrantStatus(ui))}
@@ -102,7 +103,7 @@ export function HidrantList({
                     )}
                   </div>
                 </div>
-              </div>
+              </button>
             );
           })
         )}

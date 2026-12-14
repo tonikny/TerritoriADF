@@ -15,14 +15,16 @@ export function ConnectedUsersList({
       ) : (
         <ul className="m-0 p-0 list-none divide-y divide-soft">
           {users.map((p) => (
-            <li
-              key={p.username}
-              onClick={() => onCenter(p.username)}
-              className="flex justify-between items-center px-3 py-2.5 cursor-pointer hover:bg-soft"
-              title="Centra el mapa en aquesta posició"
-            >
-              <span className="text-sm font-medium text-ink">{p.username}</span>
-              <span className="text-sm text-muted">{timeAgo(p.ts)}</span>
+            <li key={p.username}>
+              <button
+                type="button"
+                onClick={() => onCenter(p.username)}
+                className="flex w-full justify-between items-center px-3 py-2.5 cursor-pointer border-0 bg-transparent text-left hover:bg-soft"
+                title="Centra el mapa en aquesta posició"
+              >
+                <span className="text-sm font-medium text-ink">{p.username}</span>
+                <span className="text-sm text-muted">{timeAgo(p.ts)}</span>
+              </button>
             </li>
           ))}
         </ul>

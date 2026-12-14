@@ -121,6 +121,23 @@ describe("MaplibreMarker", () => {
     expect(captured.marker?.offset).toEqual([0, -16]);
   });
 
+  it("posa el label del spec com a nom accessible del marcador", () => {
+    render(<MaplibreMarker spec={spec({ label: "Hidrant Major 3" })} />);
+
+    const element = screen.getByTestId("marker");
+    expect(element.getAttribute("role")).toBe("img");
+    expect(element.getAttribute("aria-label")).toBe("Hidrant Major 3");
+  });
+
+  it("treu el nom si el spec no en porta", () => {
+    const { rerender } = render(<MaplibreMarker spec={spec({ label: "Hidrant Major 3" })} />);
+    rerender(<MaplibreMarker spec={spec()} />);
+
+    const element = screen.getByTestId("marker");
+    expect(element.hasAttribute("role")).toBe(false);
+    expect(element.hasAttribute("aria-label")).toBe(false);
+  });
+
   it("un clic crida el clic del spec i obre el popup", () => {
     const onClick = vi.fn();
     render(<MaplibreMarker spec={spec({ onClick, popup: <p>Fitxa</p> })} />);

@@ -3,8 +3,8 @@
 // Canvi de la contrasenya pròpia: el camp «actual» és el que valida el backend
 // i la longitud mínima ve de `/api/config`. El test comprova els tres camps,
 // l'atribut de longitud mínima, l'ull que mostra el text, l'enviament i el
-// bloqueig mentre es desa. La comparació de les dues contrasenyes noves viu al
-// hook, no aquí: aquest formulari només recull i envia.
+// bloqueig mentre es desa. La comparació de les dues contrasenyes noves es fa
+// ací per poder-la lligar al camp; el hook la torna a mirar abans de l'API.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
@@ -97,8 +97,37 @@ describe("PasswordChangeForm", () => {
     expect(onChange).toHaveBeenNthCalledWith(3, { repeat: "nova-segura-1" });
   });
 
+  it("lliga l'error al camp i hi porta el focus", () => {
+    const { onSubmit } = renderForm({
+      draft: { current: "vella-segura", next: "nova-segura-1", repeat: "una-altra-12" },
+    });
+
+    submit();
+
+    const repeat = input(/Repeteix la nova contrasenya/);
+    expect(repeat.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = repeat.getAttribute("aria-describedby");
+    expect(describedBy).toBe("repeat-password-error");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toContain(
+      "Les contrasenyes noves no coincideixen.",
+    );
+    expect(document.activeElement).toBe(repeat);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("demana la longitud mínima abans d'enviar", () => {
+    renderForm({ draft: { current: "vella", next: "curta", repeat: "curta" } });
+
+    submit();
+
+    expect(input(/Nova contrasenya/).getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText(/almenys 12 caràcters/)).toBeTruthy();
+  });
+
   it("envia el formulari i, mentre desa, bloqueja el botó", () => {
-    const { onSubmit } = renderForm();
+    const { onSubmit } = renderForm({
+      draft: { current: "vella-segura", next: "nova-segura-1", repeat: "nova-segura-1" },
+    });
 
     submit();
 

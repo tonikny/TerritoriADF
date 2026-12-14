@@ -111,7 +111,7 @@ describe("useAdfDraft", () => {
       await result.current.submitDraft(submitEvent);
     });
 
-    expect(toast.error).toHaveBeenCalledWith("El nom de l'ADF és obligatori");
+    expect(toast.error).toHaveBeenCalledWith("El nom de l'ADF és obligatori.");
     expect(mutations.create.mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,7 @@ describe("useAdfDraft", () => {
       await result.current.submitDraft(submitEvent);
     });
 
-    expect(toast.error).toHaveBeenCalledWith("Cal almenys una relació OSM (p. ex. R345695)");
+    expect(toast.error).toHaveBeenCalledWith("Cal almenys una relació OSM (p. ex. R345695).");
     expect(mutations.create.mutateAsync).not.toHaveBeenCalled();
   });
 
@@ -137,7 +137,7 @@ describe("useAdfDraft", () => {
       await result.current.submitDraft(submitEvent);
     });
 
-    expect(toast.error).toHaveBeenCalledWith("El número d'ADF ha de ser un enter entre 1 i 999");
+    expect(toast.error).toHaveBeenCalledWith("El número d'ADF ha de ser un enter entre 1 i 999.");
     expect(mutations.create.mutateAsync).not.toHaveBeenCalled();
   });
 

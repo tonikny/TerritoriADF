@@ -31,11 +31,20 @@ export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMa
         />
       )}
       {spec.selected && spec.ringClassName && (
-        <Marker position={position} icon={ringIcon(spec.ringClassName)} interactive={false} />
+        <Marker
+          position={position}
+          icon={ringIcon(spec.ringClassName)}
+          interactive={false}
+          keyboard={false}
+        />
       )}
       <Marker
         position={position}
         icon={toLeafletIcon(spec.icon)}
+        // Leaflet posa `role="button"` i `tabindex` a tots els marcadors: amb
+        // `alt` el botó té nom, i un marcador decoratiu no entra al `Tab`.
+        alt={spec.label ?? "Marcador del mapa"}
+        keyboard={spec.interactive !== false}
         draggable={Boolean(spec.draggable)}
         interactive={spec.interactive !== false}
         zIndexOffset={spec.zIndex ?? 0}

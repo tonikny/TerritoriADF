@@ -40,7 +40,7 @@ afterEach(() => {
 
 describe("AdfDraftForm", () => {
   it("a l'alta, escriu els camps, els passa al formulari i envia", () => {
-    const { onSubmit, onChange } = renderForm();
+    const { onChange } = renderForm();
 
     expect(screen.getByText("Nova ADF")).toBeTruthy();
     expect((screen.getByLabelText(/Número d'ADF/) as HTMLInputElement).value).toBe("");
@@ -52,10 +52,27 @@ describe("AdfDraftForm", () => {
 
     expect(onChange).toHaveBeenCalledWith({ nom: "Solsonès" });
     expect(onChange).toHaveBeenCalledWith({ relations: "R1, R2" });
+  });
+
+  it("envia quan els camps són vàlids", () => {
+    const { onSubmit } = renderForm({ draft: DRAFT });
 
     submit();
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("lliga l'error al camp buit i hi porta el focus", () => {
+    const { onSubmit } = renderForm({ draft: { numero: "278", nom: "  ", relations: "R1" } });
+
+    submit();
+
+    const nom = screen.getByLabelText(/^Nom:/);
+    expect(nom.getAttribute("aria-invalid")).toBe("true");
+    const describedBy = nom.getAttribute("aria-describedby");
+    expect(document.getElementById(describedBy ?? "")?.textContent).toContain("obligatori");
+    expect(document.activeElement).toBe(nom);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("només accepta tres xifres al número", () => {

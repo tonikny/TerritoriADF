@@ -55,7 +55,10 @@ export function HidrantSyncNotices({
       )}
 
       {status === "ERROR" && error?.kind === "error" && (
-        <div className="text-sm bg-alert/10 border border-alert/30 rounded-lg p-2 text-alert">
+        <div
+          role="alert"
+          className="text-sm bg-alert/10 border border-alert/30 rounded-lg p-2 text-alert"
+        >
           {error.message}
         </div>
       )}
