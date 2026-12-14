@@ -16,6 +16,7 @@ export const IncidenciaInfo = ({
   showRoute,
   setShowRoute,
   hasLocation,
+  ownPosition,
   showRouteButton,
   canEdit,
   editing,
@@ -28,6 +29,8 @@ export const IncidenciaInfo = ({
   showRoute?: boolean | undefined;
   setShowRoute?: ((v: boolean) => void) | undefined;
   hasLocation?: boolean | undefined;
+  /** Posició pròpia mentre el GPS és actiu: afegeix distància i rumb. */
+  ownPosition?: LatLon | null;
   showRouteButton?: boolean | undefined;
   canEdit: boolean;
   editing: boolean;
@@ -78,6 +81,7 @@ export const IncidenciaInfo = ({
           showRoute={showRoute ?? false}
           setShowRoute={setShowRoute}
           hasLocation={hasLocation}
+          ownPosition={ownPosition}
           showRouteButton={showRouteButton}
         />
       ) : (

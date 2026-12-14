@@ -4,6 +4,7 @@ import { MapUIOverlays } from "./MapUIOverlays";
 import type { useMapEngine } from "./useMapEngine";
 import type { useMapFocus } from "./useMapFocus";
 import type { useMapLayers } from "./useMapLayers";
+import type { MeasureState } from "./useMapBearing";
 import { MapSurface } from "@/map/MapSurface";
 import { FlameSpinner } from "@/shared/ui/FlameSpinner";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "@/map/core/types";
@@ -25,6 +26,7 @@ export function MapCanvas({
   layers,
   tracking,
   onToggleTracking,
+  measure,
   markers,
   polygons,
   polylines,
@@ -42,6 +44,7 @@ export function MapCanvas({
   layers: LayersState;
   tracking: boolean;
   onToggleTracking: () => void;
+  measure: MeasureState;
   markers: MapMarkerSpec[];
   polygons: MapPolygonSpec[];
   polylines: MapPolylineSpec[];
@@ -50,7 +53,7 @@ export function MapCanvas({
   hidrantsEmpty: boolean;
   canSyncFromOsm: boolean;
   canTrack: boolean;
-  onMapClick: () => void;
+  onMapClick: (position: LatLon) => void;
   onCreate: (position: LatLon) => void;
   onDismissEmpty: () => void;
 }) {
@@ -116,6 +119,7 @@ export function MapCanvas({
         zoom={view.zoom}
         tracking={tracking}
         onToggleTracking={onToggleTracking}
+        measure={measure}
         loadingHidrants={loadingHidrants}
         hidrantsError={hidrantsError}
         hidrantsEmpty={hidrantsEmpty}

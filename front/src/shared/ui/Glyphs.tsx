@@ -29,6 +29,7 @@ export type GlyphName =
   | "share"
   | "route"
   | "navigate"
+  | "ruler"
   | "locate"
   | "arrowUp"
   | "arrowDown"
@@ -170,6 +171,12 @@ const PATHS: Record<GlyphName, ReactNode> = {
   navigate: (
     <>
       <path d="M12 3.6 20.4 20.4 12 16.7 3.6 20.4 12 3.6Z" />
+    </>
+  ),
+  ruler: (
+    <>
+      <path d="M3.9 15.7 15.7 3.9a1.9 1.9 0 0 1 2.7 0l1.7 1.7a1.9 1.9 0 0 1 0 2.7L8.3 20.1a1.9 1.9 0 0 1-2.7 0l-1.7-1.7a1.9 1.9 0 0 1 0-2.7Z" />
+      <path d="m7.3 12.3 2.4 2.4M10.1 9.5l2.4 2.4M12.9 6.7l2.4 2.4" />
     </>
   ),
   locate: (

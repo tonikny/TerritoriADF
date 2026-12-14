@@ -13,6 +13,8 @@ import { clampToMaxDistance, fromLngLat } from "./geometry";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "./types";
 import {
   CREATE_ICON,
+  MEASURE_START_ICON,
+  MEASURE_TARGET_ICON,
   USER_ICON,
   ageColor,
   hidrantIcon,
@@ -144,6 +146,30 @@ export function userMarker(
   };
 }
 
+/** Inici de la mesura quan és un punt del mapa (amb GPS el pinta el marcador propi). */
+export function measureStartMarker(position: LatLon): MapMarkerSpec {
+  return {
+    id: "measure-start",
+    position,
+    label: "Inici de la mesura",
+    icon: MEASURE_START_ICON,
+    interactive: false,
+    zIndex: 25,
+  };
+}
+
+/** Punt final de la mesura, el que marca l'usuari. */
+export function measureTargetMarker(position: LatLon): MapMarkerSpec {
+  return {
+    id: "measure-target",
+    position,
+    label: "Final de la mesura",
+    icon: MEASURE_TARGET_ICON,
+    interactive: false,
+    zIndex: 25,
+  };
+}
+
 /** Punt on es crearà el node mentre es tria el tipus. */
 export function createMarker(position: LatLon): MapMarkerSpec {
   return {
@@ -178,7 +204,7 @@ export function boundaryPolygons(
         geometry: area.mask,
         style: {
           fillColor: "#000000",
-          fillOpacity: 0.6,
+          fillOpacity: 0.4,
           color: "transparent",
           weight: 0,
           opacity: 0,
@@ -212,6 +238,33 @@ export type RouteLine = {
   distanceKm: number;
   durationMin: number;
 };
+
+/**
+ * Línia recta entre els dos punts de la mesura. Dues línies: la de sota fa de
+ * contorn sobre qualsevol mapa base, i la de dalt és discontínua perquè no es
+ * confongui amb una ruta. Les xifres surten al panell, no al mapa.
+ */
+export function bearingPolylines(from: LatLon | null, to: LatLon | null): MapPolylineSpec[] {
+  if (!from || !to) {
+    return [];
+  }
+  const coordinates: [number, number][] = [
+    [from.lon, from.lat],
+    [to.lon, to.lat],
+  ];
+  return [
+    {
+      id: "bearing-shadow",
+      coordinates,
+      style: { color: "#111827", weight: 7, opacity: 0.25 },
+    },
+    {
+      id: "bearing-main",
+      coordinates,
+      style: { color: "#b91c1c", weight: 3, opacity: 0.95, dashArray: "8, 6" },
+    },
+  ];
+}
 
 /** Dues línies per donar profunditat a la ruta, amb la durada a la principal. */
 export function routePolylines(route: RouteLine | null): MapPolylineSpec[] {

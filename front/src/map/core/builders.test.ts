@@ -5,9 +5,12 @@ import type { Position } from "@territoriadf/contracts/tracking";
 import type { Polygon } from "geojson";
 
 import {
+  bearingPolylines,
   boundaryPolygons,
   createMarker,
   hidrantMarkers,
+  measureStartMarker,
+  measureTargetMarker,
   incidenciaMarkers,
   routePolylines,
   trackingMarkers,
@@ -204,7 +207,7 @@ describe("boundaryPolygons", () => {
     );
     expect(polygons).toHaveLength(1);
     expect(at(polygons, 0).id).toBe("adf-mask-278");
-    expect(at(polygons, 0).style.fillOpacity).toBe(0.6);
+    expect(at(polygons, 0).style.fillOpacity).toBe(0.4);
   });
 
   it("dibuixa només la frontera discontínua amb una capa tècnica activa", () => {
@@ -244,6 +247,26 @@ describe("routePolylines", () => {
   });
 });
 
+describe("bearingPolylines", () => {
+  it("uneix els dos punts amb una línia discontínua i sense text al mapa", () => {
+    const lines = bearingPolylines({ lat: 41.5, lon: 2.3 }, { lat: 41.5, lon: 2.31 });
+
+    expect(lines.map((line) => line.id)).toEqual(["bearing-shadow", "bearing-main"]);
+    expect(at(lines, 1).coordinates).toEqual([
+      [2.3, 41.5],
+      [2.31, 41.5],
+    ]);
+    expect(at(lines, 1).style.dashArray).toBe("8, 6");
+    // Les xifres surten al panell de la mesura, no en una etiqueta flotant.
+    expect(at(lines, 1).label).toBeUndefined();
+  });
+
+  it("no pinta res si falta un dels dos punts", () => {
+    expect(bearingPolylines(null, { lat: 41.5, lon: 2.3 })).toEqual([]);
+    expect(bearingPolylines({ lat: 41.5, lon: 2.3 }, null)).toEqual([]);
+  });
+});
+
 describe("marcadors propis", () => {
   it("pinta la posició pròpia amb el cercle de precisió i el punt de creació", () => {
     const onCreate = vi.fn();
@@ -254,6 +277,16 @@ describe("marcadors propis", () => {
     expect(onCreate).toHaveBeenCalled();
 
     expect(userMarker({ lat: 41.5, lon: 2.3 }, null).circle).toBeUndefined();
+    expect(measureStartMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
+      id: "measure-start",
+      interactive: false,
+      label: "Inici de la mesura",
+    });
+    expect(measureTargetMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
+      id: "measure-target",
+      interactive: false,
+      label: "Final de la mesura",
+    });
     expect(createMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
       id: "create-position",
       interactive: false,

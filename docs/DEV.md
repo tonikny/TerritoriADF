@@ -124,6 +124,8 @@ npm run docker:down  # atura contenidors
 | Mosquitto intern/dev       | `mqtt://localhost:1883`                                               |
 | Mosquitto OwnTracks públic | `mqtt://<BASE_DOMAIN_URL>:51823` (`OTRC_TLS=true` prod / `false` dev) |
 
+Si el mapa falla amb «error loading dynamically imported module» en passar al motor Leaflet, és l'optimitzador de dependències de Vite. Els dos motors es declaren a `optimizeDeps.include` de `front/vite.config.ts` perquè arribin pre-bundlats des de l'arrencada; si tot i així surt, atura `npm run dev`, esborra `front/node_modules/.vite` i torna a arrencar.
+
 ### 4.4 Tests de navegador
 
 ```bash

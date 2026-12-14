@@ -4,12 +4,31 @@ import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 import { emojiTipusIncidencia } from "@/utils/incidenciaConstants";
 
-export const USER_ICON: MarkerIcon = {
-  kind: "image",
-  url: "/images/icons/marker-icon-green.png",
-  size: [25, 41],
-  anchor: [12, 41],
-};
+export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
+
+/**
+ * Pin amb una mica de transparència (posició pròpia i mesura). És HTML i no una
+ * imatge del contracte perquè `MarkerIcon` no té opacitat i així no cal tocar
+ * els dos adaptadors.
+ */
+function translucentPin(url: string): MarkerIcon {
+  return {
+    kind: "html",
+    html: `<img src="${url}" width="25" height="41" alt="" style="display:block;opacity:0.7">`,
+    size: [25, 41],
+    anchor: [12, 41],
+  };
+}
+
+export const USER_ICON = translucentPin(USER_ICON_URL);
+
+/** Inici de la mesura marcat al mapa: blau, diferent del final. */
+export const MEASURE_START_ICON_URL = "/images/icons/marker-icon-blue.png";
+export const MEASURE_START_ICON = translucentPin(MEASURE_START_ICON_URL);
+
+/** Punt de mesura: vermell, per no confondre'l amb la posició pròpia ni amb un node. */
+export const MEASURE_TARGET_ICON_URL = "/images/icons/marker-icon-red.png";
+export const MEASURE_TARGET_ICON = translucentPin(MEASURE_TARGET_ICON_URL);
 
 export const CREATE_ICON: MarkerIcon = {
   kind: "image",
@@ -33,11 +52,14 @@ export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
   const prioritat = feature.properties.prioritat?.toUpperCase();
   const emoji = emojiTipusIncidencia(feature.properties.tipus);
   const glow = prioritat === "ALTA" ? "0 0 10px red" : "0 0 5px orange";
+  // Leaflet no posa `alt` a les icones HTML (només a les imatges), així que el
+  // nom accessible del marcador surt d'aquí i no de l'emoji sol.
+  const label = escapeXml(`Incidència ${feature.properties.titol}`);
 
   return {
     kind: "html",
     className: "incidencia-marker",
-    html: `<div style="font-size:28px;display:flex;justify-content:center;align-items:center;filter:drop-shadow(2px 2px 2px rgba(0,0,0,0.5));text-shadow:${glow};">${emoji}</div>`,
+    html: `<div role="img" aria-label="${label}" style="font-size:28px;display:flex;justify-content:center;align-items:center;filter:drop-shadow(2px 2px 2px rgba(0,0,0,0.5));text-shadow:${glow};">${emoji}</div>`,
     size: [30, 30],
     anchor: [15, 15],
   };

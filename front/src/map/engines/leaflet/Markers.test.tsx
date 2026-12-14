@@ -18,6 +18,7 @@ type MarkerProps = {
   interactive?: boolean;
   keyboard?: boolean;
   alt?: string;
+  title?: string;
   zIndexOffset?: number;
   eventHandlers?: {
     click?: () => void;
@@ -167,6 +168,23 @@ describe("LeafletMarker", () => {
 
     render(<LeafletMarker spec={spec({ interactive: false })} />);
     expect(mainMarker().keyboard).toBe(false);
+  });
+
+  it("una icona HTML porta el nom al title, que és el que Leaflet aplica", () => {
+    render(
+      <LeafletMarker
+        spec={spec({
+          label: "La meva posició",
+          icon: { kind: "html", html: "<img>", size: [25, 41], anchor: [12, 41] },
+        })}
+      />,
+    );
+    expect(mainMarker().title).toBe("La meva posició");
+    cleanup();
+
+    // Amb una imatge el nom ja arriba per `alt`: el `title` no cal.
+    render(<LeafletMarker spec={spec({ label: "Hidrant Major 3" })} />);
+    expect(mainMarker().title).toBeUndefined();
   });
 
   it("el clic del marcador només informa si és interactiu", () => {

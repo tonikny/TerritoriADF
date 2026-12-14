@@ -14,6 +14,7 @@ export const NodeInfo = ({
   showRoute,
   setShowRoute,
   hasLocation,
+  ownPosition,
   canEdit,
   syncActions,
   editing,
@@ -26,6 +27,8 @@ export const NodeInfo = ({
   showRoute?: boolean;
   setShowRoute?: (value: boolean) => void;
   hasLocation?: boolean;
+  /** Posició pròpia mentre el GPS és actiu: la vista en treu distància i rumb. */
+  ownPosition?: LatLon | null;
   canEdit: boolean;
   syncActions?: ReactNode;
   editing: boolean;
@@ -106,6 +109,7 @@ export const NodeInfo = ({
           showRoute={showRoute ?? false}
           setShowRoute={setShowRoute}
           hasLocation={hasLocation}
+          ownPosition={ownPosition}
           showRouteButton={!!user}
           onQuickStatus={(v) => {
             void handleQuickStatus(v);

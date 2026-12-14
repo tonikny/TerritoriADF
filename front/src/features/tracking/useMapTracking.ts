@@ -27,11 +27,14 @@ export function useMapTracking({
 }): {
   tracking: boolean;
   toggleTracking: () => void;
+  /** Encén o apaga el GPS sense avisos; diu si l'estat s'ha pogut canviar. */
+  setTrackingEnabled: (enabled: boolean) => boolean;
   position: { lat: number; lon: number } | null;
   accuracy: number | null;
   positions: Record<string, Position>;
 } {
-  const { tracking, toggleTracking, position, accuracy } = useGeolocationTracking();
+  const { tracking, toggleTracking, setTrackingEnabled, position, accuracy } =
+    useGeolocationTracking();
   const positions = usePositions({
     enabled,
     intervalMs: trackingVisible ? POSITIONS_POLL_ACTIVE_MS : POSITIONS_POLL_IDLE_MS,
@@ -56,5 +59,5 @@ export function useMapTracking({
     });
   }, [tracking, position, requestFocus]);
 
-  return { tracking, toggleTracking, position, accuracy, positions };
+  return { tracking, toggleTracking, setTrackingEnabled, position, accuracy, positions };
 }
