@@ -1,53 +1,67 @@
-import { MEASURE_START_ICON_URL, MEASURE_TARGET_ICON_URL } from "@/map/shared/markerIcons";
 import { bearingLabel } from "@/map/core/bearing";
-import { iconButtonClass } from "@/styles/uiStyles";
+import {
+  MEASURE_START_ICON_URL,
+  MEASURE_TARGET_ICON_URL,
+  USER_ICON_URL,
+} from "@/map/shared/markerIcons";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import type { MeasureEndpoint, MeasureState } from "./useMapBearing";
 
 const legendClass = "text-xs font-semibold uppercase tracking-[0.08em] text-primary";
 
-/** Icona del punt al mapa, del mateix color: blau l'inici, vermell el final. */
-function PointPin({ color }: { color: "start" | "end" }) {
-  return (
-    <img
-      src={color === "start" ? MEASURE_START_ICON_URL : MEASURE_TARGET_ICON_URL}
-      alt="Punt marcat"
-      className="h-4 w-auto"
-    />
-  );
-}
+/** Botons d'icona sense requadre: dins del panell només han de destacar al passar-hi. */
+const bareIconButtonClass =
+  "inline-flex items-center justify-center bg-transparent border-0 p-0.5 leading-none cursor-pointer text-muted hover:text-ink";
 
-function EndpointValue({
-  measure,
-  endpoint,
-}: {
-  measure: MeasureState;
-  endpoint: MeasureEndpoint;
-}) {
-  const mode = endpoint === "start" ? measure.startMode : measure.endMode;
-  const point = endpoint === "start" ? measure.from : measure.to;
-
-  if (mode === "gps") {
-    return <span className="truncate">{point ? "El meu GPS" : "Esperant el GPS"}</span>;
+/** Què ha de fer l'usuari ara; `null` quan ja hi ha els dos punts. */
+function hintFor(measure: MeasureState): string | null {
+  if (measure.startMode === "gps" && !measure.from) {
+    return "Encén el GPS per tenir l'inici.";
   }
-  return point ? <PointPin color={endpoint} /> : <span className="text-muted">Sense marcar</span>;
+  if (measure.endMode === "gps" && !measure.to) {
+    return "Encén el GPS per tenir el final.";
+  }
+  if (!measure.from) {
+    return "Toca el mapa per marcar l'inici.";
+  }
+  if (!measure.to) {
+    return "Toca el mapa per marcar el final.";
+  }
+  return null;
 }
 
 function EndpointRow({ measure, endpoint }: { measure: MeasureState; endpoint: MeasureEndpoint }) {
-  const label = endpoint === "start" ? "Inici" : "Final";
-  const title =
-    endpoint === "start"
-      ? "Fes servir la meva posició GPS com a inici"
-      : "Fes servir la meva posició GPS com a final";
+  const isStart = endpoint === "start";
+  const mode = isStart ? measure.startMode : measure.endMode;
+  const point = isStart ? measure.from : measure.to;
+  const title = isStart
+    ? "Fes servir la meva posició GPS com a inici"
+    : "Fes servir la meva posició GPS com a final";
 
   return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-muted">{label}</span>
+    <div className="flex items-center justify-between gap-2 leading-none">
+      <span className="text-muted">{isStart ? "Inici" : "Final"}</span>
       <span className="flex min-w-0 items-center gap-1">
-        <EndpointValue measure={measure} endpoint={endpoint} />
+        {mode === "gps" ? (
+          // El mateix pin verd del mapa; no cal text, l'estat es veu.
+          <img src={USER_ICON_URL} alt="El meu GPS" className="h-5 w-auto opacity-[0.85]" />
+        ) : point ? (
+          // El pin és el mateix dibuix que surt al mapa, amb el seu color.
+          <img
+            src={isStart ? MEASURE_START_ICON_URL : MEASURE_TARGET_ICON_URL}
+            alt="Punt marcat"
+            className="h-5 w-auto opacity-[0.85]"
+          />
+        ) : (
+          // Tres guions: l'espai d'amplada zero, les lligadures i les variants
+          // contextuals desactivades eviten que la font els ajunti en un de sol.
+          <span className="text-muted [font-variant-ligatures:none] [font-feature-settings:'calt'_0]">
+            {"-\u200B-\u200B-"}
+          </span>
+        )}
         <button
           type="button"
-          className={`${iconButtonClass} min-h-7 min-w-7`}
+          className={bareIconButtonClass}
           onClick={() => measure.useOwnPosition(endpoint)}
           aria-label={title}
           title={title}
@@ -66,25 +80,16 @@ function EndpointRow({ measure, endpoint }: { measure: MeasureState; endpoint: M
  * GPS, esborrar-ho tot i tancar. Les xifres surten només aquí, no al mapa.
  */
 export function MeasurePanel({ measure }: { measure: MeasureState }) {
-  const hint =
-    measure.startMode === "gps" && !measure.from
-      ? "Encén el GPS per tenir l'inici."
-      : measure.endMode === "gps" && !measure.to
-        ? "Encén el GPS per tenir el final."
-        : !measure.from
-          ? "Toca el mapa per marcar l'inici."
-          : !measure.to
-            ? "Toca el mapa per marcar el final."
-            : null;
+  const hint = hintFor(measure);
   const label = measure.from && measure.to ? bearingLabel(measure.from, measure.to) : null;
 
   return (
-    <div className="w-52 rounded-lg border border-border-strong bg-white/95 p-2 text-sm shadow-panel">
-      <div className="mb-1 flex items-center gap-1">
+    <div className="w-52 overflow-hidden rounded-lg border border-border-strong bg-white/95 text-sm leading-none shadow-panel">
+      <div className="flex items-center gap-0 bg-warn/15 px-2 py-0.5">
         <p className={`${legendClass} m-0 mr-auto`}>Mesura</p>
         <button
           type="button"
-          className={`${iconButtonClass} min-h-7 min-w-7`}
+          className={bareIconButtonClass}
           onClick={measure.clearPoints}
           aria-label="Esborra els dos punts"
           title="Esborra els dos punts"
@@ -93,7 +98,7 @@ export function MeasurePanel({ measure }: { measure: MeasureState }) {
         </button>
         <button
           type="button"
-          className={`${iconButtonClass} min-h-7 min-w-7`}
+          className={bareIconButtonClass}
           onClick={measure.toggle}
           aria-label="Tanca la mesura"
           title="Tanca la mesura"
@@ -102,13 +107,17 @@ export function MeasurePanel({ measure }: { measure: MeasureState }) {
         </button>
       </div>
 
-      <div className="flex flex-col gap-0.5">
+      <div className="flex flex-col px-2 pt-1.5 pb-0.5">
         <EndpointRow measure={measure} endpoint="start" />
         <EndpointRow measure={measure} endpoint="end" />
-      </div>
 
-      {label && <p className="m-0 mt-1 text-base font-semibold">{label}</p>}
-      {hint && <p className="m-0 mt-1 leading-tight text-muted">{hint}</p>}
+        {label && <p className="m-0 text-base leading-none font-semibold">{label}</p>}
+        {hint && (
+          <p className="m-0 mt-0.5 text-[11px] leading-tight text-muted/70" aria-live="polite">
+            {hint}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

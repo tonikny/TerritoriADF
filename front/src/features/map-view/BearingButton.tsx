@@ -30,7 +30,7 @@ export function BearingButton({
         className={active ? "text-primary" : "text-ink"}
       />
       {active && (
-        <span className="w-2 h-2 rounded-full bg-alert border-[1.5px] border-white absolute top-0.25 right-0.25" />
+        <span className="w-2 h-2 rounded-full bg-ok border-[1.5px] border-white absolute top-0.25 right-0.25" />
       )}
     </button>
   );

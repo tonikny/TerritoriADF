@@ -152,6 +152,7 @@ function MapPanelView() {
   // Mesura de distància i rumb des de la posició pròpia fins a un punt del mapa.
   const bearing = useMapBearing({
     position: tracking.position,
+    tracking: tracking.tracking,
     setTrackingEnabled: tracking.setTrackingEnabled,
   });
   const {
@@ -161,7 +162,6 @@ function MapPanelView() {
     from: measureFrom,
     to: measureTo,
     mark: markMeasurePoint,
-    toggle: toggleMeasuring,
   } = bearing;
   const openCreation = sheet.creation.open;
 
@@ -256,7 +256,6 @@ function MapPanelView() {
           tracking={tracking.tracking}
           onToggleTracking={tracking.toggleTracking}
           measure={bearing}
-          onToggleMeasuring={toggleMeasuring}
           markers={markers}
           polygons={polygons}
           polylines={polylines}

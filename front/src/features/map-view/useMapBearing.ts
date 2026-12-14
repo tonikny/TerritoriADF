@@ -5,7 +5,7 @@ import { distanceMeters } from "@/map/core/geometry";
 import type { LatLon } from "@/map/core/types";
 
 /** D'on surt un extrem de la mesura: el GPS propi (en directe) o un punt del mapa. */
-export type MeasureMode = "gps" | "point";
+type MeasureMode = "gps" | "point";
 
 /** Els dos extrems de la mesura. */
 export type MeasureEndpoint = "start" | "end";
@@ -27,10 +27,13 @@ const SAME_GESTURE_METERS = 25;
  */
 export function useMapBearing({
   position,
+  tracking,
   setTrackingEnabled,
 }: {
   /** Posició pròpia, si el GPS està actiu. */
   position: LatLon | null;
+  /** Seguiment de la posició actiu. */
+  tracking: boolean;
   /** Encén el seguiment; diu si l'estat s'ha pogut canviar. */
   setTrackingEnabled: (enabled: boolean) => boolean;
 }) {
@@ -59,16 +62,19 @@ export function useMapBearing({
     clearPoints();
   }, [clearPoints]);
 
+  /** Obre o tanca l'eina; no fa cap avís, l'estat es llegeix al panell. */
   const toggle = useCallback(() => {
     if (active) {
       close();
       return;
     }
     setActive(true);
-    toast.info("Toca el mapa per marcar l'inici o tria el GPS");
   }, [active, close]);
 
-  /** Posa un extrem al GPS propi; encén el seguiment si estava apagat. */
+  /**
+   * Posa un extrem al GPS propi i encén el seguiment si estava apagat. És
+   * l'únic moment en què la mesura fa un toast: el GPS no s'engega sol.
+   */
   const useOwnPosition = useCallback(
     (endpoint: MeasureEndpoint) => {
       if (endpoint === "start") {
@@ -78,9 +84,11 @@ export function useMapBearing({
         setEndMode("gps");
         setEnd(null);
       }
-      setTrackingEnabled(true);
+      if (!tracking && setTrackingEnabled(true)) {
+        toast.success("Seguiment de la posició activat");
+      }
     },
-    [setTrackingEnabled],
+    [setTrackingEnabled, tracking],
   );
 
   /**

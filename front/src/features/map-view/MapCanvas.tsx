@@ -27,7 +27,6 @@ export function MapCanvas({
   tracking,
   onToggleTracking,
   measure,
-  onToggleMeasuring,
   markers,
   polygons,
   polylines,
@@ -46,7 +45,6 @@ export function MapCanvas({
   tracking: boolean;
   onToggleTracking: () => void;
   measure: MeasureState;
-  onToggleMeasuring: () => void;
   markers: MapMarkerSpec[];
   polygons: MapPolygonSpec[];
   polylines: MapPolylineSpec[];
@@ -122,7 +120,6 @@ export function MapCanvas({
         tracking={tracking}
         onToggleTracking={onToggleTracking}
         measure={measure}
-        onToggleMeasuring={onToggleMeasuring}
         loadingHidrants={loadingHidrants}
         hidrantsError={hidrantsError}
         hidrantsEmpty={hidrantsEmpty}

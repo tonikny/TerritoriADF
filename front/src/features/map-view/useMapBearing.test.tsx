@@ -8,20 +8,21 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 
 import { useMapBearing } from "./useMapBearing";
 
-const toastMock = vi.hoisted(() => ({ info: vi.fn(), error: vi.fn() }));
+const toastMock = vi.hoisted(() => ({ info: vi.fn(), success: vi.fn(), error: vi.fn() }));
 vi.mock("react-toastify", () => ({ toast: toastMock }));
 
 const me = { lat: 41.5, lon: 2.3 };
 const start = { lat: 41.52, lon: 2.34 };
 const end = { lat: 41.6, lon: 2.4 };
 
-type Props = { position: { lat: number; lon: number } | null };
+type Props = { position: { lat: number; lon: number } | null; tracking: boolean };
 
-function setup({ position }: Props) {
+function setup({ position, tracking }: Props) {
   const setTrackingEnabled = vi.fn(() => true);
   const view = renderHook(
-    (props: Props) => useMapBearing({ position: props.position, setTrackingEnabled }),
-    { initialProps: { position } },
+    (props: Props) =>
+      useMapBearing({ position: props.position, tracking: props.tracking, setTrackingEnabled }),
+    { initialProps: { position, tracking } },
   );
   return { ...view, setTrackingEnabled };
 }
@@ -34,10 +35,12 @@ afterEach(() => {
 
 describe("useMapBearing", () => {
   it("el primer clic marca l'inici i el segon el final", () => {
-    const { result } = setup({ position: null });
+    const { result } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     expect(result.current.active).toBe(true);
+    // Obrir el panell no fa cap avís: l'estat es llegeix al mateix panell.
+    expect(toastMock.info).not.toHaveBeenCalled();
 
     act(() => result.current.mark(start));
     expect(result.current.start).toEqual(start);
@@ -56,7 +59,7 @@ describe("useMapBearing", () => {
   });
 
   it("en tancar l'eina esborra els dos punts i no toca el GPS", () => {
-    const { result, setTrackingEnabled } = setup({ position: me });
+    const { result, setTrackingEnabled } = setup({ position: me, tracking: true });
 
     act(() => result.current.toggle());
     act(() => result.current.mark(start));
@@ -71,17 +74,18 @@ describe("useMapBearing", () => {
     expect(setTrackingEnabled).not.toHaveBeenCalled();
   });
 
-  it("l'inici al GPS encén el seguiment i la línia segueix la posició", () => {
-    const { result, rerender, setTrackingEnabled } = setup({ position: null });
+  it("l'inici al GPS encén el seguiment, avisa i la línia segueix la posició", () => {
+    const { result, rerender, setTrackingEnabled } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     act(() => result.current.useOwnPosition("start"));
 
     expect(result.current.startMode).toBe("gps");
     expect(setTrackingEnabled).toHaveBeenCalledWith(true);
+    expect(toastMock.success).toHaveBeenCalledWith("Seguiment de la posició activat");
     expect(result.current.from).toBeNull();
 
-    rerender({ position: me });
+    rerender({ position: me, tracking: true });
     expect(result.current.from).toEqual(me);
 
     // Amb l'inici al GPS, el primer clic ja és el final.
@@ -90,8 +94,18 @@ describe("useMapBearing", () => {
     expect(result.current.start).toBeNull();
   });
 
+  it("si el GPS ja estava encès no torna a avisar", () => {
+    const { result, setTrackingEnabled } = setup({ position: me, tracking: true });
+
+    act(() => result.current.toggle());
+    act(() => result.current.useOwnPosition("start"));
+
+    expect(setTrackingEnabled).not.toHaveBeenCalled();
+    expect(toastMock.success).not.toHaveBeenCalled();
+  });
+
   it("el final al GPS encén el seguiment i el segueix", () => {
-    const { result, rerender, setTrackingEnabled } = setup({ position: null });
+    const { result, rerender, setTrackingEnabled } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     act(() => result.current.mark(start));
@@ -101,13 +115,13 @@ describe("useMapBearing", () => {
     expect(setTrackingEnabled).toHaveBeenCalledWith(true);
     expect(result.current.end).toBeNull();
 
-    rerender({ position: me });
+    rerender({ position: me, tracking: true });
     expect(result.current.to).toEqual(me);
     expect(result.current.from).toEqual(start);
   });
 
   it("netejar torna al primer pas sense tancar l'eina", () => {
-    const { result } = setup({ position: null });
+    const { result } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     act(() => result.current.mark(start));
@@ -122,7 +136,7 @@ describe("useMapBearing", () => {
   });
 
   it("no compta dues vegades el mateix clic sobre un marcador", () => {
-    const { result } = setup({ position: null });
+    const { result } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     // El clic arriba del marcador i del mapa, amb dos píxels de diferència.
@@ -135,7 +149,7 @@ describe("useMapBearing", () => {
 
   it("accepta un segon clic al mateix lloc quan ja ha passat l'estona", () => {
     vi.useFakeTimers();
-    const { result } = setup({ position: null });
+    const { result } = setup({ position: null, tracking: false });
 
     act(() => result.current.toggle());
     act(() => result.current.mark(start));

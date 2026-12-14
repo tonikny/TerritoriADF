@@ -4,30 +4,31 @@ import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 import { emojiTipusIncidencia } from "@/utils/incidenciaConstants";
 
-export const USER_ICON: MarkerIcon = {
-  kind: "image",
-  url: "/images/icons/marker-icon-green.png",
-  size: [25, 41],
-  anchor: [12, 41],
-};
+export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
+
+/**
+ * Pin amb una mica de transparència (posició pròpia i mesura). És HTML i no una
+ * imatge del contracte perquè `MarkerIcon` no té opacitat i així no cal tocar
+ * els dos adaptadors.
+ */
+function translucentPin(url: string): MarkerIcon {
+  return {
+    kind: "html",
+    html: `<img src="${url}" width="25" height="41" alt="" style="display:block;opacity:0.85">`,
+    size: [25, 41],
+    anchor: [12, 41],
+  };
+}
+
+export const USER_ICON = translucentPin(USER_ICON_URL);
 
 /** Inici de la mesura marcat al mapa: blau, diferent del final. */
 export const MEASURE_START_ICON_URL = "/images/icons/marker-icon-blue.png";
-export const MEASURE_START_ICON: MarkerIcon = {
-  kind: "image",
-  url: MEASURE_START_ICON_URL,
-  size: [25, 41],
-  anchor: [12, 41],
-};
+export const MEASURE_START_ICON = translucentPin(MEASURE_START_ICON_URL);
 
 /** Punt de mesura: vermell, per no confondre'l amb la posició pròpia ni amb un node. */
 export const MEASURE_TARGET_ICON_URL = "/images/icons/marker-icon-red.png";
-export const MEASURE_TARGET_ICON: MarkerIcon = {
-  kind: "image",
-  url: MEASURE_TARGET_ICON_URL,
-  size: [25, 41],
-  anchor: [12, 41],
-};
+export const MEASURE_TARGET_ICON = translucentPin(MEASURE_TARGET_ICON_URL);
 
 export const CREATE_ICON: MarkerIcon = {
   kind: "image",

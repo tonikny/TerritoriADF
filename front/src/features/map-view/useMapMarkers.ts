@@ -88,14 +88,12 @@ export function useMapMarkers({
 
     // Amb la mesura activa, el clic sobre un node marca el punt en lloc de
     // seleccionar-lo: el gest és el mateix que al mapa buit.
+    const pointOf = (feature: { geometry: { coordinates: [number, number] } }) =>
+      fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
     const selectNode = (feature: HidrantFeature) =>
-      measuring
-        ? onMeasure(fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]))
-        : onSelectNode(feature);
+      measuring ? onMeasure(pointOf(feature)) : onSelectNode(feature);
     const selectIncidencia = (feature: IncidenciaFeature) =>
-      measuring
-        ? onMeasure(fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]))
-        : onSelectIncidencia(feature);
+      measuring ? onMeasure(pointOf(feature)) : onSelectIncidencia(feature);
 
     if (showHidrants) {
       markers.push(

@@ -21,7 +21,6 @@ interface MapUIOverlaysProps {
   onToggleTracking: () => void;
   /** Estat de la mesura de distància i rumb. */
   measure: MeasureState;
-  onToggleMeasuring: () => void;
   loadingHidrants: boolean;
   hidrantsError: string | null;
   /** L'ADF s'ha carregat i no té cap hidrant a la base de dades. */
@@ -40,7 +39,6 @@ export function MapUIOverlays({
   tracking,
   onToggleTracking,
   measure,
-  onToggleMeasuring,
   loadingHidrants,
   hidrantsError,
   hidrantsEmpty,
@@ -59,7 +57,7 @@ export function MapUIOverlays({
           <BearingButton
             className={floatingButtonClass}
             active={measure.active}
-            onToggle={onToggleMeasuring}
+            onToggle={measure.toggle}
           />
           {/* Enganxat a l'esquerra del botó: no mou la resta de controls. */}
           {measure.active && (
