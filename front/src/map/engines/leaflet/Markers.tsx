@@ -14,6 +14,9 @@ export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMa
   const circleCenter: [number, number] = spec.circle?.center
     ? [spec.circle.center.lat, spec.circle.center.lon]
     : position;
+  // Leaflet només posa `alt` a les icones d'imatge. Amb una icona HTML (posició
+  // pròpia, incidència) el nom accessible del botó surt del `title`.
+  const title = spec.icon.kind === "html" ? spec.label : undefined;
 
   return (
     <>
@@ -44,6 +47,7 @@ export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMa
         // Leaflet posa `role="button"` i `tabindex` a tots els marcadors: amb
         // `alt` el botó té nom, i un marcador decoratiu no entra al `Tab`.
         alt={spec.label ?? "Marcador del mapa"}
+        title={title}
         keyboard={spec.interactive !== false}
         draggable={Boolean(spec.draggable)}
         interactive={spec.interactive !== false}
