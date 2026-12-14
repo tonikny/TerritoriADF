@@ -51,25 +51,22 @@ export function useMapBearing({
 
   /** Torna al primer pas: cap punt i els dos extrems es marquen al mapa. */
   const clearPoints = useCallback(() => {
+    lastMark.current = null;
     setStartMode("point");
     setEndMode("point");
     setStart(null);
     setEnd(null);
   }, []);
 
-  const close = useCallback(() => {
-    setActive(false);
-    clearPoints();
-  }, [clearPoints]);
-
   /** Obre o tanca l'eina; no fa cap avís, l'estat es llegeix al panell. */
   const toggle = useCallback(() => {
     if (active) {
-      close();
+      setActive(false);
+      clearPoints();
       return;
     }
     setActive(true);
-  }, [active, close]);
+  }, [active, clearPoints]);
 
   /**
    * Posa un extrem al GPS propi i encén el seguiment si estava apagat. És

@@ -135,6 +135,18 @@ describe("useMapBearing", () => {
     expect(result.current.endMode).toBe("point");
   });
 
+  it("netejar oblida el darrer clic", () => {
+    const { result } = setup({ position: null, tracking: false });
+
+    act(() => result.current.toggle());
+    act(() => result.current.mark(start));
+    act(() => result.current.clearPoints());
+
+    // El mateix punt, tot seguit: no s'ha de confondre amb el gest del marcador.
+    act(() => result.current.mark(start));
+    expect(result.current.start).toEqual(start);
+  });
+
   it("no compta dues vegades el mateix clic sobre un marcador", () => {
     const { result } = setup({ position: null, tracking: false });
 

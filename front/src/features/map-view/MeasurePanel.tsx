@@ -38,6 +38,7 @@ function EndpointRow({ measure, endpoint }: { measure: MeasureState; endpoint: M
   const isStart = endpoint === "start";
   const mode = isStart ? measure.startMode : measure.endMode;
   const point = isStart ? measure.from : measure.to;
+  const gps = mode === "gps";
   const title = isStart
     ? "Fes servir la meva posició GPS com a inici"
     : "Fes servir la meva posició GPS com a final";
@@ -46,14 +47,12 @@ function EndpointRow({ measure, endpoint }: { measure: MeasureState; endpoint: M
     <div className="flex items-center justify-between gap-2 leading-none">
       <span className="text-muted">{isStart ? "Inici" : "Final"}</span>
       <span className="flex min-w-0 items-center gap-1">
-        {mode === "gps" ? (
-          // El mateix pin verd del mapa; no cal text, l'estat es veu.
-          <img src={USER_ICON_URL} alt="El meu GPS" className="h-5 w-auto opacity-[0.85]" />
-        ) : point ? (
-          // El pin és el mateix dibuix que surt al mapa, amb el seu color.
+        {gps || point ? (
+          // El mateix pin que surt al mapa: verd si l'extrem és el GPS, si no
+          // el color del costat. No cal text, l'estat es veu.
           <img
-            src={isStart ? MEASURE_START_ICON_URL : MEASURE_TARGET_ICON_URL}
-            alt="Punt marcat"
+            src={gps ? USER_ICON_URL : isStart ? MEASURE_START_ICON_URL : MEASURE_TARGET_ICON_URL}
+            alt={gps ? "El meu GPS" : "Punt marcat"}
             className="h-5 w-auto opacity-[0.85]"
           />
         ) : (

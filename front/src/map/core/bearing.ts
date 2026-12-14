@@ -1,7 +1,7 @@
 // Rumb i distància entre dos punts del mapa (lògica pura, sense motor).
 //
-// És la xifra que porta l'etiqueta de la línia de mesura: quant hi ha del punt
-// propi fins al punt marcat i cap a on queda.
+// És la xifra del panell de mesura: quant hi ha entre els dos extrems i cap a
+// on queda el final vist des de l'inici.
 import { distanceMeters } from "./geometry";
 import type { LatLon } from "./types";
 
@@ -31,7 +31,7 @@ export function formatDistance(meters: number): string {
   return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
 }
 
-/** Text de la línia: «812 m · 47°». Els 360° es tornen a mostrar com a 0°. */
+/** Text de la mesura: «812 m · 47°». Els 360° es tornen a mostrar com a 0°. */
 export function bearingLabel(from: LatLon, to: LatLon): string {
   const degrees = Math.round(bearingDegrees(from, to)) % 360;
   return `${formatDistance(distanceMeters(from, to))} · ${degrees}°`;
