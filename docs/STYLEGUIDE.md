@@ -137,6 +137,16 @@ Els avisos (`react-toastify`, `theme="colored"`) usen els tokens de la marca
 la llibreria no arriben a 4,5:1 (el verd `#07bc0c` en fa 2,3) i es
 sobreescriuen a `index.css` amb les variables `--toastify-color-*`.
 
+La forma és la d'una targeta flotant: 12 px de marge amb la vora, cantonada
+`--radius-xl`, ombra llarga i suau (`--toastify-toast-shadow`) i una fila clara
+a la vora de dalt. Al mòbil conserva el marge i la cantonada (la llibreria, per
+defecte, l'estira de vora a vora i li treu la cantonada).
+
+La X de tancar va en absolut a la cantonada, així que l'avís li reserva a la
+dreta (`padding-right`) just el seu quadre més 4 px: 2,5 rem amb la X de 32 px, i
+2,875 rem amb el dit, quan la X és l'objectiu tàctil de 44 px. El text mai no hi
+passa per sota i no perd amplada de més.
+
 El contenidor posa `role="alert"` a cada avís (és el valor per defecte de
 `react-toastify`), així que un lector de pantalla el llig tot sol. Els errors
 que no van per toast, sinó escrits a la mateixa pantalla (formularis i avisos
