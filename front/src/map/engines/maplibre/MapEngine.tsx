@@ -65,12 +65,14 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
           ? toEngineZoom(focus.zoom)
           : native.getZoom();
 
+      // MapLibre mesura `duration` en mil·lisegons (Leaflet, en segons): amb 1.2
+      // feia un salt instantani en comptes del vol.
       native.flyTo({
         center: [focus.position.lon, focus.position.lat],
         zoom,
         offset: focus.insetBottom ? [0, -Math.round(focus.insetBottom / 2)] : [0, 0],
         animate: true,
-        duration: 1.2,
+        duration: 1200,
       });
     };
 

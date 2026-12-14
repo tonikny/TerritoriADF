@@ -62,7 +62,7 @@ export function useMapFocus({ adf, hasDeepLink }: { adf: Adf | null; hasDeepLink
         requestFocus({
           kind: "point",
           position: target,
-          zoom: 15,
+          zoom: 17,
           keepZoom: options?.keepZoom ?? false,
           insetBottom: getBottomSheetInset(),
         });

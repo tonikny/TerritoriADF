@@ -182,7 +182,7 @@ describe("MaplibreMapEngine", () => {
       zoom: toEngineZoom(12),
       offset: [0, -100],
       animate: true,
-      duration: 1.2,
+      duration: 1200,
     });
   });
 

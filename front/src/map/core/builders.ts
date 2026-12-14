@@ -204,7 +204,7 @@ export function boundaryPolygons(
         geometry: area.mask,
         style: {
           fillColor: "#000000",
-          fillOpacity: 0.6,
+          fillOpacity: 0.4,
           color: "transparent",
           weight: 0,
           opacity: 0,
