@@ -86,10 +86,11 @@ Barlow 400/500/600 per a la UI i IBM Plex Mono 400/500 per a dades. Cos 16 px a
   capçaleres d'acordió. Els quadrats de mapa fan 34 px (`w-8.5 h-8.5`).
 - **Tacte**: amb punter gruixut (`pointer: coarse`, `index.css`) tot botó,
   select i camp puja a 44 px. És la mida que s'encerta amb guants i amb el mòbil
-  en moviment; amb ratolí es manté la densitat de 32 px. Dues excepcions: els
+  en moviment; amb ratolí es manté la densitat de 32 px. Tres excepcions: els
   marcadors del mapa (Leaflet els dona `role="button"` i la mida mínima estirava
-  la icona) i els botons amb `compact-tap` (els del panell de mesura, que es
-  queden a 32 px perquè el panell no creixi).
+  la icona), els botons amb `compact-tap` (els del panell de mesura, que es
+  queden a 32 px perquè el panell no creixi) i els controls propis del motor
+  (zoom i brúixola), que mantenen la mida de Leaflet o MapLibre.
 - **Elevació** (tokens `shadow-*`): `shadow-control` per a controls i targetes,
   `shadow-panel` per a popups i menús, `shadow-chrome` per a barres fixes i
   `shadow-sheet` per al full. No s'inventen ombres amb `shadow-[…]`.

@@ -191,6 +191,14 @@
   [role="button"]:not(.compact-tap, .leaflet-marker-icon) {
     min-width: 2.75rem;
   }
+
+  /* Els controls propis del motor (zoom i brúixola) no són objectius de
+     formulari: es queden amb la mida que els dona Leaflet o MapLibre. */
+  .leaflet-control-zoom a,
+  .maplibregl-ctrl-group button {
+    min-width: 0;
+    min-height: 0;
+  }
 }
 
 /* Títol de secció del panell: la barra groga és el senyal de marca. */
