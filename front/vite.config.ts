@@ -294,6 +294,17 @@ export default defineConfig(({ command, mode }) => {
         },
       }),
     ],
+    /**
+     * Els dos motors de mapa es carreguen amb `import()` dinàmic (Leaflet només
+     * quan toca, i MapLibre abans de muntar React). Si no es declaren aquí, Vite
+     * els descobreix a mig vol, re-optimitza les dependències i la petició del
+     * `import()` acaba en un 504: el navegador diu «error loading dynamically
+     * imported module» i el mapa no es carrega. Declarats, arriben pre-bundlats
+     * des de l'arrencada del servidor de dev.
+     */
+    optimizeDeps: {
+      include: ["maplibre-gl", "@vis.gl/react-maplibre", "leaflet", "react-leaflet"],
+    },
     resolve: {
       // Àlies de `src` (vegeu `tsconfig.json`). Regex i no la cadena `@` perquè
       // `@territoriadf/contracts` no hi coincideixi; Vitest hereta aquesta config.
