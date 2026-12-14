@@ -9,10 +9,12 @@ import type { Position } from "@territoriadf/contracts/tracking";
 import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
 
+import { bearingLabel } from "./bearing";
 import { clampToMaxDistance, fromLngLat } from "./geometry";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "./types";
 import {
   CREATE_ICON,
+  MEASURE_TARGET_ICON,
   USER_ICON,
   ageColor,
   hidrantIcon,
@@ -144,6 +146,18 @@ export function userMarker(
   };
 }
 
+/** Punt que marca l'usuari per mesurar el rumb des de la seva posició. */
+export function measureTargetMarker(position: LatLon): MapMarkerSpec {
+  return {
+    id: "measure-target",
+    position,
+    label: "Punt de mesura",
+    icon: MEASURE_TARGET_ICON,
+    interactive: false,
+    zIndex: 25,
+  };
+}
+
 /** Punt on es crearà el node mentre es tria el tipus. */
 export function createMarker(position: LatLon): MapMarkerSpec {
   return {
@@ -212,6 +226,34 @@ export type RouteLine = {
   distanceKm: number;
   durationMin: number;
 };
+
+/**
+ * Línia recta de la posició pròpia al punt marcat, amb la distància i el rumb
+ * (graus) a l'etiqueta. Dues línies: la de sota fa de contorn sobre qualsevol
+ * mapa base, i la de dalt és discontínua perquè no es confongui amb una ruta.
+ */
+export function bearingPolylines(from: LatLon | null, to: LatLon | null): MapPolylineSpec[] {
+  if (!from || !to) {
+    return [];
+  }
+  const coordinates: [number, number][] = [
+    [from.lon, from.lat],
+    [to.lon, to.lat],
+  ];
+  return [
+    {
+      id: "bearing-shadow",
+      coordinates,
+      style: { color: "#111827", weight: 7, opacity: 0.25 },
+    },
+    {
+      id: "bearing-main",
+      coordinates,
+      style: { color: "#b91c1c", weight: 3, opacity: 0.95, dashArray: "8, 6" },
+      label: { text: bearingLabel(from, to) },
+    },
+  ];
+}
 
 /** Dues línies per donar profunditat a la ruta, amb la durada a la principal. */
 export function routePolylines(route: RouteLine | null): MapPolylineSpec[] {

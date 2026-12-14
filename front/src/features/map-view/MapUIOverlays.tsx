@@ -1,3 +1,4 @@
+import { BearingButton } from "./BearingButton";
 import { FullscreenButton } from "./FullscreenButton";
 import { LocateButton } from "./LocateButton";
 import { MapLogo } from "./MapLogo";
@@ -16,6 +17,9 @@ interface MapUIOverlaysProps {
   zoom: number;
   tracking: boolean;
   onToggleTracking: () => void;
+  /** Mode de mesura de distància i rumb actiu. */
+  measuring: boolean;
+  onToggleMeasuring: () => void;
   loadingHidrants: boolean;
   hidrantsError: string | null;
   /** L'ADF s'ha carregat i no té cap hidrant a la base de dades. */
@@ -33,6 +37,8 @@ export function MapUIOverlays({
   zoom,
   tracking,
   onToggleTracking,
+  measuring,
+  onToggleMeasuring,
   loadingHidrants,
   hidrantsError,
   hidrantsEmpty,
@@ -46,6 +52,14 @@ export function MapUIOverlays({
 
       <div className={`${controlContainerClass} top-2 right-3 items-end gap-2`}>
         {layers && <div className={controlItemClass}>{layers}</div>}
+
+        <div className={controlItemClass}>
+          <BearingButton
+            className={floatingButtonClass}
+            active={measuring}
+            onToggle={onToggleMeasuring}
+          />
+        </div>
 
         <div className={controlItemClass}>
           <LocateButton

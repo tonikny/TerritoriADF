@@ -11,6 +11,14 @@ export const USER_ICON: MarkerIcon = {
   anchor: [12, 41],
 };
 
+/** Punt de mesura: vermell, per no confondre'l amb la posició pròpia ni amb un node. */
+export const MEASURE_TARGET_ICON: MarkerIcon = {
+  kind: "image",
+  url: "/images/icons/marker-icon-red.png",
+  size: [25, 41],
+  anchor: [12, 41],
+};
+
 export const CREATE_ICON: MarkerIcon = {
   kind: "image",
   url: "/images/icons/marker-icon-gold.png",

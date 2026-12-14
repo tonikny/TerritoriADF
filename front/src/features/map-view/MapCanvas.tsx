@@ -25,6 +25,8 @@ export function MapCanvas({
   layers,
   tracking,
   onToggleTracking,
+  measuring,
+  onToggleMeasuring,
   markers,
   polygons,
   polylines,
@@ -42,6 +44,8 @@ export function MapCanvas({
   layers: LayersState;
   tracking: boolean;
   onToggleTracking: () => void;
+  measuring: boolean;
+  onToggleMeasuring: () => void;
   markers: MapMarkerSpec[];
   polygons: MapPolygonSpec[];
   polylines: MapPolylineSpec[];
@@ -50,7 +54,7 @@ export function MapCanvas({
   hidrantsEmpty: boolean;
   canSyncFromOsm: boolean;
   canTrack: boolean;
-  onMapClick: () => void;
+  onMapClick: (position: LatLon) => void;
   onCreate: (position: LatLon) => void;
   onDismissEmpty: () => void;
 }) {
@@ -116,6 +120,8 @@ export function MapCanvas({
         zoom={view.zoom}
         tracking={tracking}
         onToggleTracking={onToggleTracking}
+        measuring={measuring}
+        onToggleMeasuring={onToggleMeasuring}
         loadingHidrants={loadingHidrants}
         hidrantsError={hidrantsError}
         hidrantsEmpty={hidrantsEmpty}

@@ -15,6 +15,7 @@ import { viewerKey } from "@/shared/query/keys";
 import { useAdf } from "@/contexts/AdfContext";
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMapBearing } from "@/features/map-view/useMapBearing";
 import { useMapDeepLinks } from "@/features/map-view/useMapDeepLinks";
 import { useMapEngine } from "@/features/map-view/useMapEngine";
 import { useMapFocus } from "@/features/map-view/useMapFocus";
@@ -25,8 +26,9 @@ import { useMapSheet } from "@/features/map-view/useMapSheet";
 import { useMapTracking } from "@/features/tracking/useMapTracking";
 import { useHidrantData } from "@/features/hidrants/useHidrantData";
 import { useIncidencies } from "@/features/incidencies/useIncidencies";
-import { boundaryPolygons, routePolylines } from "@/map/core/builders";
+import { bearingPolylines, boundaryPolygons, routePolylines } from "@/map/core/builders";
 import { fromLngLat } from "@/map/core/geometry";
+import type { LatLon } from "@/map/core/types";
 import { isRecentLongPress } from "@/map/shared/longPress";
 import { useMaskedArea } from "@/map/shared/useMaskedArea";
 import { getQueryParam } from "@/utils/urlParams";
@@ -147,6 +149,19 @@ function MapPanelView() {
     requestFocus: focus.requestFocus,
   });
 
+  // Mesura de distància i rumb des de la posició pròpia fins a un punt del mapa.
+  const bearing = useMapBearing({
+    tracking: tracking.tracking,
+    setTrackingEnabled: tracking.setTrackingEnabled,
+  });
+  const {
+    active: measuring,
+    target: measureTarget,
+    mark: markMeasurePoint,
+    toggle: toggleMeasuring,
+  } = bearing;
+  const openCreation = sheet.creation.open;
+
   const masked = useMaskedArea(boundaryGeojson);
 
   // Estable perquè la memo dels marcadors només es refaci quan canvia el que es pinta.
@@ -170,6 +185,7 @@ function MapPanelView() {
     draftPosition: sheet.draftPosition,
     incidenciaDraftPosition: sheet.incidenciaDraftPosition,
     creationPosition: sheet.creation.position,
+    measureTarget,
     showHidrants: layers.hidrantsVisible,
     showIncidencies: layers.incidenciesVisible,
     showTracking: !!user && layers.trackingVisible,
@@ -178,7 +194,7 @@ function MapPanelView() {
     onSelectIncidencia: sheet.selectIncidencia,
     onDragNode: sheet.setDraftPosition,
     onDragIncidencia: sheet.setIncidenciaDraftPosition,
-    onOpenCreate: sheet.creation.open,
+    onOpenCreate: openCreation,
     renderTrackingPopup,
   });
 
@@ -190,14 +206,36 @@ function MapPanelView() {
       }),
     [masked, activeAdf?.id, layers.activeTechnicalLayer],
   );
-  const polylines = useMemo(() => routePolylines(route), [route]);
+  const polylines = useMemo(
+    () => [...routePolylines(route), ...bearingPolylines(tracking.position, measureTarget)],
+    [route, tracking.position, measureTarget],
+  );
 
-  const handleMapClick = useCallback(() => {
-    if (isRecentLongPress()) {
-      return;
-    }
-    sheetRef.current?.close();
-  }, []);
+  /** Amb la mesura activa, el clic (o la pulsació llarga) fixa el punt final. */
+  const handleMapClick = useCallback(
+    (position: LatLon) => {
+      if (isRecentLongPress()) {
+        return;
+      }
+      if (measuring) {
+        markMeasurePoint(position);
+        return;
+      }
+      sheetRef.current?.close();
+    },
+    [measuring, markMeasurePoint],
+  );
+
+  const handleCreate = useCallback(
+    (position: LatLon) => {
+      if (measuring) {
+        markMeasurePoint(position);
+        return;
+      }
+      openCreation(position);
+    },
+    [measuring, markMeasurePoint, openCreation],
+  );
 
   const canEdit = !!user && (user.role === "admin" || user.adf_id === activeAdf?.id);
 
@@ -211,6 +249,8 @@ function MapPanelView() {
           layers={layers}
           tracking={tracking.tracking}
           onToggleTracking={tracking.toggleTracking}
+          measuring={measuring}
+          onToggleMeasuring={toggleMeasuring}
           markers={markers}
           polygons={polygons}
           polylines={polylines}
@@ -225,7 +265,7 @@ function MapPanelView() {
           canSyncFromOsm={can(user?.permissions, "sync_osm")}
           canTrack={!!user}
           onMapClick={handleMapClick}
-          onCreate={sheet.creation.open}
+          onCreate={handleCreate}
           onDismissEmpty={() => setEmptyNoticeDismissedFor(activeAdf?.id ?? null)}
         />
       }

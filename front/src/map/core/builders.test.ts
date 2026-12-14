@@ -5,9 +5,11 @@ import type { Position } from "@territoriadf/contracts/tracking";
 import type { Polygon } from "geojson";
 
 import {
+  bearingPolylines,
   boundaryPolygons,
   createMarker,
   hidrantMarkers,
+  measureTargetMarker,
   incidenciaMarkers,
   routePolylines,
   trackingMarkers,
@@ -244,6 +246,25 @@ describe("routePolylines", () => {
   });
 });
 
+describe("bearingPolylines", () => {
+  it("uneix els dos punts amb una línia discontínua que porta la distància i els graus", () => {
+    const lines = bearingPolylines({ lat: 41.5, lon: 2.3 }, { lat: 41.5, lon: 2.31 });
+
+    expect(lines.map((line) => line.id)).toEqual(["bearing-shadow", "bearing-main"]);
+    expect(at(lines, 1).coordinates).toEqual([
+      [2.3, 41.5],
+      [2.31, 41.5],
+    ]);
+    expect(at(lines, 1).style.dashArray).toBe("8, 6");
+    expect(at(lines, 1).label?.text).toMatch(/^\d+ m · 90°$/);
+  });
+
+  it("no pinta res si falta un dels dos punts", () => {
+    expect(bearingPolylines(null, { lat: 41.5, lon: 2.3 })).toEqual([]);
+    expect(bearingPolylines({ lat: 41.5, lon: 2.3 }, null)).toEqual([]);
+  });
+});
+
 describe("marcadors propis", () => {
   it("pinta la posició pròpia amb el cercle de precisió i el punt de creació", () => {
     const onCreate = vi.fn();
@@ -254,6 +275,11 @@ describe("marcadors propis", () => {
     expect(onCreate).toHaveBeenCalled();
 
     expect(userMarker({ lat: 41.5, lon: 2.3 }, null).circle).toBeUndefined();
+    expect(measureTargetMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
+      id: "measure-target",
+      interactive: false,
+      label: "Punt de mesura",
+    });
     expect(createMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
       id: "create-position",
       interactive: false,

@@ -8,6 +8,7 @@ import {
   createMarker,
   hidrantMarkers,
   incidenciaMarkers,
+  measureTargetMarker,
   trackingMarkers,
   userMarker,
 } from "@/map/core/builders";
@@ -35,6 +36,7 @@ export function useMapMarkers({
   draftPosition,
   incidenciaDraftPosition,
   creationPosition,
+  measureTarget,
   showHidrants,
   showIncidencies,
   showTracking,
@@ -58,6 +60,8 @@ export function useMapMarkers({
   draftPosition: LatLon | null;
   incidenciaDraftPosition: LatLon | null;
   creationPosition: LatLon | null;
+  /** Punt final de la mesura de distància i rumb. */
+  measureTarget: LatLon | null;
   showHidrants: boolean;
   showIncidencies: boolean;
   showTracking: boolean;
@@ -107,6 +111,10 @@ export function useMapMarkers({
       );
     }
 
+    if (measureTarget) {
+      markers.push(measureTargetMarker(measureTarget));
+    }
+
     if (creationPosition) {
       markers.push(createMarker(creationPosition));
     }
@@ -122,6 +130,7 @@ export function useMapMarkers({
     incidenciaDraftPosition,
     incidenciaFeatures,
     maxMoveMeters,
+    measureTarget,
     onDragIncidencia,
     onDragNode,
     onOpenCreate,

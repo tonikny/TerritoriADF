@@ -92,6 +92,7 @@ vi.mock("@/features/tracking/useMapTracking", () => ({
     tracking: false,
     accuracy: null,
     toggleTracking: vi.fn(),
+    setTrackingEnabled: vi.fn(() => true),
   }),
 }));
 

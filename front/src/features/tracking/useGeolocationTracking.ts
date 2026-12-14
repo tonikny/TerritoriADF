@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { storageKey } from "@/utils/storageKeys";
@@ -38,6 +38,30 @@ export function useGeolocationTracking() {
     };
   }, [tracking, setTracking]);
 
+  /**
+   * Encén o apaga el seguiment sense missatges d'èxit: qui ho demana (per
+   * exemple la mesura de rumb) ja explica què passa. Retorna si l'estat s'ha
+   * pogut canviar, perquè qui en depèn no continuï endavant.
+   */
+  const setTrackingEnabled = useCallback(
+    (enabled: boolean): boolean => {
+      if (enabled === tracking) {
+        return true;
+      }
+      if (enabled && !geoAvailable) {
+        toast.error("Geolocalització no disponible al teu navegador");
+        return false;
+      }
+      if (!enabled) {
+        setPosition(null);
+        setAccuracy(null);
+      }
+      setTracking(enabled);
+      return true;
+    },
+    [setTracking, tracking],
+  );
+
   const toggleTracking = () => {
     if (!tracking && !geoAvailable) {
       toast.error("Geolocalització no disponible al teu navegador");
@@ -56,6 +80,7 @@ export function useGeolocationTracking() {
   return {
     tracking,
     toggleTracking,
+    setTrackingEnabled,
     position,
     accuracy,
   };
