@@ -115,8 +115,7 @@
   --toastify-toast-width: 360px;
   --toastify-toast-padding: 14px 16px;
   --toastify-toast-min-height: 56px;
-  --toastify-toast-shadow:
-    0 2px 6px rgb(22 36 27 / 0.12), 0 16px 40px -12px rgb(22 36 27 / 0.45);
+  --toastify-toast-shadow: 0 2px 6px rgb(22 36 27 / 0.12), 0 16px 40px -12px rgb(22 36 27 / 0.45);
 }
 
 /* La fila clara a dalt de la vora fa que l'avís sembli una targeta enlaire i
@@ -127,7 +126,9 @@
 .Toastify__toast {
   padding-right: 2.5rem;
   border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), var(--toastify-toast-shadow);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    var(--toastify-toast-shadow);
 }
 
 /* La icona fa 14×16 px i no cal més quadre; amb ratolí 32 px n'hi ha prou. */
