@@ -204,7 +204,7 @@ describe("boundaryPolygons", () => {
     );
     expect(polygons).toHaveLength(1);
     expect(at(polygons, 0).id).toBe("adf-mask-278");
-    expect(at(polygons, 0).style.fillOpacity).toBe(0.6);
+    expect(at(polygons, 0).style.fillOpacity).toBe(0.4);
   });
 
   it("dibuixa només la frontera discontínua amb una capa tècnica activa", () => {
