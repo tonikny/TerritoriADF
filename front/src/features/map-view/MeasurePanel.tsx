@@ -56,10 +56,16 @@ function EndpointRow({ measure, endpoint }: { measure: MeasureState; endpoint: M
             className="h-5 w-auto opacity-[0.85]"
           />
         ) : (
-          // Tres guions: l'espai d'amplada zero, les lligadures i les variants
-          // contextuals desactivades eviten que la font els ajunti en un de sol.
-          <span className="text-muted [font-variant-ligatures:none] [font-feature-settings:'calt'_0]">
-            {"-\u200B-\u200B-"}
+          // Tres guions pintats: els de text es toquen a aquesta mida i semblen
+          // un de llarg i un de curt.
+          <span
+            className="flex items-center gap-[3px] text-muted"
+            role="img"
+            aria-label="Sense punt"
+          >
+            <span className="h-[2px] w-[5px] rounded-full bg-current" />
+            <span className="h-[2px] w-[5px] rounded-full bg-current" />
+            <span className="h-[2px] w-[5px] rounded-full bg-current" />
           </span>
         )}
         <button
