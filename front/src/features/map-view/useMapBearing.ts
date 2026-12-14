@@ -1,82 +1,132 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { toast } from "react-toastify";
 
+import { distanceMeters } from "@/map/core/geometry";
 import type { LatLon } from "@/map/core/types";
 
+/** D'on surt un extrem de la mesura: el GPS propi (en directe) o un punt del mapa. */
+export type MeasureMode = "gps" | "point";
+
+/** Els dos extrems de la mesura. */
+export type MeasureEndpoint = "start" | "end";
+
+/** Dues marques més a prop que això, dins de la finestra, són el mateix gest. */
+const SAME_GESTURE_MS = 300;
+const SAME_GESTURE_METERS = 25;
+
 /**
- * Mesura de rumb: una línia recta de la posició pròpia al punt que l'usuari
- * marca amb un clic al mapa, amb la distància i l'orientació a l'etiqueta.
+ * Mesura de distància i rumb entre dos punts.
  *
- * El punt es desa en coordenades, no en píxels: quan el GPS es mou, la línia i
- * les xifres es tornen a calcular soles. La línia viu a `map/core/builders`
- * (`bearingPolylines`) i el punt a `measureTargetMarker`; aquí només hi ha
- * l'estat de la mesura i el GPS que necessita.
+ * Cada extrem pot ser el GPS propi (llavors segueix la posició) o un punt del
+ * mapa. Els punts es desen en coordenades, així que la línia i les xifres es
+ * recalculen soles.
  *
- * Encendre l'eina encén el seguiment de la posició si estava apagat, i apagar
- * l'eina el torna a apagar només si l'havia encès ella: si l'usuari ja el tenia
- * actiu, es queda com era.
+ * Només s'encén el GPS quan l'usuari tria un extrem «GPS»; la mesura no el toca
+ * en cap altre moment. La línia viu a `map/core/builders` i el panell a
+ * `MeasurePanel`.
  */
 export function useMapBearing({
-  tracking,
+  position,
   setTrackingEnabled,
 }: {
-  /** Seguiment de la posició actiu. */
-  tracking: boolean;
-  /** Encén o apaga el seguiment; diu si l'estat s'ha pogut canviar. */
+  /** Posició pròpia, si el GPS està actiu. */
+  position: LatLon | null;
+  /** Encén el seguiment; diu si l'estat s'ha pogut canviar. */
   setTrackingEnabled: (enabled: boolean) => boolean;
 }) {
   const [active, setActive] = useState(false);
-  const [target, setTarget] = useState<LatLon | null>(null);
-  /** Si el GPS el va encendre l'eina, en sortir del mode es torna a apagar. */
-  const ownsGps = useRef(false);
+  const [startMode, setStartMode] = useState<MeasureMode>("point");
+  const [endMode, setEndMode] = useState<MeasureMode>("point");
+  const [start, setStart] = useState<LatLon | null>(null);
+  const [end, setEnd] = useState<LatLon | null>(null);
+  /** Última marca i quan s'hi va fer, per no comptar dos cops el mateix gest. */
+  const lastMark = useRef<{ at: number; point: LatLon } | null>(null);
 
-  const clear = useCallback(() => {
+  /** Punts efectius: el GPS en directe o el punt marcat. */
+  const from = startMode === "gps" ? position : start;
+  const to = endMode === "gps" ? position : end;
+
+  /** Torna al primer pas: cap punt i els dos extrems es marquen al mapa. */
+  const clearPoints = useCallback(() => {
+    setStartMode("point");
+    setEndMode("point");
+    setStart(null);
+    setEnd(null);
+  }, []);
+
+  const close = useCallback(() => {
     setActive(false);
-    setTarget(null);
-    if (ownsGps.current) {
-      ownsGps.current = false;
-      setTrackingEnabled(false);
-    }
-  }, [setTrackingEnabled]);
+    clearPoints();
+  }, [clearPoints]);
 
   const toggle = useCallback(() => {
     if (active) {
-      clear();
+      close();
       return;
-    }
-    if (!tracking) {
-      // Si el navegador no pot fer GPS, `setTrackingEnabled` ja avisa i no
-      // s'activa el mode: no s'ha de quedar penjat sense línia.
-      ownsGps.current = setTrackingEnabled(true);
-      if (!ownsGps.current) {
-        return;
-      }
     }
     setActive(true);
-    toast.info("Toca el mapa al punt que vols mesurar");
-  }, [active, clear, setTrackingEnabled, tracking]);
+    toast.info("Toca el mapa per marcar l'inici o tria el GPS");
+  }, [active, close]);
 
-  // Si el GPS s'atura mentre es mesura (permís denegat, posició perduda o
-  // apagat a mà), el mode es tanca i el punt es descarta. Només compta si
-  // abans havia estat engegat: en activar-lo, qui el governa pot trigar un
-  // render a reflectir-ho i el mode no s'ha de tancar tot sol.
-  const hadTracking = useRef(tracking);
+  /** Posa un extrem al GPS propi; encén el seguiment si estava apagat. */
+  const useOwnPosition = useCallback(
+    (endpoint: MeasureEndpoint) => {
+      if (endpoint === "start") {
+        setStartMode("gps");
+        setStart(null);
+      } else {
+        setEndMode("gps");
+        setEnd(null);
+      }
+      setTrackingEnabled(true);
+    },
+    [setTrackingEnabled],
+  );
 
-  useEffect(() => {
-    if (tracking) {
-      hadTracking.current = true;
-      return;
-    }
-    if (!active || !hadTracking.current) {
-      return;
-    }
-    ownsGps.current = false;
-    setActive(false);
-    setTarget(null);
-  }, [active, tracking]);
+  /**
+   * Clic al mapa: el primer punt és l'inici i la resta mouen el final.
+   *
+   * Amb un marcador a sobre, el clic arriba dues vegades (del marcador i del
+   * mapa) i amb coordenades lleugerament diferents; la segona es descarta per
+   * no convertir-la en el punt final d'una línia de pocs metres.
+   */
+  const mark = useCallback(
+    (point: LatLon) => {
+      const now = Date.now();
+      const previous = lastMark.current;
+      if (
+        previous &&
+        now - previous.at < SAME_GESTURE_MS &&
+        distanceMeters(previous.point, point) < SAME_GESTURE_METERS
+      ) {
+        return;
+      }
+      lastMark.current = { at: now, point };
 
-  /** Clic al mapa: fixa o mou el punt final de la mesura. */
-  const mark = useCallback((position: LatLon) => setTarget(position), []);
+      if (startMode === "point" && start === null) {
+        setStart(point);
+        return;
+      }
+      if (endMode === "point") {
+        setEnd(point);
+      }
+    },
+    [endMode, start, startMode],
+  );
 
-  return { active, target, toggle, mark, clear };
+  return {
+    active,
+    startMode,
+    endMode,
+    start,
+    end,
+    from,
+    to,
+    toggle,
+    mark,
+    useOwnPosition,
+    clearPoints,
+  };
 }
+
+export type MeasureState = ReturnType<typeof useMapBearing>;

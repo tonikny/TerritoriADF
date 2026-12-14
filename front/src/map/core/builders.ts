@@ -9,11 +9,11 @@ import type { Position } from "@territoriadf/contracts/tracking";
 import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
 
-import { bearingLabel } from "./bearing";
 import { clampToMaxDistance, fromLngLat } from "./geometry";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "./types";
 import {
   CREATE_ICON,
+  MEASURE_START_ICON,
   MEASURE_TARGET_ICON,
   USER_ICON,
   ageColor,
@@ -146,12 +146,24 @@ export function userMarker(
   };
 }
 
-/** Punt que marca l'usuari per mesurar el rumb des de la seva posició. */
+/** Inici de la mesura quan és un punt del mapa (amb GPS el pinta el marcador propi). */
+export function measureStartMarker(position: LatLon): MapMarkerSpec {
+  return {
+    id: "measure-start",
+    position,
+    label: "Inici de la mesura",
+    icon: MEASURE_START_ICON,
+    interactive: false,
+    zIndex: 25,
+  };
+}
+
+/** Punt final de la mesura, el que marca l'usuari. */
 export function measureTargetMarker(position: LatLon): MapMarkerSpec {
   return {
     id: "measure-target",
     position,
-    label: "Punt de mesura",
+    label: "Final de la mesura",
     icon: MEASURE_TARGET_ICON,
     interactive: false,
     zIndex: 25,
@@ -228,9 +240,9 @@ export type RouteLine = {
 };
 
 /**
- * Línia recta de la posició pròpia al punt marcat, amb la distància i el rumb
- * (graus) a l'etiqueta. Dues línies: la de sota fa de contorn sobre qualsevol
- * mapa base, i la de dalt és discontínua perquè no es confongui amb una ruta.
+ * Línia recta entre els dos punts de la mesura. Dues línies: la de sota fa de
+ * contorn sobre qualsevol mapa base, i la de dalt és discontínua perquè no es
+ * confongui amb una ruta. Les xifres surten al panell, no al mapa.
  */
 export function bearingPolylines(from: LatLon | null, to: LatLon | null): MapPolylineSpec[] {
   if (!from || !to) {
@@ -250,7 +262,6 @@ export function bearingPolylines(from: LatLon | null, to: LatLon | null): MapPol
       id: "bearing-main",
       coordinates,
       style: { color: "#b91c1c", weight: 3, opacity: 0.95, dashArray: "8, 6" },
-      label: { text: bearingLabel(from, to) },
     },
   ];
 }

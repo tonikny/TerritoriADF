@@ -11,10 +11,20 @@ export const USER_ICON: MarkerIcon = {
   anchor: [12, 41],
 };
 
+/** Inici de la mesura marcat al mapa: blau, diferent del final. */
+export const MEASURE_START_ICON_URL = "/images/icons/marker-icon-blue.png";
+export const MEASURE_START_ICON: MarkerIcon = {
+  kind: "image",
+  url: MEASURE_START_ICON_URL,
+  size: [25, 41],
+  anchor: [12, 41],
+};
+
 /** Punt de mesura: vermell, per no confondre'l amb la posició pròpia ni amb un node. */
+export const MEASURE_TARGET_ICON_URL = "/images/icons/marker-icon-red.png";
 export const MEASURE_TARGET_ICON: MarkerIcon = {
   kind: "image",
-  url: "/images/icons/marker-icon-red.png",
+  url: MEASURE_TARGET_ICON_URL,
   size: [25, 41],
   anchor: [12, 41],
 };

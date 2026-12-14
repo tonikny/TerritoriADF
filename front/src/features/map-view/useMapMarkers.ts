@@ -8,10 +8,12 @@ import {
   createMarker,
   hidrantMarkers,
   incidenciaMarkers,
+  measureStartMarker,
   measureTargetMarker,
   trackingMarkers,
   userMarker,
 } from "@/map/core/builders";
+import { fromLngLat } from "@/map/core/geometry";
 import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 
 /**
@@ -36,7 +38,10 @@ export function useMapMarkers({
   draftPosition,
   incidenciaDraftPosition,
   creationPosition,
-  measureTarget,
+  measuring,
+  onMeasure,
+  measureStart,
+  measureEnd,
   showHidrants,
   showIncidencies,
   showTracking,
@@ -60,8 +65,13 @@ export function useMapMarkers({
   draftPosition: LatLon | null;
   incidenciaDraftPosition: LatLon | null;
   creationPosition: LatLon | null;
-  /** Punt final de la mesura de distància i rumb. */
-  measureTarget: LatLon | null;
+  /** Mesura de distància i rumb activa: el clic als marcadors marca el punt. */
+  measuring: boolean;
+  onMeasure: (position: LatLon) => void;
+  /** Inici de la mesura quan és un punt del mapa. */
+  measureStart: LatLon | null;
+  /** Final de la mesura. */
+  measureEnd: LatLon | null;
   showHidrants: boolean;
   showIncidencies: boolean;
   showTracking: boolean;
@@ -76,14 +86,25 @@ export function useMapMarkers({
   return useMemo(() => {
     const markers: MapMarkerSpec[] = [];
 
+    // Amb la mesura activa, el clic sobre un node marca el punt en lloc de
+    // seleccionar-lo: el gest és el mateix que al mapa buit.
+    const selectNode = (feature: HidrantFeature) =>
+      measuring
+        ? onMeasure(fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]))
+        : onSelectNode(feature);
+    const selectIncidencia = (feature: IncidenciaFeature) =>
+      measuring
+        ? onMeasure(fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]))
+        : onSelectIncidencia(feature);
+
     if (showHidrants) {
       markers.push(
         ...hidrantMarkers(features, {
-          selectedId: selectedNodeId,
+          selectedId: measuring ? null : selectedNodeId,
           editingId: editing ? selectedNodeId : null,
           draftPosition,
           maxMoveMeters,
-          onSelect: onSelectNode,
+          onSelect: selectNode,
           onDrag: (_feature, position) => onDragNode(position),
         }),
       );
@@ -92,10 +113,10 @@ export function useMapMarkers({
     if (showIncidencies) {
       markers.push(
         ...incidenciaMarkers(incidenciaFeatures, {
-          selectedId: selectedIncidenciaId,
+          selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
           draftPosition: incidenciaDraftPosition,
-          onSelect: onSelectIncidencia,
+          onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
         }),
       );
@@ -111,8 +132,12 @@ export function useMapMarkers({
       );
     }
 
-    if (measureTarget) {
-      markers.push(measureTargetMarker(measureTarget));
+    if (measureStart) {
+      markers.push(measureStartMarker(measureStart));
+    }
+
+    if (measureEnd) {
+      markers.push(measureTargetMarker(measureEnd));
     }
 
     if (creationPosition) {
@@ -130,9 +155,12 @@ export function useMapMarkers({
     incidenciaDraftPosition,
     incidenciaFeatures,
     maxMoveMeters,
-    measureTarget,
+    measureEnd,
+    measureStart,
+    measuring,
     onDragIncidencia,
     onDragNode,
+    onMeasure,
     onOpenCreate,
     onSelectIncidencia,
     onSelectNode,

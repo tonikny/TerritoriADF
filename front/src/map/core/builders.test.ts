@@ -9,6 +9,7 @@ import {
   boundaryPolygons,
   createMarker,
   hidrantMarkers,
+  measureStartMarker,
   measureTargetMarker,
   incidenciaMarkers,
   routePolylines,
@@ -247,7 +248,7 @@ describe("routePolylines", () => {
 });
 
 describe("bearingPolylines", () => {
-  it("uneix els dos punts amb una línia discontínua que porta la distància i els graus", () => {
+  it("uneix els dos punts amb una línia discontínua i sense text al mapa", () => {
     const lines = bearingPolylines({ lat: 41.5, lon: 2.3 }, { lat: 41.5, lon: 2.31 });
 
     expect(lines.map((line) => line.id)).toEqual(["bearing-shadow", "bearing-main"]);
@@ -256,7 +257,8 @@ describe("bearingPolylines", () => {
       [2.31, 41.5],
     ]);
     expect(at(lines, 1).style.dashArray).toBe("8, 6");
-    expect(at(lines, 1).label?.text).toMatch(/^\d+ m · 90°$/);
+    // Les xifres surten al panell de la mesura, no en una etiqueta flotant.
+    expect(at(lines, 1).label).toBeUndefined();
   });
 
   it("no pinta res si falta un dels dos punts", () => {
@@ -275,10 +277,15 @@ describe("marcadors propis", () => {
     expect(onCreate).toHaveBeenCalled();
 
     expect(userMarker({ lat: 41.5, lon: 2.3 }, null).circle).toBeUndefined();
+    expect(measureStartMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
+      id: "measure-start",
+      interactive: false,
+      label: "Inici de la mesura",
+    });
     expect(measureTargetMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
       id: "measure-target",
       interactive: false,
-      label: "Punt de mesura",
+      label: "Final de la mesura",
     });
     expect(createMarker({ lat: 41.5, lon: 2.3 })).toMatchObject({
       id: "create-position",

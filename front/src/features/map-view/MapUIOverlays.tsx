@@ -1,5 +1,7 @@
 import { BearingButton } from "./BearingButton";
 import { FullscreenButton } from "./FullscreenButton";
+import { MeasurePanel } from "./MeasurePanel";
+import type { MeasureState } from "./useMapBearing";
 import { LocateButton } from "./LocateButton";
 import { MapLogo } from "./MapLogo";
 import type { ReactNode } from "react";
@@ -17,8 +19,8 @@ interface MapUIOverlaysProps {
   zoom: number;
   tracking: boolean;
   onToggleTracking: () => void;
-  /** Mode de mesura de distància i rumb actiu. */
-  measuring: boolean;
+  /** Estat de la mesura de distància i rumb. */
+  measure: MeasureState;
   onToggleMeasuring: () => void;
   loadingHidrants: boolean;
   hidrantsError: string | null;
@@ -37,7 +39,7 @@ export function MapUIOverlays({
   zoom,
   tracking,
   onToggleTracking,
-  measuring,
+  measure,
   onToggleMeasuring,
   loadingHidrants,
   hidrantsError,
@@ -53,12 +55,18 @@ export function MapUIOverlays({
       <div className={`${controlContainerClass} top-2 right-3 items-end gap-2`}>
         {layers && <div className={controlItemClass}>{layers}</div>}
 
-        <div className={controlItemClass}>
+        <div className={`${controlItemClass} relative`}>
           <BearingButton
             className={floatingButtonClass}
-            active={measuring}
+            active={measure.active}
             onToggle={onToggleMeasuring}
           />
+          {/* Enganxat a l'esquerra del botó: no mou la resta de controls. */}
+          {measure.active && (
+            <div className="absolute top-0 right-full mr-2">
+              <MeasurePanel measure={measure} />
+            </div>
+          )}
         </div>
 
         <div className={controlItemClass}>

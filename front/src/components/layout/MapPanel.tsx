@@ -151,12 +151,15 @@ function MapPanelView() {
 
   // Mesura de distància i rumb des de la posició pròpia fins a un punt del mapa.
   const bearing = useMapBearing({
-    tracking: tracking.tracking,
+    position: tracking.position,
     setTrackingEnabled: tracking.setTrackingEnabled,
   });
   const {
     active: measuring,
-    target: measureTarget,
+    start: measureStart,
+    end: measureEnd,
+    from: measureFrom,
+    to: measureTo,
     mark: markMeasurePoint,
     toggle: toggleMeasuring,
   } = bearing;
@@ -185,7 +188,10 @@ function MapPanelView() {
     draftPosition: sheet.draftPosition,
     incidenciaDraftPosition: sheet.incidenciaDraftPosition,
     creationPosition: sheet.creation.position,
-    measureTarget,
+    measuring,
+    onMeasure: markMeasurePoint,
+    measureStart,
+    measureEnd,
     showHidrants: layers.hidrantsVisible,
     showIncidencies: layers.incidenciesVisible,
     showTracking: !!user && layers.trackingVisible,
@@ -207,8 +213,8 @@ function MapPanelView() {
     [masked, activeAdf?.id, layers.activeTechnicalLayer],
   );
   const polylines = useMemo(
-    () => [...routePolylines(route), ...bearingPolylines(tracking.position, measureTarget)],
-    [route, tracking.position, measureTarget],
+    () => [...routePolylines(route), ...bearingPolylines(measureFrom, measureTo)],
+    [route, measureFrom, measureTo],
   );
 
   /** Amb la mesura activa, el clic (o la pulsació llarga) fixa el punt final. */
@@ -249,7 +255,7 @@ function MapPanelView() {
           layers={layers}
           tracking={tracking.tracking}
           onToggleTracking={tracking.toggleTracking}
-          measuring={measuring}
+          measure={bearing}
           onToggleMeasuring={toggleMeasuring}
           markers={markers}
           polygons={polygons}
