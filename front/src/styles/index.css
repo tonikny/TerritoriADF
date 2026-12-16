@@ -265,8 +265,8 @@ html:fullscreen body {
 }
 
 /* El formulari de l'agenda porta la barra d'acció enganxada a la base: el
-   contenidor de scroll no hi ha d'afegir marge. La zona segura inferior la
-   reserva la mateixa barra, que arriba fins a la vora de la pantalla. */
+   contenidor de scroll no hi ha d'afegir marge perquè la barra arribi fins a
+   la vora de la pantalla. */
 [data-bottom-sheet] > :last-child:has([data-agenda-form]) {
   padding-bottom: 0;
 }

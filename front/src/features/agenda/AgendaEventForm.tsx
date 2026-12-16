@@ -281,7 +281,7 @@ export function AgendaEventForm({
         </p>
       )}
 
-      <div className="sticky bottom-0 z-10 mt-auto flex gap-2 bg-white pt-2 pb-[calc(0.5rem_+_var(--safe-bottom))]">
+      <div className="sticky bottom-0 z-10 mt-auto flex gap-2 bg-white py-2">
         <button
           type="submit"
           disabled={submitting}
