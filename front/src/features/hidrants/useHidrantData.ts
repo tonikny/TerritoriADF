@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { apiErrorMessage } from "@/shared/api/client";
 import { getHidrants } from "./api";
 import { queryKeys, viewerKey } from "@/shared/query/keys";
@@ -22,6 +23,7 @@ export function useHidrantData() {
   const { user } = useAuth();
   const adfId = activeAdf?.id ?? null;
   const viewer = viewerKey(user);
+  const online = useOnlineStatus();
 
   const query = useQuery({
     queryKey: queryKeys.hidrants(adfId, viewer),
@@ -29,12 +31,14 @@ export function useHidrantData() {
     enabled: adfId !== null,
   });
 
-  // Marca de frescor per a l'avís offline: només compta si la resposta ve de xarxa.
+  // Marca de frescor per a l'avís offline: només compta si la connexió està
+  // confirmada amb el servidor. `online` a les dependències refresca la marca
+  // quan la sonda passa de fora de línia a en línia amb dades ja carregades.
   useEffect(() => {
-    if (adfId !== null && query.data) {
+    if (online && adfId !== null && query.data) {
       markDataSynced(adfId);
     }
-  }, [adfId, query.data]);
+  }, [online, adfId, query.data]);
 
   return {
     features: adfId === null ? [] : (query.data ?? []),

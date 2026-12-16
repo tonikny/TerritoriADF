@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import { useAdf } from "@/contexts/AdfContext";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { formatAge, getLastSync } from "@/utils/offlineData";
@@ -9,6 +11,16 @@ import { formatAge, getLastSync } from "@/utils/offlineData";
 export function OfflineNotice() {
   const online = useOnlineStatus();
   const { activeAdf } = useAdf();
+  const [, setTick] = useState(0);
+
+  // Mentre l'avís és visible es repinta cada minut perquè l'antiguitat no es quedi congelada.
+  useEffect(() => {
+    if (online) {
+      return;
+    }
+    const id = window.setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => window.clearInterval(id);
+  }, [online]);
 
   if (online) {
     return null;

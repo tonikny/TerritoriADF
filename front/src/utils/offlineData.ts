@@ -2,18 +2,20 @@
 // d'API. Les respostes de `/api` poden contenir incidències privades, així que
 // no han de sobreviure a un tancament de sessió.
 
+import { isOnline } from "@/utils/connectivity";
+
 const LAST_SYNC_PREFIX = "territoriadf-last-sync";
 const API_CACHE_PREFIX = "api-";
 
 /**
  * Desa el moment de l'última lectura bona de dades d'una ADF.
  *
- * Només compta si hi ha xarxa: si la resposta l'ha servida el service worker
- * (offline), el que s'ha carregat és precisament la còpia antiga i no s'ha de
- * refrescar la marca.
+ * Només compta si el servidor respon (estat confirmat de `connectivity.ts`):
+ * si la resposta l'ha servida el service worker (offline), el que s'ha carregat
+ * és precisament la còpia antiga i no s'ha de refrescar la marca.
  */
 export function markDataSynced(adfId: number): void {
-  if (!navigator.onLine) {
+  if (!isOnline()) {
     return;
   }
   try {

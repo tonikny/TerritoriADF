@@ -27,4 +27,23 @@ test("la lectura continua quan el navegador es queda sense xarxa", async ({
   await expect(panel.getByRole("button", { name: "Editar" })).toBeVisible();
 
   await context.setOffline(false);
+  await expect(page.getByText(/Sense connexió/)).toBeHidden();
+});
+
+test("un navigator.onLine fals amb el servidor viu no mostra l'avís", async ({ page }) => {
+  const panel = page.locator("aside");
+
+  await page.goto(`/?adf=${ADF_PRIMARY}&node=${HIDRANT_PRIMARY}`);
+  await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
+
+  // El navegador diu «offline» però el servidor respon: la sonda de `/api/config`
+  // ha de mantenir l'estat en línia i no ha de sortir l'avís.
+  const probe = page.waitForResponse((response) => response.url().includes("/api/config"));
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+    window.dispatchEvent(new Event("offline"));
+  });
+  await probe;
+  await expect(page.getByText(/Sense connexió/)).toHaveCount(0);
+  await expect(panel.getByText("Carrer de la Prova")).toBeVisible();
 });

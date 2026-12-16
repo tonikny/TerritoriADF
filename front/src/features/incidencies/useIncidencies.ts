@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useOnlineStatus } from "@/hooks/useOnlineStatus";
 import { apiErrorMessage } from "@/shared/api/client";
 import {
   addIncidenciaEvent,
@@ -51,6 +52,7 @@ export function useIncidencies() {
   const queryClient = useQueryClient();
   const adfId = activeAdf?.id ?? null;
   const viewer = viewerKey(user);
+  const online = useOnlineStatus();
 
   const listQuery = useQuery({
     queryKey: queryKeys.incidencies(adfId, viewer),
@@ -59,10 +61,10 @@ export function useIncidencies() {
   });
 
   useEffect(() => {
-    if (adfId !== null && listQuery.data) {
+    if (online && adfId !== null && listQuery.data) {
       markDataSynced(adfId);
     }
-  }, [adfId, listQuery.data]);
+  }, [online, adfId, listQuery.data]);
 
   const refresh = useCallback(async (): Promise<void> => {
     if (adfId === null) {
