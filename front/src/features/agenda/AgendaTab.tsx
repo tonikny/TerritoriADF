@@ -65,7 +65,7 @@ export function AgendaTab() {
 
   if (!activeAdf) {
     return (
-      <div className="p-4">
+      <div className="p-4 agenda-view-bottom">
         <h3 className="panel-title mb-3">Agenda</h3>
         <p className="text-sm text-muted">Tria una ADF per veure'n l'agenda.</p>
       </div>
@@ -118,7 +118,7 @@ export function AgendaTab() {
   if (selected) {
     const owner = adfs.find((adf) => adf.id === selected.adf_id);
     return (
-      <div className="p-4">
+      <div className="p-4 agenda-view-bottom">
         <h3 className="panel-title mb-3">Agenda</h3>
         <AgendaEventDetail
           event={selected}
@@ -135,7 +135,7 @@ export function AgendaTab() {
   const today = todayKeyOf();
 
   return (
-    <div className="p-4 flex flex-col gap-3">
+    <div className="p-4 flex flex-col gap-3 agenda-view-bottom">
       <div className="flex items-center justify-between gap-2">
         <h3 className="panel-title m-0">Agenda</h3>
         {canManage && (

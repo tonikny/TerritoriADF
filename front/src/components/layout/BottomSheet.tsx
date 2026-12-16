@@ -199,7 +199,9 @@ function BottomSheetView(
     }
   };
 
-  const activeContent = tabs.find((t) => t.id === activeTab)?.content;
+  const activeTabConfig = tabs.find((t) => t.id === activeTab);
+  const activeContent = activeTabConfig?.content;
+  const ownBottomInset = !nodeMode && activeTabConfig?.ownBottomInset === true;
 
   return (
     <div
@@ -247,7 +249,10 @@ function BottomSheetView(
           />
         )}
       </div>
-      <div className={`flex-1 min-h-0 ${open ? "overflow-y-auto" : "hidden"}`}>
+      <div
+        data-bottom-inset={ownBottomInset ? "self" : undefined}
+        className={`flex-1 min-h-0 ${open ? "overflow-y-auto" : "hidden"}`}
+      >
         {nodeMode && node ? node.content : activeContent}
       </div>
     </div>

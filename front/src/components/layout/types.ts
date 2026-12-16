@@ -11,6 +11,8 @@ export interface PanelTab {
   id: PanelTabId;
   label: string;
   content: ReactNode;
+  /** La pestanya ja reserva la zona segura inferior (p. ex. una barra sticky). */
+  ownBottomInset?: boolean;
 }
 
 export interface PanelNode {

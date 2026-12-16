@@ -60,6 +60,7 @@ export function buildTabs({
     tabs.push({
       id: "agenda",
       label: "Agenda",
+      ownBottomInset: true,
       content: (
         <TabBoundary>
           <AgendaTab />

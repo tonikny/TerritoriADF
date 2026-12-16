@@ -264,11 +264,19 @@ html:fullscreen body {
   padding-bottom: var(--safe-bottom);
 }
 
+
 /* El formulari de l'agenda porta la barra d'acció enganxada a la base: el
    contenidor de scroll no hi ha d'afegir marge perquè la barra arribi fins a
-   la vora de la pantalla. */
-[data-bottom-sheet] > :last-child:has([data-agenda-form]) {
+   la vora de la pantalla. El senyal és un atribut de la pestanya, no `:has()`,
+   perquè funcioni també en navegadors antics. */
+[data-bottom-sheet] > :last-child[data-bottom-inset="self"] {
   padding-bottom: 0;
+}
+
+/* Les vistes de l'agenda que no són el formulari mantenen el marge de la zona
+   segura inferior. */
+.agenda-view-bottom {
+  padding-bottom: calc(1rem + var(--safe-bottom));
 }
 
 /* Contenidor comú dels dos motors. */
