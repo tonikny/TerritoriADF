@@ -1,18 +1,19 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { FlameSpinner } from "@/shared/ui/FlameSpinner";
 import {
-  loadConfigTab,
+  loadAgendaTab,
   loadInformesTab,
+  loadMesTab,
   loadOsmSyncPanel,
   loadSeguimentTab,
-  loadUsuarisTab,
 } from "./tabModules";
 
 /**
  * Pestanyes carregades sota demanda. Només `MapaTab` (la pestanya per defecte)
- * viatja al bundle inicial; `InformesTab` arrossega les llistes, `ConfigTab` el
- * panell de Telegram i `OsmSyncPanel` tot el flux d'OSM, que qui obre el mapa al
- * camp potser no farà servir mai.
+ * viatja al bundle inicial; `InformesTab` arrossega les llistes, `MesTab`
+ * agrupa Usuaris, Ajustos i Ajuda (carregats al seu torn quan s'obren) i
+ * `OsmSyncPanel` tot el flux d'OSM, que qui obre el mapa al camp potser no farà
+ * servir mai.
  *
  * Els mòduls exporten noms, no `default`; per això el `.then()` en comptes de
  * canviar l'export de cada feature (trencaria la frontera d'importació).
@@ -22,12 +23,12 @@ import {
 export const OsmSyncPanel = lazy(() =>
   loadOsmSyncPanel().then((m) => ({ default: m.OsmSyncPanel })),
 );
+export const AgendaTab = lazy(() => loadAgendaTab().then((m) => ({ default: m.AgendaTab })));
 export const SeguimentTab = lazy(() =>
   loadSeguimentTab().then((m) => ({ default: m.SeguimentTab })),
 );
 export const InformesTab = lazy(() => loadInformesTab().then((m) => ({ default: m.InformesTab })));
-export const UsuarisTab = lazy(() => loadUsuarisTab().then((m) => ({ default: m.UsuarisTab })));
-export const ConfigTab = lazy(() => loadConfigTab().then((m) => ({ default: m.ConfigTab })));
+export const MesTab = lazy(() => loadMesTab().then((m) => ({ default: m.MesTab })));
 
 /**
  * Frontera per pestanya: una pestanya lenta no buida les altres. El fallback

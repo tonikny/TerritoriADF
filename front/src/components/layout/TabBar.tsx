@@ -8,11 +8,10 @@ import { TabGlyph, type GlyphName } from "@/shared/ui/Glyphs";
  */
 const TAB_GLYPHS: Record<PanelTab["id"], GlyphName> = {
   mapa: "map",
+  agenda: "calendar",
   seguiment: "tracking",
   informes: "report",
-  usuaris: "users",
-  config: "settings",
-  ajuda: "help",
+  mes: "menu",
 };
 
 export function TabBar({
@@ -62,10 +61,10 @@ export function TabBar({
           >
             <TabGlyph name={TAB_GLYPHS[t.id]} />
           </span>
-          {/* 13 px: l'única excepció a «res per sota de 14» — amb `text-xs` no
-              hi caben les sis etiquetes a 393 px. */}
+          {/* Amb cinc pestanyes, a 393 px hi caben les etiquetes a 14 px fins
+              i tot amb l'escala de text gran. */}
           {showLabels && (
-            <span className="text-[0.8125rem] tracking-tight leading-none max-w-full truncate">
+            <span className="text-sm tracking-tight leading-none max-w-full truncate">
               {t.label}
             </span>
           )}

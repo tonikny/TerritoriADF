@@ -55,22 +55,20 @@ Tots viuen a `@theme` d'`index.css` i es fan servir com a utilitats (`bg-primary
 Barlow 400/500/600 per a la UI i IBM Plex Mono 400/500 per a dades. Cos 16 px a
 500; els títols, a 600.
 
-| Token              | Mida / línia | Pes | Ús                                           |
-| ------------------ | ------------ | --- | -------------------------------------------- |
-| `text-[0.8125rem]` | 13 / —       | 600 | **només** etiquetes de la barra de pestanyes |
-| `text-xs`          | 14 / 20      | 600 | etiquetes, comptadors, metadades             |
-| `text-sm`          | 15 / 21      | 500 | text de formularis i files                   |
-| `text-base`        | 16 / 24      | 500 | cos i títols de secció                       |
-| `text-lg`          | 18 / 24      | 600 | títols de pantalla                           |
-| `text-xl`          | 21 / 26      | 600 | títols grans                                 |
-| `text-2xl`         | 26 / 31      | 600 | xifres destacades                            |
+| Token       | Mida / línia | Pes | Ús                               |
+| ----------- | ------------ | --- | -------------------------------- |
+| `text-xs`   | 14 / 20      | 600 | etiquetes, comptadors, metadades |
+| `text-sm`   | 15 / 21      | 500 | text de formularis i files       |
+| `text-base` | 16 / 24      | 500 | cos i títols de secció           |
+| `text-lg`   | 18 / 24      | 600 | títols de pantalla               |
+| `text-xl`   | 21 / 26      | 600 | títols grans                     |
+| `text-2xl`  | 26 / 31      | 600 | xifres destacades                |
 
 - Els títols de secció (`panel-title`, `CollapsibleSection`, capçaleres de node i
   de llista) fan `text-base font-semibold`.
 - **No** `text-[…]` per a text: només per a emojis i icones de domini
   (`text-[1.3rem]`, `text-[2.5rem]`).
-- Excepcions a la regla de 14 px: etiquetes de pestanya (13 px, si no no hi
-  caben les sis) i escala/atribució del mapa (10–12 px, chrome del motor).
+- Excepcions a la regla de 14 px: escala/atribució del mapa (10–12 px, chrome del motor).
 
 ## 4. Espai, ràdios i elevació
 
@@ -124,6 +122,8 @@ Mai un emoji en un botó d'acció ni un `<svg>` escrit a mà dins d'un component
 | `iconButtonClass` | 32 | només icona, quadrat |
 | `floatingButtonClass` | 34 | control flotant sobre el mapa |
 
+Per a un selector exclusiu (per exemple Mes/Setmana/Properes de l'agenda) hi ha el segmentat: `segmentedControlClass` posa una barra amb fons `soft` i vora, i `segmentedItemClass` / `segmentedItemActiveClass` fan l'element actiu blanc amb `shadow-control`.
+
 - Totes comparteixen 10 px de padding horitzontal. **No** s'hi afegeixen `px-*`,
   `py-*`, `gap-*` ni `text-*` al consumidor: en un xoc guanya l'utilitat que surt
   més tard al CSS, no la que s'escriu més a prop. Si cal una variant, s'afegeix a
@@ -150,6 +150,10 @@ La X de tancar va en absolut a la cantonada, així que l'avís li reserva a la
 dreta (`padding-right`) just el seu quadre més 4 px: 2,5 rem amb la X de 32 px, i
 2,875 rem amb el dit, quan la X és l'objectiu tàctil de 44 px. El text mai no hi
 passa per sota i no perd amplada de més.
+
+Els avisos es poden tancar arrossegant-los cap als costats (ratolí i dit):
+`draggable` amb direcció horitzontal i un llindar del 40 % de l'amplada. El
+gest vertical continua fent scroll (`touch-action: pan-y`).
 
 El contenidor posa `role="alert"` a cada avís (és el valor per defecte de
 `react-toastify`), així que un lector de pantalla el llig tot sol. Els errors
@@ -182,7 +186,7 @@ separadors de files. Els comptadors són `rounded-full bg-accent text-ink text-x
 
 ### Barra de pestanyes i bottom sheet
 
-- La barra va sobre `accent`; la pestanya activa **inverteix** els colors
+- La barra té cinc pestanyes i les etiquetes van a `text-sm` (14 px). Va sobre `accent`; la pestanya activa **inverteix** els colors
   (`bg-primary text-accent`, `rounded-t-lg`; la primera cel·la només arrodoneix
   la dreta perquè l'esquerra la retalla el panell).
 - `--sheet-bar-h` és l'única font de l'alçada de la barra tancada

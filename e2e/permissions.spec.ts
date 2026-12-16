@@ -1,4 +1,5 @@
 import { ACCOUNTS, ADF_PRIMARY } from "./fixtures/accounts";
+import { openMesSubtab } from "./fixtures/navigation";
 import { blockThirdParty, expect, test } from "./fixtures/test";
 
 /**
@@ -17,7 +18,7 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     await blockThirdParty(page);
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Ajustos" }).click();
+    await openMesSubtab(page, "Ajustos");
 
     await expect(page.locator("aside").getByRole("button", { name: /^Errors/ })).toHaveCount(0);
     const response = await page.request.get("/api/monitoring/overview?days=7");
@@ -32,7 +33,7 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     panel,
   }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Usuaris" }).click();
+    await openMesSubtab(page, "Usuaris");
     await panel.locator("#view-role").selectOption("public");
 
     // Com un visitant: sense formulari d'entrada i amb el selector per tornar.
@@ -56,7 +57,7 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     const panel = page.locator("aside");
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Ajustos" }).click();
+    await openMesSubtab(page, "Ajustos");
     await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
 
     // El seed deixa un bot connectat: només el text de lectura, cap pas de
@@ -74,10 +75,10 @@ test.describe("recorregut 4: permisos i «veure com»", () => {
     const panel = page.locator("aside");
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Usuaris" }).click();
+    await openMesSubtab(page, "Usuaris");
     await panel.locator("#view-role").selectOption("coordinador");
 
-    await page.getByRole("button", { name: "Ajustos" }).click();
+    await openMesSubtab(page, "Ajustos");
     await expect(panel.getByRole("button", { name: /^Errors/ })).toHaveCount(0);
 
     // La capçalera és la que fa efectiva la degradació al backend.

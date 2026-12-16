@@ -277,6 +277,7 @@ function MapPanelView() {
       tabs={buildTabs({
         features,
         positions: tracking.positions,
+        hasSession: !!user,
         onSelectNode: sheet.selectNode,
         onSelectIncidencia: sheet.selectIncidencia,
         onSelectHidrantById: sheet.selectNodeById,

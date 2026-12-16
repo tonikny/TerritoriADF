@@ -4,16 +4,19 @@
  * que exporti components.
  */
 export const loadOsmSyncPanel = () => import("@/features/osm/OsmSyncPanel");
+export const loadAgendaTab = () => import("@/features/agenda/AgendaTab");
 export const loadSeguimentTab = () => import("@/features/tracking/SeguimentTab");
 export const loadInformesTab = () => import("./tabs/InformesTab");
+export const loadMesTab = () => import("./tabs/MesTab");
 export const loadUsuarisTab = () => import("@/features/users/UsuarisTab");
 export const loadConfigTab = () => import("./tabs/ConfigTab");
+export const loadAjudaTab = () => import("./tabs/AjudaTab");
 
 const PREFETCH_LOADERS = [
+  loadAgendaTab,
   loadSeguimentTab,
   loadInformesTab,
-  loadUsuarisTab,
-  loadConfigTab,
+  loadMesTab,
   loadOsmSyncPanel,
 ];
 

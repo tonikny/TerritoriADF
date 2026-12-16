@@ -1,0 +1,237 @@
+import { useState } from "react";
+import { toast } from "react-toastify";
+import { can } from "@territoriadf/contracts/permissions";
+import type { AgendaEvent, AgendaEventCreate } from "@territoriadf/contracts/agenda";
+
+import { useAdf } from "@/contexts/AdfContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { Glyph } from "@/shared/ui/Glyphs";
+import {
+  iconButtonClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  segmentedControlClass,
+  segmentedItemActiveClass,
+  segmentedItemClass,
+} from "@/styles/uiStyles";
+import {
+  addDays,
+  addMonths,
+  formatMonth,
+  formatWeek,
+  monthGrid,
+  monthRangeIso,
+  todayKeyOf,
+  upcomingRangeIso,
+  weekGrid,
+  weekRangeIso,
+} from "@/utils/agenda/calendar";
+import { AgendaEventDetail } from "./AgendaEventDetail";
+import { AgendaEventForm } from "./AgendaEventForm";
+import { AgendaList } from "./AgendaList";
+import { AgendaMonthGrid } from "./AgendaMonthGrid";
+import { AgendaWeekGrid } from "./AgendaWeekGrid";
+import { useAgenda, useAgendaMutations } from "./useAgenda";
+
+type AgendaView = "mes" | "setmana" | "properes";
+
+const VIEW_OPTIONS: { value: AgendaView; label: string }[] = [
+  { value: "mes", label: "Mes" },
+  { value: "setmana", label: "Setmana" },
+  { value: "properes", label: "Properes" },
+];
+
+export function AgendaTab() {
+  const { user } = useAuth();
+  const { activeAdf, adfs } = useAdf();
+  const canManage = can(user?.permissions, "manage_agenda");
+  const [anchorDay, setAnchorDay] = useState(() => todayKeyOf());
+  const [view, setView] = useState<AgendaView>("mes");
+  const [selected, setSelected] = useState<AgendaEvent | null>(null);
+  const [formEvent, setFormEvent] = useState<AgendaEvent | "new" | null>(null);
+
+  const range =
+    view === "mes"
+      ? monthRangeIso(anchorDay)
+      : view === "setmana"
+        ? weekRangeIso(anchorDay)
+        : upcomingRangeIso();
+  const { events, loading, error } = useAgenda(activeAdf?.id ?? null, range.from, range.to);
+  const { create, update, remove } = useAgendaMutations();
+
+  if (!user) {
+    return null;
+  }
+
+  if (!activeAdf) {
+    return (
+      <div className="p-4">
+        <h3 className="panel-title mb-3">Agenda</h3>
+        <p className="text-sm text-muted">Tria una ADF per veure'n l'agenda.</p>
+      </div>
+    );
+  }
+
+  const isOwn = (event: AgendaEvent) => event.adf_id === activeAdf.id;
+  const canEdit = (event: AgendaEvent) => canManage && (user.role === "admin" || isOwn(event));
+
+  const submitForm = async (input: AgendaEventCreate) => {
+    if (formEvent === "new") {
+      await create(input);
+      toast.success("Esdeveniment creat.");
+    } else if (formEvent) {
+      const updated = await update(formEvent.id, input);
+      setSelected(updated);
+      toast.success("Esdeveniment actualitzat.");
+    }
+    setFormEvent(null);
+  };
+
+  const deleteSelected = async () => {
+    if (!selected) {
+      return;
+    }
+    try {
+      await remove(selected.id);
+      setSelected(null);
+      toast.success("Esdeveniment esborrat.");
+    } catch {
+      toast.error("No s'ha pogut esborrar l'esdeveniment.");
+    }
+  };
+
+  if (formEvent !== null) {
+    return (
+      <div className="flex min-h-full flex-col p-4 pb-0">
+        <h3 className="panel-title mb-3">
+          {formEvent === "new" ? "Nou esdeveniment" : "Edita l'esdeveniment"}
+        </h3>
+        <AgendaEventForm
+          event={formEvent === "new" ? undefined : formEvent}
+          onSubmit={submitForm}
+          onCancel={() => setFormEvent(null)}
+        />
+      </div>
+    );
+  }
+
+  if (selected) {
+    const owner = adfs.find((adf) => adf.id === selected.adf_id);
+    return (
+      <div className="p-4">
+        <h3 className="panel-title mb-3">Agenda</h3>
+        <AgendaEventDetail
+          event={selected}
+          canEdit={canEdit(selected)}
+          sharedBy={!isOwn(selected) && owner ? owner.nom : null}
+          onBack={() => setSelected(null)}
+          onEdit={() => setFormEvent(selected)}
+          onDelete={deleteSelected}
+        />
+      </div>
+    );
+  }
+
+  const today = todayKeyOf();
+
+  return (
+    <div className="p-4 flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="panel-title m-0">Agenda</h3>
+        {canManage && (
+          <button type="button" onClick={() => setFormEvent("new")} className={primaryButtonClass}>
+            <Glyph name="plus" size={16} />
+            Nou esdeveniment
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col items-center gap-2">
+        <div className={segmentedControlClass} role="group" aria-label="Vista de l'agenda">
+          {VIEW_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={view === option.value}
+              onClick={() => setView(option.value)}
+              className={`${segmentedItemClass} ${view === option.value ? segmentedItemActiveClass : ""}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {view === "properes" ? (
+          <span className="text-sm font-semibold">Properes activitats</span>
+        ) : (
+          <div className="flex items-center justify-center gap-1">
+            <button
+              type="button"
+              onClick={() =>
+                setAnchorDay((day) => (view === "mes" ? addMonths(day, -1) : addDays(day, -7)))
+              }
+              aria-label={view === "mes" ? "Mes anterior" : "Setmana anterior"}
+              title={view === "mes" ? "Mes anterior" : "Setmana anterior"}
+              className={iconButtonClass}
+            >
+              <Glyph name="chevron" size={16} className="rotate-180" />
+            </button>
+            <span
+              className={`text-center text-sm font-semibold first-letter:uppercase ${
+                view === "mes" ? "min-w-28" : "min-w-40"
+              }`}
+            >
+              {view === "mes" ? formatMonth(anchorDay) : formatWeek(anchorDay)}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setAnchorDay((day) => (view === "mes" ? addMonths(day, 1) : addDays(day, 7)))
+              }
+              aria-label={view === "mes" ? "Mes següent" : "Setmana següent"}
+              title={view === "mes" ? "Mes següent" : "Setmana següent"}
+              className={iconButtonClass}
+            >
+              <Glyph name="chevron" size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAnchorDay(today)}
+              className={secondaryButtonClass}
+            >
+              Avui
+            </button>
+          </div>
+        )}
+      </div>
+
+      {loading && <p className="text-sm text-muted">Carregant agenda…</p>}
+      {error && (
+        <p role="alert" className="text-sm text-alert">
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && view === "mes" && (
+        <AgendaMonthGrid
+          days={monthGrid(anchorDay)}
+          events={events}
+          anchorKey={anchorDay}
+          onSelect={setSelected}
+        />
+      )}
+      {!loading && !error && view === "mes" && events.length === 0 && (
+        <p className="text-sm text-muted">Cap activitat aquest mes.</p>
+      )}
+      {!loading && !error && view === "setmana" && (
+        <AgendaWeekGrid days={weekGrid(anchorDay)} events={events} onSelect={setSelected} />
+      )}
+      {!loading && !error && view === "setmana" && events.length === 0 && (
+        <p className="text-sm text-muted">Cap activitat aquesta setmana.</p>
+      )}
+      {!loading && !error && view === "properes" && (
+        <AgendaList events={events} emptyText="Cap activitat propera." onSelect={setSelected} />
+      )}
+    </div>
+  );
+}

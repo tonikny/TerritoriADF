@@ -33,6 +33,11 @@ export const queryKeys = {
   // es resol contra l'ADF de qui mira, i no s'ha de reutilitzar entre ADFs.
   incidencia: (id: string, adfId: number | null, viewer: string) =>
     ["incidencia", id, adfId, viewer] as const,
+  // Agenda: el rang forma part de la clau perquè cada vista (mes, setmana o properes)
+  // té la seva entrada, i el prefix invalida totes les vistes de l'ADF i visor.
+  agenda: (adfId: number | null, viewer: string, from: string, to: string) =>
+    ["agenda", adfId, viewer, from, to] as const,
+  agendaPrefix: (adfId: number | null, viewer: string) => ["agenda", adfId, viewer] as const,
   osmPending: (adfId: number | null, viewer: string) => ["osm-pending", adfId, viewer] as const,
   trackingStatus: (viewer: string) => ["tracking-status", viewer] as const,
   trackingPositions: (viewer: string) => ["tracking-positions", viewer] as const,

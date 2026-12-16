@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * només pot crear aquestes pestanyes i `TAB_GLYPHS` (a `TabBar`) n'ha de tenir la
  * icona de totes, així que la llista i el mapa de glifs no poden divergir.
  */
-type PanelTabId = "mapa" | "seguiment" | "informes" | "usuaris" | "config" | "ajuda";
+type PanelTabId = "mapa" | "agenda" | "seguiment" | "informes" | "mes";
 
 export interface PanelTab {
   id: PanelTabId;

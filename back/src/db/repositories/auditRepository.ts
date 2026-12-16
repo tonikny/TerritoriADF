@@ -1,12 +1,12 @@
 // Registre d'auditoria (ADR 0022 i ADR 0032): només s'hi afegeixen files i, quan
 // toca, se n'esborren les caducades. Cap actualització: el que va passar, va passar.
-import type { AuditDetails } from "@territoriadf/contracts/audit";
+import type { AuditDetails, AuditEntity } from "@territoriadf/contracts/audit";
 import { and, desc, eq, lt, ne } from "drizzle-orm";
 
 import { db } from "../index.js";
 import { auditLog } from "../schema.js";
 
-export type AuditEntity = "hidrant" | "incidencia" | "usuari" | "adf" | "telegram_bot";
+export type { AuditEntity };
 
 /** Una fila a punt d'escriure; l'id el posa la BD. */
 export interface AuditInsert {

@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+/** Entitats que poden tenir files a l'historial d'auditoria (llista única). */
+export const AUDIT_ENTITIES = [
+  "hidrant",
+  "incidencia",
+  "usuari",
+  "adf",
+  "telegram_bot",
+  "agenda",
+] as const;
+export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
+
 /**
  * Un canvi d'un camp en una fila d'auditoria (ADR 0022 i ADR 0032).
  *

@@ -1,0 +1,152 @@
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+
+import { loadAjudaTab, loadConfigTab, loadUsuarisTab } from "@/components/panel/tabModules";
+import type { EngineId } from "@/map/core/types";
+import type { EnginePreference } from "@/map/core/engineSelection";
+import { Glyph, type GlyphName } from "@/shared/ui/Glyphs";
+import { iconButtonClass } from "@/styles/uiStyles";
+
+const UsuarisTab = lazy(() => loadUsuarisTab().then((m) => ({ default: m.UsuarisTab })));
+const ConfigTab = lazy(() => loadConfigTab().then((m) => ({ default: m.ConfigTab })));
+const AjudaTab = lazy(() => loadAjudaTab().then((m) => ({ default: m.AjudaTab })));
+
+type SubId = "usuaris" | "config" | "ajuda";
+
+const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }[] = [
+  {
+    id: "usuaris",
+    label: "Usuaris",
+    description: "Sessió, compte i gestió d'usuaris",
+    glyph: "users",
+  },
+  {
+    id: "config",
+    label: "Ajustos",
+    description: "Aparença, motor de mapa, Telegram i monitoratge",
+    glyph: "settings",
+  },
+  {
+    id: "ajuda",
+    label: "Ajuda",
+    description: "Manual d'ús i llegenda",
+    glyph: "help",
+  },
+];
+
+/**
+ * Pestanya «Més»: agrupa Usuaris, Ajustos i Ajuda perquè la barra del mòbil
+ * tingui cinc pestanyes i les etiquetes hi cabin amb la lletra gran. Cada
+ * subpanell s'obre dins el mateix panell amb una capçalera i una tornada; Escape
+ * també torna enrere i el focus va al botó que l'havia obert.
+ */
+export function MesTab({
+  engine,
+  enginePreference,
+  onEngineChange,
+}: {
+  engine?: EngineId | undefined;
+  enginePreference?: EnginePreference | undefined;
+  onEngineChange?: ((preference: EnginePreference) => void) | undefined;
+} = {}) {
+  const [open, setOpen] = useState<SubId | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  /** Subpanell que ha d'endur-se el focus en tornar a la llista. */
+  const returnFocusRef = useRef<SubId | null>(null);
+
+  const goBack = () => {
+    returnFocusRef.current = open;
+    setOpen(null);
+  };
+
+  useEffect(() => {
+    const subtab = returnFocusRef.current;
+    if (open !== null || subtab === null) {
+      return;
+    }
+    returnFocusRef.current = null;
+    containerRef.current?.querySelector<HTMLButtonElement>(`[data-subtab="${subtab}"]`)?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (open === null) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      returnFocusRef.current = open;
+      setOpen(null);
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => document.removeEventListener("keydown", onKeyDown, true);
+  }, [open]);
+
+  const activeItem = ITEMS.find((item) => item.id === open);
+
+  return (
+    <div className="p-4" ref={containerRef}>
+      {activeItem ? (
+        <>
+          <div className="flex items-center gap-2 mb-3">
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Torna a Més"
+              title="Torna a Més"
+              className={iconButtonClass}
+            >
+              <Glyph name="chevron" size={16} className="rotate-180" />
+            </button>
+            <h3 className="panel-title m-0">{activeItem.label}</h3>
+          </div>
+          <Suspense fallback={<p className="text-sm text-muted">Carregant…</p>}>
+            {open === "usuaris" && <UsuarisTab />}
+            {open === "config" && (
+              <ConfigTab
+                engine={engine}
+                enginePreference={enginePreference}
+                onEngineChange={onEngineChange}
+              />
+            )}
+            {open === "ajuda" && <AjudaTab />}
+          </Suspense>
+        </>
+      ) : (
+        <>
+          <h3 className="panel-title mb-3">Més</h3>
+          <div className="flex flex-col gap-2">
+            {ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-subtab={item.id}
+                onClick={() => setOpen(item.id)}
+                className="flex items-center gap-3 w-full text-left border border-border rounded-lg p-3 bg-white hover:bg-soft cursor-pointer"
+              >
+                <Glyph name={item.glyph} size={20} />
+                <span className="flex-1 min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{item.label}</span>
+                  <span className="block text-xs text-muted">{item.description}</span>
+                </span>
+                <Glyph name="chevron" size={16} />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

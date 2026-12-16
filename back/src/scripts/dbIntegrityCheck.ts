@@ -6,6 +6,12 @@ import {
   MONITORING_ISSUE_ORIGINS,
   MONITORING_ISSUE_STATUSES,
 } from "@territoriadf/contracts/monitoring";
+import {
+  AGENDA_REMINDER_MAX_MINUTES,
+  AGENDA_TIPUS,
+  AGENDA_VISIBILITATS,
+} from "@territoriadf/contracts/agenda";
+import { AUDIT_ENTITIES } from "@territoriadf/contracts/audit";
 import { sqlite } from "../db/index.js";
 import { foreignKeyViolations } from "../db/pragmas.js";
 import { logger } from "../utils/logger.js";
@@ -262,7 +268,15 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
   {
     table: "audit_log",
     columns: "entity",
-    where: "entity NOT IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot')",
+    where: `entity NOT IN (${quoted(AUDIT_ENTITIES)})`,
+  },
+  {
+    table: "agenda_events",
+    columns: "tipus, visibilitat, tot_el_dia, fi, recordatori_minuts",
+    where: `tipus NOT IN (${quoted(AGENDA_TIPUS)})
+       OR visibilitat NOT IN (${quoted(AGENDA_VISIBILITATS)})
+       OR tot_el_dia NOT IN (0, 1) OR fi < inici
+       OR (recordatori_minuts IS NOT NULL AND (recordatori_minuts < 1 OR recordatori_minuts > ${AGENDA_REMINDER_MAX_MINUTES}))`,
   },
   {
     table: "jobs",

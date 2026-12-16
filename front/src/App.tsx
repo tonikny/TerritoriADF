@@ -25,7 +25,14 @@ export default function App() {
             <AdfProvider>
               <MapPanel />
               <PwaBanner />
-              <ToastContainer position="top-center" autoClose={3000} theme="colored" />
+              <ToastContainer
+                position="top-center"
+                autoClose={3000}
+                theme="colored"
+                draggable
+                draggableDirection="x"
+                draggablePercent={40}
+              />
             </AdfProvider>
           </AuthProvider>
         )}

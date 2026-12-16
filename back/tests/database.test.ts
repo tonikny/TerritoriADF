@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(18);
+    expect(tables.map((table) => table.name)).toHaveLength(19);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -178,6 +178,55 @@ describe("claus CHECK (0020)", () => {
         )
         .run(),
     ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("rebutja una agenda amb tipus foraster o fi anterior a l'inici", () => {
+    const handle = migrated();
+    handle.sqlite
+      .prepare("INSERT INTO adfs (id, nom, osm_relations) VALUES (278, 'ADF 278', '[]')")
+      .run();
+
+    const base = "INSERT INTO agenda_events (id, adf_id, titol, tipus, inici, fi) VALUES ";
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          `${base} ('a1', 278, 'Prova', 'inventat', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z')`,
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          `${base} ('a2', 278, 'Prova', 'altre', '2026-12-16T11:00:00Z', '2026-12-16T10:00:00Z')`,
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+    handle.sqlite
+      .prepare(
+        `${base} ('a3', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z')`,
+      )
+      .run();
+    const withReminder =
+      "INSERT INTO agenda_events (id, adf_id, titol, tipus, inici, fi, recordatori_minuts) VALUES ";
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          `${withReminder} ('a4', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z', 0)`,
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          `${withReminder} ('a5', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z', 10081)`,
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+    handle.sqlite
+      .prepare(
+        `${withReminder} ('a6', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z', 60)`,
+      )
+      .run();
   });
 
   it("rebutja comptadors negatius", () => {

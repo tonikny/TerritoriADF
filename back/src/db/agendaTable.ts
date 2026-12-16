@@ -1,0 +1,48 @@
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+
+import { AGENDA_TIPUS, AGENDA_VISIBILITATS } from "@territoriadf/contracts/agenda";
+
+import { agendaEventConstraints } from "./constraints.js";
+import { adfs, users } from "./schema.js";
+
+/**
+ * Agenda de les ADFs: activitats planificades (guàrdies, formacions,
+ * assemblees, manteniment…). Els instants es guarden en UTC (ISO 8601 amb `Z`)
+ * i la UI els mostra en hora local.
+ *
+ * Viu fora de `schema.ts`, que té un sostre de `max-lines`; el schema el torna
+ * a exportar i `drizzle-kit` el veu igual.
+ */
+export const agendaEvents = sqliteTable(
+  "agenda_events",
+  {
+    id: text("id").primaryKey(), // UUID
+    // L'agenda és planificació interna: si l'ADF desapareix, també.
+    adf_id: integer("adf_id")
+      .notNull()
+      .references(() => adfs.id, { onDelete: "cascade" }),
+    titol: text("titol").notNull(),
+    descripcio: text("descripcio"),
+    tipus: text("tipus", { enum: [...AGENDA_TIPUS] }).notNull(),
+    inici: text("inici").notNull(), // ISO UTC
+    fi: text("fi").notNull(), // ISO UTC, sempre >= inici
+    tot_el_dia: integer("tot_el_dia", { mode: "boolean" }).notNull().default(false),
+    lloc: text("lloc"),
+    visibilitat: text("visibilitat", { enum: [...AGENDA_VISIBILITATS] })
+      .notNull()
+      .default("ADF_PRIVADA"),
+    // Recordatori per Telegram: minuts abans de l'inici i quan es va enviar.
+    recordatori_minuts: integer("recordatori_minuts"),
+    recordatori_enviat_at: text("recordatori_enviat_at"),
+    // L'autor és historial: si l'usuari s'esborra, l'esdeveniment queda.
+    creat_per: text("creat_per").references(() => users.id, { onDelete: "set null" }),
+    creat_at: text("creat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    actualitzat_at: text("actualitzat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => agendaEventConstraints(t),
+);

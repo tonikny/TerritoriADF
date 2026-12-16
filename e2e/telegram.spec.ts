@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ACCOUNTS, ADF_PRIMARY } from "./fixtures/accounts";
+import { openMesSubtab } from "./fixtures/navigation";
 import { blockThirdParty, expect, test } from "./fixtures/test";
 
 /**
@@ -25,7 +26,7 @@ test.describe("fitxa de Telegram: enllaç d'invitació", () => {
     const panel = panelOf(page, testInfo.project.metadata.layout);
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Ajustos" }).click();
+    await openMesSubtab(page, "Ajustos");
     await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
 
     await expect(panel.getByText(/al grup «Grup ADF»/)).toBeVisible();
@@ -39,7 +40,7 @@ test.describe("fitxa de Telegram: enllaç d'invitació", () => {
 
   test("l'admin veu l'enllaç per compartir-lo", async ({ page, engine, panel }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Ajustos" }).click();
+    await openMesSubtab(page, "Ajustos");
     await panel.getByRole("button", { name: /Notificacions de Telegram/ }).click();
 
     await expect(panel.getByText(/Grup vinculat:/)).toBeVisible();

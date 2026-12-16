@@ -129,6 +129,8 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     var(--toastify-toast-shadow);
+  /* El gest horitzontal tanca l'avís; el vertical continua fent scroll. */
+  touch-action: pan-y;
 }
 
 /* La icona fa 14×16 px i no cal més quadre; amb ratolí 32 px n'hi ha prou. */
@@ -260,6 +262,13 @@ html:fullscreen body {
    fixa; si no, la barra groga quedaria en part fora de la pantalla. */
 [data-bottom-sheet] > :last-child {
   padding-bottom: var(--safe-bottom);
+}
+
+/* El formulari de l'agenda porta la barra d'acció enganxada a la base: el
+   contenidor de scroll no hi ha d'afegir marge. La zona segura inferior la
+   reserva la mateixa barra, que arriba fins a la vora de la pantalla. */
+[data-bottom-sheet] > :last-child:has([data-agenda-form]) {
+  padding-bottom: 0;
 }
 
 /* Contenidor comú dels dos motors. */
