@@ -88,7 +88,7 @@ La prioritat surt amb un color: 🟢 baixa, 🟠 mitjana, 🔴 alta.
 2. A la fitxa veuràs el títol, el tipus, la prioritat, l'estat i l'historial de canvis.
 3. L'estat pot ser **CREAT**, **EN PROGRÉS**, **RESOLT** o **TANCAT**.
 
-Si una incidència no surt al mapa, no és pública.
+Si una incidència no surt al mapa, no és pública per a aquesta ADF. Les incidències públiques es veuen des de qualsevol ADF.
 
 ---
 
@@ -273,7 +273,7 @@ Pots triar qui veu una incidència:
 - **👥 Totes les ADFs:** per a coses que afecten més d'una ADF.
 - **🌍 Pública:** qualsevol que obri el mapa sense sessió la pot veure.
 
-Pensa-ho abans de fer una cosa pública: un cop publicada, qualsevol la pot veure.
+Pensa-ho abans de fer una cosa pública: un cop publicada, qualsevol la pot veure des de qualsevol ADF.
 
 ---
 
