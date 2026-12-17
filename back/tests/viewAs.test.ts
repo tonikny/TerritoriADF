@@ -21,12 +21,13 @@ let voluntariCookie: string;
 
 const INCIDENCIES = [
   { id: "inc-public-278", adf: ADF_278, visibilitat: "PUBLICA" },
+  { id: "inc-public-279", adf: ADF_279, visibilitat: "PUBLICA" },
   { id: "inc-shared-278", adf: ADF_278, visibilitat: "TOTES_ADFS" },
   { id: "inc-private-278", adf: ADF_278, visibilitat: "ADF_PRIVADA" },
   { id: "inc-private-279", adf: ADF_279, visibilitat: "ADF_PRIVADA" },
 ] as const;
 
-const VISIBLES_278 = ["inc-private-278", "inc-public-278", "inc-shared-278"];
+const VISIBLES_278 = ["inc-private-278", "inc-public-278", "inc-public-279", "inc-shared-278"];
 
 function seedIncidencies(): void {
   for (const incidencia of INCIDENCIES) {
@@ -79,6 +80,7 @@ describe("mode «veure com»: l'admin es degrada", () => {
       "inc-private-278",
       "inc-private-279",
       "inc-public-278",
+      "inc-public-279",
       "inc-shared-278",
     ]);
   });
@@ -137,6 +139,7 @@ describe("mode «veure com»: visibilitat d'incidències", () => {
 
     expect(featureIds(response.json<HidrantFeatures>())).toEqual([
       "inc-public-278",
+      "inc-public-279",
       "inc-shared-278",
     ]);
   });
@@ -172,7 +175,10 @@ describe("mode «veure com»: vista pública", () => {
     expect(featureIds(asPublic.json<HidrantFeatures>())).toEqual(
       featureIds(anonymous.json<HidrantFeatures>()),
     );
-    expect(featureIds(asPublic.json<HidrantFeatures>())).toEqual(["inc-public-278"]);
+    expect(featureIds(asPublic.json<HidrantFeatures>())).toEqual([
+      "inc-public-278",
+      "inc-public-279",
+    ]);
   });
 
   it("la vista pública no pot mutar: la petició és anònima", async () => {

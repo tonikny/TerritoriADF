@@ -47,7 +47,9 @@ export const IncidenciesRepository = {
     }
 
     if (adfId !== undefined) {
-      conditions.push(eq(incidencies.adf_id, adfId));
+      // Les incidències PUBLICA són globals: es veuen des de qualsevol ADF.
+      // Les altres visibilitats (TOTES_ADFS, ADF_PRIVADA) segueixen filtrades per ADF.
+      conditions.push(or(eq(incidencies.visibilitat, "PUBLICA"), eq(incidencies.adf_id, adfId))!);
     }
 
     if (!includeClosed) {

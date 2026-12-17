@@ -17,6 +17,7 @@ let voluntariCookie: string;
 
 const INCIDENCIES = [
   { id: "inc-public-278", adf: ADF_278, visibilitat: "PUBLICA", estat: "CREAT" },
+  { id: "inc-public-279", adf: ADF_279, visibilitat: "PUBLICA", estat: "CREAT" },
   { id: "inc-shared-278", adf: ADF_278, visibilitat: "TOTES_ADFS", estat: "CREAT" },
   { id: "inc-private-278", adf: ADF_278, visibilitat: "ADF_PRIVADA", estat: "CREAT" },
   { id: "inc-public-closed-278", adf: ADF_278, visibilitat: "PUBLICA", estat: "TANCAT" },
@@ -70,7 +71,10 @@ describe("visibilitat de la llista d'incidències", () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(featureIds(response.json<HidrantFeatures>())).toEqual(["inc-public-278"]);
+    expect(featureIds(response.json<HidrantFeatures>())).toEqual([
+      "inc-public-278",
+      "inc-public-279",
+    ]);
   });
 
   it("sense sessió pot incloure les tancades si ho demana", async () => {
@@ -81,6 +85,7 @@ describe("visibilitat de la llista d'incidències", () => {
 
     expect(featureIds(response.json<HidrantFeatures>())).toEqual([
       "inc-public-278",
+      "inc-public-279",
       "inc-public-closed-278",
     ]);
   });
@@ -95,6 +100,7 @@ describe("visibilitat de la llista d'incidències", () => {
     expect(featureIds(response.json<HidrantFeatures>())).toEqual([
       "inc-private-278",
       "inc-public-278",
+      "inc-public-279",
       "inc-shared-278",
     ]);
   });
@@ -108,6 +114,7 @@ describe("visibilitat de la llista d'incidències", () => {
 
     expect(featureIds(response.json<HidrantFeatures>())).toEqual([
       "inc-public-278",
+      "inc-public-279",
       "inc-shared-278",
     ]);
   });
@@ -122,6 +129,7 @@ describe("visibilitat de la llista d'incidències", () => {
     expect(featureIds(response.json<HidrantFeatures>())).toEqual([
       "inc-private-278",
       "inc-public-278",
+      "inc-public-279",
       "inc-shared-278",
     ]);
   });
