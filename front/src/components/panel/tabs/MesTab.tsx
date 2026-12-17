@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 import { loadAjudaTab, loadConfigTab, loadUsuarisTab } from "@/components/panel/tabModules";
 import type { EngineId } from "@/map/core/types";
-import type { EnginePreference } from "@/map/core/engineSelection";
+import type { EngineChoice } from "@/map/core/engineSelection";
 import { Glyph, type GlyphName } from "@/shared/ui/Glyphs";
 import { iconButtonClass } from "@/styles/uiStyles";
 
@@ -41,12 +41,12 @@ const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }
  */
 export function MesTab({
   engine,
-  enginePreference,
+  engineChoice,
   onEngineChange,
 }: {
   engine?: EngineId | undefined;
-  enginePreference?: EnginePreference | undefined;
-  onEngineChange?: ((preference: EnginePreference) => void) | undefined;
+  engineChoice?: EngineChoice | undefined;
+  onEngineChange?: ((choice: EngineChoice) => void) | undefined;
 } = {}) {
   const [open, setOpen] = useState<SubId | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -117,7 +117,7 @@ export function MesTab({
             {open === "config" && (
               <ConfigTab
                 engine={engine}
-                enginePreference={enginePreference}
+                engineChoice={engineChoice}
                 onEngineChange={onEngineChange}
               />
             )}

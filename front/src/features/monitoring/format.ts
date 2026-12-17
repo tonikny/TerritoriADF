@@ -59,7 +59,6 @@ export function perHundredText(cases: number, activeUsers: number): string {
 export const ENGINE_REASON_LABELS = {
   url: "URL",
   session_fallback: "sessió",
-  preference: "preferència",
   "no-webgl2": "sense WebGL2",
   failure: "error fatal",
 } as const;

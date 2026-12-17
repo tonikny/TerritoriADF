@@ -240,6 +240,24 @@ describe("claus CHECK (0020)", () => {
         .run(),
     ).toThrow(/CHECK constraint failed/);
   });
+
+  it("rebutja el motiu retirat `preference` a map_engine_daily", () => {
+    const handle = migrated();
+
+    handle.sqlite
+      .prepare(
+        "INSERT INTO map_engine_daily (day, reason, count) VALUES ('2026-12-17', 'no-webgl2', 1)",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO map_engine_daily (day, reason, count) VALUES ('2026-12-17', 'preference', 1)",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
 });
 
 describe("inTransaction", () => {

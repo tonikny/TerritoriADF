@@ -1,71 +1,97 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resolveEngine, resolveEngineDecision } from "./engineSelection";
+import {
+  clearLegacyEnginePreference,
+  resolveEngine,
+  resolveEngineDecision,
+} from "./engineSelection";
 import { storageKey } from "@/utils/storageKeys";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** URL i fallback de sessió controlats pel test. */
+function stubContext({ search = "", fallback = false } = {}) {
+  vi.stubGlobal("window", { location: { search } });
+  vi.stubGlobal("sessionStorage", {
+    getItem: (key: string) => (key === storageKey("map_engine_fallback") && fallback ? "1" : null),
+    setItem: () => {},
+    removeItem: () => {},
+  });
+}
+
 describe("resolveEngine", () => {
   it("amb WebGL2 tria MapLibre per defecte", () => {
-    expect(resolveEngine("auto", true)).toBe("maplibre");
+    stubContext();
+    expect(resolveEngine(true)).toBe("maplibre");
   });
 
   it("sense WebGL2 cau a Leaflet", () => {
-    expect(resolveEngine("auto", false)).toBe("leaflet");
-    expect(resolveEngine("maplibre", false)).toBe("leaflet");
+    stubContext();
+    expect(resolveEngine(false)).toBe("leaflet");
   });
 
-  it("respecta l'override explícit de Leaflet", () => {
-    expect(resolveEngine("leaflet", true)).toBe("leaflet");
+  it("respecta el ?engine=leaflet de la URL", () => {
+    stubContext({ search: "?engine=leaflet" });
+    expect(resolveEngine(true)).toBe("leaflet");
   });
 
-  it("permet forçar MapLibre si hi ha WebGL2", () => {
-    expect(resolveEngine("maplibre", true)).toBe("maplibre");
+  it("permet forçar MapLibre amb ?engine=maplibre si hi ha WebGL2", () => {
+    stubContext({ search: "?engine=maplibre" });
+    expect(resolveEngine(true)).toBe("maplibre");
+  });
+
+  it("ignora una preferència antiga de localStorage", () => {
+    stubContext();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => (key === storageKey("map_engine") ? "leaflet" : null),
+    });
+    expect(resolveEngine(true)).toBe("maplibre");
+  });
+
+  it("esborra la clau antiga de preferència de localStorage", () => {
+    const removeItem = vi.fn();
+    vi.stubGlobal("localStorage", { removeItem });
+    clearLegacyEnginePreference();
+    expect(removeItem).toHaveBeenCalledWith(storageKey("map_engine"));
   });
 
   it("diu el motiu de la decisió per poder-lo comptar", () => {
-    expect(resolveEngineDecision("auto", true)).toEqual({ engine: "maplibre", reason: "webgl2" });
-    expect(resolveEngineDecision("auto", false)).toEqual({
+    stubContext();
+    expect(resolveEngineDecision(true)).toEqual({ engine: "maplibre", reason: "webgl2" });
+    expect(resolveEngineDecision(false)).toEqual({
       engine: "leaflet",
       reason: "no-webgl2",
     });
-    expect(resolveEngineDecision("leaflet", true)).toEqual({
+
+    stubContext({ search: "?engine=leaflet" });
+    expect(resolveEngineDecision(true)).toEqual({
       engine: "leaflet",
-      reason: "preference",
+      reason: "url",
     });
-    expect(resolveEngineDecision("maplibre", true)).toEqual({
+
+    stubContext({ search: "?engine=maplibre" });
+    expect(resolveEngineDecision(true)).toEqual({
       engine: "maplibre",
-      reason: "preference",
+      reason: "url",
     });
     // Demanar MapLibre sense WebGL2 cau a Leaflet i el motiu és el maquinari.
-    expect(resolveEngineDecision("maplibre", false)).toEqual({
+    expect(resolveEngineDecision(false)).toEqual({
       engine: "leaflet",
       reason: "no-webgl2",
     });
   });
 
   it("el fallback de sessió té motiu propi", () => {
-    vi.stubGlobal("window", { location: { search: "" } });
-    vi.stubGlobal("sessionStorage", {
-      getItem: (key: string) => (key === storageKey("map_engine_fallback") ? "1" : null),
-      setItem: () => {},
-      removeItem: () => {},
-    });
-
-    expect(resolveEngineDecision(undefined, true)).toEqual({
+    stubContext({ fallback: true });
+    expect(resolveEngineDecision(true)).toEqual({
       engine: "leaflet",
       reason: "session_fallback",
     });
   });
 
   it("un ?engine= explícit guanya el fallback de sessió", () => {
-    vi.stubGlobal("window", { location: { search: "?engine=maplibre" } });
-    vi.stubGlobal("sessionStorage", {
-      getItem: (key: string) => (key === storageKey("map_engine_fallback") ? "1" : null),
-      setItem: () => {},
-      removeItem: () => {},
-    });
-    expect(resolveEngine(undefined, true)).toBe("maplibre");
+    stubContext({ search: "?engine=maplibre", fallback: true });
+    expect(resolveEngine(true)).toBe("maplibre");
   });
 });

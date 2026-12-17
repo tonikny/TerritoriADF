@@ -24,7 +24,7 @@ const sent = new Set<string>();
 /**
  * Envia el cas de Leaflet sense esperar resposta ni trencar la pàgina. Un motor
  * que no és Leaflet no s'envia: els èxits de MapLibre no formen part de la dada.
- * Els errors fatals i la preferència manual hi entren igualment, perquè acaben
+ * Els errors fatals i la tria manual per URL hi entren igualment, perquè acaben
  * amb Leaflet com a motor resolt.
  */
 export function reportEngineUsage(decision: EngineDecision): void {
