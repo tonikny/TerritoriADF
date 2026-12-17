@@ -32,6 +32,20 @@ import {
   agendaRowLabelClass as rowLabelTextClass,
 } from "./AgendaDateTimePicker";
 
+const pad2 = (value: number) => String(value).padStart(2, "0");
+
+/** Valor de fi per defecte quan només s'ha omplert l'inici: mateix dia i dues hores després. */
+function defaultEndFromStart(start: string): string {
+  if (start.length === 10) {
+    return start;
+  }
+  const [datePart = "", timePart = ""] = start.split("T");
+  const [year = 1970, month = 1, day = 1] = datePart.split("-").map(Number);
+  const [hour = 0, minute = 0] = timePart.split(":").map(Number);
+  const end = new Date(Date.UTC(year, month - 1, day, hour + 2, minute));
+  return `${end.getUTCFullYear()}-${pad2(end.getUTCMonth() + 1)}-${pad2(end.getUTCDate())}T${pad2(end.getUTCHours())}:${pad2(end.getUTCMinutes())}`;
+}
+
 export function AgendaEventForm({
   event,
   onSubmit,
@@ -77,7 +91,7 @@ export function AgendaEventForm({
       setFi((value) => value.slice(0, 10));
     } else {
       setInici((value) => (value.length === 10 ? `${value}T09:00` : value));
-      setFi((value) => (value.length === 10 ? `${value}T10:00` : value));
+      setFi((value) => (value.length === 10 ? `${value}T11:00` : value));
     }
   };
 
@@ -208,6 +222,9 @@ export function AgendaEventForm({
         defaultTime="09:00"
         onChange={(next) => {
           setInici(next);
+          if (next) {
+            setFi((current) => (current ? current : defaultEndFromStart(next)));
+          }
           setErrors({});
         }}
         errorProps={fieldErrorProps("inici", errors)}
@@ -217,7 +234,7 @@ export function AgendaEventForm({
         label="Fi"
         value={fi}
         allDay={totElDia}
-        defaultTime="10:00"
+        defaultTime="11:00"
         onChange={(next) => {
           setFi(next);
           setErrors({});
