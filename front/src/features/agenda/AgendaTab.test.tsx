@@ -64,6 +64,7 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   state.user = {
     id: "u1",
     username: "278/001",
