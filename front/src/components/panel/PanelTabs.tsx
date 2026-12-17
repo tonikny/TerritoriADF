@@ -3,7 +3,7 @@ import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
 import type { Position } from "@territoriadf/contracts/tracking";
 import type { EngineId } from "@/map/core/types";
-import type { EnginePreference } from "@/map/core/engineSelection";
+import type { EngineChoice } from "@/map/core/engineSelection";
 import { MapaTab } from "@/features/adfs/MapaTab";
 import {
   AgendaTab,
@@ -23,7 +23,7 @@ export function buildTabs({
   onSelectHidrantById,
   onCenterCoordinates,
   engine,
-  enginePreference,
+  engineChoice,
   onEngineChange,
 }: {
   features: HidrantFeature[];
@@ -35,8 +35,8 @@ export function buildTabs({
   onSelectHidrantById?: (id: string) => void;
   onCenterCoordinates?: (coords: [number, number]) => void;
   engine?: EngineId;
-  enginePreference?: EnginePreference;
-  onEngineChange?: (preference: EnginePreference) => void;
+  engineChoice?: EngineChoice;
+  onEngineChange?: (choice: EngineChoice) => void;
 }): PanelTab[] {
   const tabs: PanelTab[] = [
     {
@@ -97,11 +97,7 @@ export function buildTabs({
       label: "Més",
       content: (
         <TabBoundary>
-          <MesTab
-            engine={engine}
-            enginePreference={enginePreference}
-            onEngineChange={onEngineChange}
-          />
+          <MesTab engine={engine} engineChoice={engineChoice} onEngineChange={onEngineChange} />
         </TabBoundary>
       ),
     },

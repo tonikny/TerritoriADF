@@ -111,17 +111,11 @@ export interface RequestStat {
 
 /**
  * Per què el navegador ha acabat a Leaflet: `url` (`?engine=leaflet`),
- * `session_fallback` (la sessió ja hi va caure), `preference` (Configuració),
- * `no-webgl2` (el navegador no pot MapLibre) o `failure` (error fatal del motor).
- * Els èxits de MapLibre no es compten mai (vegeu `front/src/map/core/engineUsage.ts`).
+ * `session_fallback` (la sessió ja hi va caure), `no-webgl2` (el navegador no pot
+ * MapLibre) o `failure` (error fatal del motor). Els èxits de MapLibre no es
+ * compten mai (vegeu `front/src/map/core/engineUsage.ts`).
  */
-export const LEAFLET_CASE_REASONS = [
-  "url",
-  "session_fallback",
-  "preference",
-  "no-webgl2",
-  "failure",
-] as const;
+export const LEAFLET_CASE_REASONS = ["url", "session_fallback", "no-webgl2", "failure"] as const;
 
 export type LeafletCaseReason = (typeof LEAFLET_CASE_REASONS)[number];
 

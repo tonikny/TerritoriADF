@@ -23,7 +23,7 @@ describe("reportEngineUsage", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
 
     reportEngineUsage({ engine: "maplibre", reason: "webgl2" });
-    reportEngineUsage({ engine: "maplibre", reason: "preference" });
+    reportEngineUsage({ engine: "maplibre", reason: "url" });
 
     expect(sendBeacon).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -35,7 +35,7 @@ describe("reportEngineUsage", () => {
     reportEngineUsage({ engine: "leaflet", reason: "no-webgl2" });
     reportEngineUsage({ engine: "leaflet", reason: "no-webgl2" });
     reportEngineUsage({ engine: "leaflet", reason: "failure" });
-    reportEngineUsage({ engine: "leaflet", reason: "preference" });
+    reportEngineUsage({ engine: "leaflet", reason: "url" });
 
     expect(sendBeacon).toHaveBeenCalledTimes(3);
     const bodies = await Promise.all(
@@ -43,10 +43,6 @@ describe("reportEngineUsage", () => {
         async (call) => JSON.parse(await (call[1] as Blob).text()) as unknown,
       ),
     );
-    expect(bodies).toEqual([
-      { reason: "no-webgl2" },
-      { reason: "failure" },
-      { reason: "preference" },
-    ]);
+    expect(bodies).toEqual([{ reason: "no-webgl2" }, { reason: "failure" }, { reason: "url" }]);
   });
 });
