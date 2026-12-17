@@ -12,6 +12,7 @@ import { MesTab } from "./MesTab";
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
 });
 
 describe("MesTab", () => {
@@ -47,5 +48,16 @@ describe("MesTab", () => {
 
     await waitFor(() => expect(screen.getByRole("button", { name: /Usuaris/ })).toBeTruthy());
     expect(document.activeElement).toBe(screen.getByRole("button", { name: /Usuaris/ }));
+  });
+
+  it("recorda el subpanell obert en tornar a muntar-se", async () => {
+    render(<MesTab />);
+    fireEvent.click(screen.getByRole("button", { name: /Ajustos/ }));
+    expect(await screen.findByText("Contingut ajustos")).toBeTruthy();
+
+    cleanup();
+    render(<MesTab />);
+
+    expect(await screen.findByText("Contingut ajustos")).toBeTruthy();
   });
 });
