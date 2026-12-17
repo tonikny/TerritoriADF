@@ -43,6 +43,15 @@ export const secondaryButtonClass = `${secondarySurface} gap-1.5 min-h-8 py-1 te
 
 export const dangerButtonClass = `inline-flex items-center justify-center gap-1.5 min-h-8 bg-alert text-white ${buttonPx} py-1 border-0 rounded-md cursor-pointer text-sm font-semibold leading-tight w-full`;
 
+/** Contenidor d'un selector segmentat (Mes/Setmana/Properes); barra amb fons suau. */
+export const segmentedControlClass =
+  "inline-flex items-center gap-0.5 rounded-md bg-soft border border-border p-0.5";
+
+/** Element d'un selector segmentat; l'actiu porta fons blanc i ombra. */
+export const segmentedItemClass = `${buttonPx} inline-flex items-center justify-center min-h-8 rounded-md border-0 bg-transparent text-sm text-muted cursor-pointer hover:text-ink`;
+
+export const segmentedItemActiveClass = "bg-white text-ink font-semibold shadow-control";
+
 /**
  * Base de botó ple: 32 px i text blanc, amb el fons que tria el consumidor
  * (`bg-ok` per operatiu, `bg-warn` per revisió…). No porta cap color propi per

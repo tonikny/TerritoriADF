@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, isNotNull, ne } from "drizzle-orm";
 import { db } from "../index.js";
 import { telegramBots, telegramLinks } from "../schema.js";
 
@@ -21,6 +21,16 @@ export const TelegramBotsRepository = {
       .from(telegramBots)
       .where(and(eq(telegramBots.adf_id, adfId), eq(telegramBots.estat, "CONFIGURAT")))
       .get();
+  },
+
+  /** ADFs amb bot vinculat a un grup: destinatàries d'un avís per a totes. */
+  findConfiguredAdfIds(): number[] {
+    return db
+      .select({ adf_id: telegramBots.adf_id })
+      .from(telegramBots)
+      .where(and(eq(telegramBots.estat, "CONFIGURAT"), isNotNull(telegramBots.chat_id)))
+      .all()
+      .map((row) => row.adf_id);
   },
 
   findByWebhookSecret(secret: string): TelegramBotRow | undefined {

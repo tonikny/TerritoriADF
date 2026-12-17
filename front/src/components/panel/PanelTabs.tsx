@@ -5,19 +5,19 @@ import type { Position } from "@territoriadf/contracts/tracking";
 import type { EngineId } from "@/map/core/types";
 import type { EnginePreference } from "@/map/core/engineSelection";
 import { MapaTab } from "@/features/adfs/MapaTab";
-import { AjudaTab } from "./tabs/AjudaTab";
 import {
-  ConfigTab,
+  AgendaTab,
   InformesTab,
+  MesTab,
   OsmSyncPanel,
   SeguimentTab,
   TabBoundary,
-  UsuarisTab,
 } from "./LazyTabs";
 
 export function buildTabs({
   features,
   positions,
+  hasSession,
   onSelectNode,
   onSelectIncidencia,
   onSelectHidrantById,
@@ -28,6 +28,8 @@ export function buildTabs({
 }: {
   features: HidrantFeature[];
   positions: Record<string, Position>;
+  /** Sense sessió no hi ha Agenda (l'API demana autenticació). */
+  hasSession: boolean;
   onSelectNode?: (feature: HidrantFeature) => void;
   onSelectIncidencia?: (feature: IncidenciaFeature) => void;
   onSelectHidrantById?: (id: string) => void;
@@ -36,7 +38,7 @@ export function buildTabs({
   enginePreference?: EnginePreference;
   onEngineChange?: (preference: EnginePreference) => void;
 }): PanelTab[] {
-  return [
+  const tabs: PanelTab[] = [
     {
       id: "mapa",
       label: "ADF",
@@ -52,6 +54,22 @@ export function buildTabs({
         />
       ),
     },
+  ];
+
+  if (hasSession) {
+    tabs.push({
+      id: "agenda",
+      label: "Agenda",
+      ownBottomInset: true,
+      content: (
+        <TabBoundary>
+          <AgendaTab />
+        </TabBoundary>
+      ),
+    });
+  }
+
+  tabs.push(
     {
       id: "seguiment",
       label: "Seguiment",
@@ -75,20 +93,11 @@ export function buildTabs({
       ),
     },
     {
-      id: "usuaris",
-      label: "Usuaris",
+      id: "mes",
+      label: "Més",
       content: (
         <TabBoundary>
-          <UsuarisTab />
-        </TabBoundary>
-      ),
-    },
-    {
-      id: "config",
-      label: "Ajustos",
-      content: (
-        <TabBoundary>
-          <ConfigTab
+          <MesTab
             engine={engine}
             enginePreference={enginePreference}
             onEngineChange={onEngineChange}
@@ -96,6 +105,7 @@ export function buildTabs({
         </TabBoundary>
       ),
     },
-    { id: "ajuda", label: "Ajuda", content: <AjudaTab /> },
-  ];
+  );
+
+  return tabs;
 }

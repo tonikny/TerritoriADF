@@ -41,7 +41,9 @@ export type ErrorCode =
   | "HIDRANT_ID_MISSING"
   | "HIDRANT_COORDS_MISSING"
   | "INCIDENCIA_NOT_FOUND"
-  | "INCIDENCIA_FORBIDDEN";
+  | "INCIDENCIA_FORBIDDEN"
+  | "AGENDA_NOT_FOUND"
+  | "AGENDA_FORBIDDEN";
 
 export class AppError extends Error {
   public readonly statusCode: number;

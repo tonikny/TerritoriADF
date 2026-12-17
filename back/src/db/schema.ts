@@ -23,7 +23,7 @@ import {
   MONITORING_ISSUE_ORIGINS,
   MONITORING_ISSUE_STATUSES,
 } from "@territoriadf/contracts/monitoring";
-import type { AuditDetails } from "@territoriadf/contracts/audit";
+import { AUDIT_ENTITIES, type AuditDetails } from "@territoriadf/contracts/audit";
 import type { AdfBbox, AdfBoundaryFeature, AdfCenter } from "@territoriadf/contracts/adfs";
 import type {
   HidrantOsmTags,
@@ -344,6 +344,9 @@ export { mapEngineDaily } from "./mapEngineTable.js";
 // Jobs del backend (V4-03): el push d'OSM deixa de viure dins de la petició.
 export { jobs } from "./jobsTable.js";
 
+// Agenda de les ADFs (ADR 0033).
+export { agendaEvents } from "./agendaTable.js";
+
 /**
  * Estat del propi monitor: fa idempotents el temporitzador de 60 s, la retenció
  * i el digest d'un reinici. No és una taula de configuració: els llindars són
@@ -374,9 +377,7 @@ export const auditLog = sqliteTable(
     // queda perquè una impersonació real no s'hagi de migrar.
     effective_actor_id: text("effective_actor_id"),
     action: text("action").notNull(), // `hidrant.create`, `usuari.role`…
-    entity: text("entity", {
-      enum: ["hidrant", "incidencia", "usuari", "adf", "telegram_bot"],
-    }).notNull(),
+    entity: text("entity", { enum: [...AUDIT_ENTITIES] }).notNull(),
     entity_id: text("entity_id"),
     adf_id: integer("adf_id"),
     summary: text("summary").notNull(), // truncat a 500 caràcters

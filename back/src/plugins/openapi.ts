@@ -54,6 +54,7 @@ export async function registerOpenApi(app: FastifyInstance): Promise<void> {
         { name: "adfs", description: "ADFs, fronteres i seguiment compartit" },
         { name: "hidrants", description: "Hidrants (lectura pública, mutacions amb permís)" },
         { name: "incidencies", description: "Incidències i el seu historial d'esdeveniments" },
+        { name: "agenda", description: "Agenda i activitats planificades de cada ADF" },
         { name: "users", description: "Gestió d'usuaris" },
         { name: "tracking", description: "OwnTracks: estat, posicions i stream SSE" },
         { name: "osm", description: "Sincronització bidireccional amb OpenStreetMap" },

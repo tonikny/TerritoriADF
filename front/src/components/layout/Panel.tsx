@@ -12,6 +12,16 @@ export type { PanelTab, BottomSheetHandle };
 
 const ACTIVE_TAB_KEY = storageKey("active_tab");
 
+/** Pestanyes que abans vivien a la barra i ara són dins «Més». */
+const LEGACY_TABS = new Set(["usuaris", "config", "ajuda"]);
+
+function normalizeTabId(id: string | null): string | null {
+  if (id === null) {
+    return null;
+  }
+  return LEGACY_TABS.has(id) ? "mes" : id;
+}
+
 /** El mateix tall que el variant `tb` de Tailwind (`--breakpoint-tb` a `styles/index.css`). */
 const WIDE_QUERY = "(min-width: 56rem)";
 
@@ -24,7 +34,8 @@ interface PanelProps {
 
 export function Panel({ map, tabs, node, sheetRef }: PanelProps) {
   const [storedTab, setStoredTab] = useLocalStorage<string | null>(ACTIVE_TAB_KEY, null);
-  const activeTab = tabs.some((t) => t.id === storedTab) ? storedTab! : (tabs[0]?.id ?? "");
+  const normalizedTab = normalizeTabId(storedTab);
+  const activeTab = tabs.some((t) => t.id === normalizedTab) ? normalizedTab! : (tabs[0]?.id ?? "");
   const setActiveTab = (id: string) => setStoredTab(id);
   const activeContent = tabs.find((t) => t.id === activeTab)?.content;
   // El contingut es munta en un sol contenidor: el lateral o el full inferior.

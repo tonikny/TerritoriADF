@@ -1,4 +1,5 @@
 import { ACCOUNTS, ADF_NEIGHBOUR, ADF_PRIMARY, E2E_PASSWORD } from "./fixtures/accounts";
+import { openMesSubtab } from "./fixtures/navigation";
 import { expect, mapLocator, test } from "./fixtures/test";
 
 /**
@@ -17,22 +18,22 @@ test("la sessió, el mapa i el canvi d'ADF funcionen de punta a punta", async ({
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
 
   await expect(mapLocator(page, engine)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ajustos" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Més", exact: true })).toBeVisible();
 
   // Sessió real: la targeta d'usuari i la gestió només surten amb admin.
-  await page.getByRole("button", { name: "Usuaris" }).click();
+  await openMesSubtab(page, "Usuaris");
   await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
   await expect(panel.getByText("Gestió d'usuaris")).toBeVisible();
 
   // Canvi d'ADF pel selector de la pestanya ADF (no per URL). El nom ha de ser
-  // exacte: a la pestanya Usuaris hi ha un botó per cada grup d'ADF.
+  // exacte: a la pestanya Més → Usuaris hi ha un botó per cada grup d'ADF.
   await page.getByRole("button", { name: "ADF", exact: true }).click();
   await panel.getByLabel("Escull l'ADF").selectOption(String(ADF_NEIGHBOUR));
   await expect(page).toHaveTitle(/veïna/);
   await expect(page).toHaveURL(new RegExp(`adf=${ADF_NEIGHBOUR}`));
 
   // Logout i login pel formulari.
-  await page.getByRole("button", { name: "Usuaris" }).click();
+  await openMesSubtab(page, "Usuaris");
   await panel.getByRole("button", { name: /Tanca sessió/ }).click();
   await expect(panel.getByRole("button", { name: "Inicia sessió" })).toBeVisible();
 

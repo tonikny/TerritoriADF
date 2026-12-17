@@ -1,5 +1,6 @@
 import { ADF_PRIMARY, HIDRANT_PRIMARY } from "./fixtures/accounts";
 import { expectAccessible } from "./fixtures/a11y";
+import { openMesSubtab } from "./fixtures/navigation";
 import { HIDRANTS_PER_PUSH, seedPushAdf, withPushSlot } from "./fixtures/push";
 import { expect, test } from "./fixtures/test";
 
@@ -108,7 +109,7 @@ test.describe("recorregut 7: bottomsheet mòbil", () => {
     const sheet = page.locator("[data-bottom-sheet]");
 
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await page.getByRole("button", { name: "Usuaris" }).click();
+    await openMesSubtab(page, "Usuaris");
     await expect(sheet).toHaveAttribute("data-bottom-sheet", "open");
     await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
   });

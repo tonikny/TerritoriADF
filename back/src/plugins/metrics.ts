@@ -2,6 +2,7 @@ import type { RequestStat, UserActivityDay } from "@territoriadf/contracts/monit
 import type { FastifyInstance } from "fastify";
 
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
+import { runAgendaReminders } from "../services/agendaReminders.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { flushLeafletCases } from "../services/engineUsage.js";
 import { dayOf, subtractDays } from "../services/monitoring/dates.js";
@@ -218,8 +219,9 @@ export function resetStats(): void {
 
 /**
  * Una passada del temporitzador de 60 s: abocar el buffer, deixar el rastre del
- * tick, avaluar les alertes, mirar el digest i, si toca, la retenció. Cada peça
- * va en el seu `try`: una que falli no ha d'aturar les altres.
+ * tick, avaluar les alertes, mirar el digest, si toca la retenció i enviar els
+ * recordatoris de l'agenda. Cada peça va en el seu `try`: una que falli no ha
+ * d'aturar les altres.
  */
 function tick(deps: ServiceDeps = defaultDeps): void {
   flushStats();
@@ -253,6 +255,10 @@ function tick(deps: ServiceDeps = defaultDeps): void {
   } catch (err) {
     log.error({ err }, "No s'ha pogut aplicar la retenció del monitoratge");
   }
+
+  void runAgendaReminders(deps).catch((err: unknown) => {
+    log.error({ err }, "No s'han pogut enviar els recordatoris de l'agenda");
+  });
 }
 
 let timer: NodeJS.Timeout | null = null;

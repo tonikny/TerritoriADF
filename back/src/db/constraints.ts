@@ -8,6 +8,12 @@ import {
   MONITORING_ISSUE_ORIGINS,
   MONITORING_ISSUE_STATUSES,
 } from "@territoriadf/contracts/monitoring";
+import {
+  AGENDA_REMINDER_MAX_MINUTES,
+  AGENDA_TIPUS,
+  AGENDA_VISIBILITATS,
+} from "@territoriadf/contracts/agenda";
+import { AUDIT_ENTITIES } from "@territoriadf/contracts/audit";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /**
@@ -228,6 +234,28 @@ export function jobConstraints(t: Cols<"kind" | "status" | "idempotency_key" | "
   };
 }
 
+export function agendaEventConstraints(
+  t: Cols<
+    "adf_id" | "tipus" | "visibilitat" | "tot_el_dia" | "inici" | "fi" | "recordatori_minuts"
+  >,
+) {
+  return {
+    adfIniciIdx: index("idx_agenda_events_adf_inici").on(t.adf_id, t.inici),
+    tipusCheck: check("agenda_events_tipus_check", sql`${t.tipus} IN (${inList(AGENDA_TIPUS)})`),
+    visibilitatCheck: check(
+      "agenda_events_visibilitat_check",
+      sql`${t.visibilitat} IN (${inList(AGENDA_VISIBILITATS)})`,
+    ),
+    totElDiaCheck: check("agenda_events_tot_el_dia_check", sql`${t.tot_el_dia} IN (0, 1)`),
+    // El text ISO UTC en compara bé: una activitat no pot acabar abans de començar.
+    rangCheck: check("agenda_events_rang_check", sql`${t.fi} >= ${t.inici}`),
+    recordatoriCheck: check(
+      "agenda_events_recordatori_check",
+      sql`${t.recordatori_minuts} IS NULL OR (${t.recordatori_minuts} >= 1 AND ${t.recordatori_minuts} <= ${sql.raw(String(AGENDA_REMINDER_MAX_MINUTES))})`,
+    ),
+  };
+}
+
 export function auditLogConstraints(t: Cols<"at" | "entity" | "entity_id" | "adf_id">) {
   return {
     atIdx: index("idx_audit_log_at").on(t.at),
@@ -235,9 +263,6 @@ export function auditLogConstraints(t: Cols<"at" | "entity" | "entity_id" | "adf
     adfAtIdx: index("idx_audit_log_adf_at").on(t.adf_id, t.at),
     // La lectura es filtra per entitat: una fila amb una entitat desconeguda no
     // sortiria a cap filtre i el rastre quedaria mut.
-    entityCheck: check(
-      "audit_log_entity_check",
-      sql`${t.entity} IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot')`,
-    ),
+    entityCheck: check("audit_log_entity_check", sql`${t.entity} IN (${inList(AUDIT_ENTITIES)})`),
   };
 }

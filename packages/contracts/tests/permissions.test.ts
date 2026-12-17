@@ -52,6 +52,7 @@ describe("ROLE_PERMISSIONS", () => {
       "edit_hydrant",
       "view_own_adf_positions",
       "create_incidencia",
+      "view_agenda",
     ]);
   });
 
@@ -70,6 +71,15 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.coordinador).toContain("export_list_pdf");
     expect(ROLE_PERMISSIONS.admin).toContain("export_list_pdf");
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("export_list_pdf");
+  });
+
+  it("deixa veure l'agenda a tothom i gestionar-la a coordinació i admin", () => {
+    for (const role of ROLES) {
+      expect(ROLE_PERMISSIONS[role]).toContain("view_agenda");
+    }
+    expect(ROLE_PERMISSIONS.coordinador).toContain("manage_agenda");
+    expect(ROLE_PERMISSIONS.admin).toContain("manage_agenda");
+    expect(ROLE_PERMISSIONS.voluntari).not.toContain("manage_agenda");
   });
 });
 

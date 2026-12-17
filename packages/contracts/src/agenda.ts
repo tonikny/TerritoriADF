@@ -1,0 +1,85 @@
+import { z } from "zod";
+
+/** Tipus d'activitat de l'agenda d'una ADF. */
+export const AGENDA_TIPUS = ["guardia", "formacio", "assemblea", "manteniment", "altre"] as const;
+export const agendaTipusSchema = z.enum(AGENDA_TIPUS);
+export type AgendaTipus = (typeof AGENDA_TIPUS)[number];
+
+/** Arxivat d'un recordatori: com a molt una setmana abans. */
+export const AGENDA_REMINDER_MAX_MINUTES = 10080;
+
+/** Qui pot veure l'esdeveniment: només la seva ADF o totes les ADFs. */
+export const AGENDA_VISIBILITATS = ["ADF_PRIVADA", "TOTES_ADFS"] as const;
+export const agendaVisibilitatSchema = z.enum(AGENDA_VISIBILITATS);
+export type AgendaVisibilitat = (typeof AGENDA_VISIBILITATS)[number];
+
+/** Instant ISO 8601 en UTC (sufix `Z`). */
+const isoUtcSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/, "Cal una data ISO 8601 en UTC")
+  .refine((value) => !Number.isNaN(Date.parse(value)), "Data invàlida");
+
+export interface AgendaEvent {
+  id: string;
+  adf_id: number;
+  titol: string;
+  descripcio: string | null;
+  tipus: AgendaTipus;
+  inici: string;
+  fi: string;
+  tot_el_dia: boolean;
+  lloc: string | null;
+  visibilitat: AgendaVisibilitat;
+  /** Minuts abans de l'inici per enviar el recordatori; `null` si no n'hi ha. */
+  recordatori_minuts: number | null;
+  creat_per: string | null;
+  creat_at: string;
+  actualitzat_at: string;
+}
+
+export const agendaEventCreateSchema = z.object({
+  adf_id: z.coerce.number().int().positive().optional(),
+  titol: z.string().trim().min(1).max(200),
+  descripcio: z.string().max(2000).nullable().optional(),
+  tipus: agendaTipusSchema,
+  inici: isoUtcSchema,
+  fi: isoUtcSchema,
+  tot_el_dia: z.boolean().optional(),
+  lloc: z.string().max(200).nullable().optional(),
+  visibilitat: agendaVisibilitatSchema.optional(),
+  recordatori_minuts: z
+    .number()
+    .int()
+    .min(1)
+    .max(AGENDA_REMINDER_MAX_MINUTES)
+    .nullable()
+    .optional(),
+});
+export type AgendaEventCreate = z.infer<typeof agendaEventCreateSchema>;
+
+export const agendaEventUpdateSchema = z.object({
+  adf_id: z.coerce.number().int().positive().optional(),
+  titol: z.string().trim().min(1).max(200).optional(),
+  descripcio: z.string().max(2000).nullable().optional(),
+  tipus: agendaTipusSchema.optional(),
+  inici: isoUtcSchema.optional(),
+  fi: isoUtcSchema.optional(),
+  tot_el_dia: z.boolean().optional(),
+  lloc: z.string().max(200).nullable().optional(),
+  visibilitat: agendaVisibilitatSchema.optional(),
+  recordatori_minuts: z
+    .number()
+    .int()
+    .min(1)
+    .max(AGENDA_REMINDER_MAX_MINUTES)
+    .nullable()
+    .optional(),
+});
+export type AgendaEventUpdate = z.infer<typeof agendaEventUpdateSchema>;
+
+export const agendaQuerySchema = z.object({
+  adf: z.coerce.number().int().positive().optional(),
+  des_de: isoUtcSchema,
+  fins_a: isoUtcSchema,
+  tipus: agendaTipusSchema.optional(),
+});

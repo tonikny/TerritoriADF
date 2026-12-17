@@ -7,6 +7,9 @@ import type { ReactNode } from "react";
  */
 export type GlyphName =
   | "map"
+  | "calendar"
+  | "clock"
+  | "menu"
   | "tracking"
   | "report"
   | "users"
@@ -46,6 +49,19 @@ const PATHS: Record<GlyphName, ReactNode> = {
       <path d="M9 4v13M15 6.5v13" />
     </>
   ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M8 3v4M16 3v4M3.5 10h17" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   tracking: (
     <>
       <circle cx="12" cy="12" r="2.8" />
