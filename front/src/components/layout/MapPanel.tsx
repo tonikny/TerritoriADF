@@ -290,6 +290,7 @@ function MapPanelView() {
         sheet,
         canEdit,
         isAdmin: user?.role === "admin",
+        userAdfId: user?.adf_id ?? null,
         hasUser: !!user,
         ownPosition: tracking.position,
         showRoute,

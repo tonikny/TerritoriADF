@@ -7,6 +7,7 @@ import type {
 } from "@territoriadf/contracts/incidencies";
 import { IncidenciaInfoView } from "./IncidenciaInfoView";
 import { IncidenciaEditForm } from "./IncidenciaEditForm";
+import { useAuth } from "@/contexts/AuthContext";
 import type { LatLon } from "@/map/core/types";
 import { logError } from "@/utils/log";
 import { usePreventLeave } from "@/hooks/usePreventLeave";
@@ -40,9 +41,15 @@ export const IncidenciaInfo = ({
   className?: string;
 }) => {
   const { getIncidencia, refresh } = useIncidencies();
+  const { user } = useAuth();
   const [detail, setDetail] = useState<(Incidencia & { events: IncidenciaEvent[] }) | null>(null);
   const [loading, setLoading] = useState(true);
   const base: Incidencia = incidencia.properties;
+  // L'edició només és permesa a l'ADF propietària de la incidència (o admin),
+  // encara que el botó hagi aparegut per un càlcul global desfasat.
+  const ownerCanEdit =
+    !!user && (user.role === "admin" || (user.adf_id !== null && user.adf_id === base.adf_id));
+  const effectiveCanEdit = canEdit && ownerCanEdit;
 
   usePreventLeave(editing);
 
@@ -73,7 +80,7 @@ export const IncidenciaInfo = ({
 
   return (
     <div className={`${className} p-3 flex flex-col gap-3`}>
-      {!editing || !canEdit ? (
+      {!editing || !effectiveCanEdit ? (
         <IncidenciaInfoView
           incidencia={detail ?? base}
           events={detail?.events ?? []}
