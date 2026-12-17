@@ -289,6 +289,15 @@ Detalls de la implementació a `PwaBanner.tsx`:
   lectura feta amb xarxa desa el moment a `localStorage`
   (`territoriadf-last-sync:<adf>`). Sense connexió, el mapa mostra
   «Sense connexió · dades de fa X», perquè una còpia no es confongui amb l'estat real.
+  La marca només s'actualitza quan la connexió confirmada amb el servidor és «en línia»,
+  i l'avís es repinta cada minut mentre és visible.
+- **Connexió confirmada amb el servidor** (`front/src/utils/connectivity.ts` i
+  `front/src/hooks/useOnlineStatus.ts`): l'avís no es refia només de `navigator.onLine`,
+  que pot dir `false` amb connexió real (VPN, xarxes sense sondatge, canvi de Wi-Fi a
+  dades) i no sempre dispara `online` en tornar. Els esdeveniments `online`/`offline`
+  del navegador disparen una sonda `GET /api/config` amb `cache: "no-store"` (3 s de
+  límit; aquest camí és fora de la caché del service worker). Amb l'estat «sense
+  connexió», es torna a sondar en recuperar el focus o la visibilitat.
 - **Neteja en tancar sessió**: `logout` i qualsevol `401` a `/api/auth/me` esborren les
   cachés `api-*` i les marques de frescor, i purguen les consultes privades de la caché
   en memòria. Només es conserven `session`, `config` i `adfs`, que són públiques (i
