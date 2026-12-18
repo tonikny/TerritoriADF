@@ -24,6 +24,11 @@ export function setAdfUrlParam(adfId: number | null): void {
   setUrlParam("adf", adfId ? adfId.toString() : null);
 }
 
+/** MapLibre és el motor per defecte: triar-lo treu el paràmetre de la URL. */
+export function setEngineUrlParam(engine: "maplibre" | "leaflet" | null): void {
+  setUrlParam("engine", engine === "maplibre" ? null : engine);
+}
+
 export function getNodeShareUrl(nodeId: string): string {
   const url = new URL(window.location.href);
   url.searchParams.delete("incidencia");

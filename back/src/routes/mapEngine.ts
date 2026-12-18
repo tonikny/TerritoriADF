@@ -19,7 +19,7 @@ import { dayOf } from "../services/monitoring/dates.js";
  * **No hi ha fre per IP, a propòsit.** Darrere del Nginx del host, i sense
  * `TRUST_PROXY`, `request.ip` és la IP del proxy: tots els navegadors
  * compartirien una sola clau i un fre baix descartaria mostres en bloc.
- * L'operació és un increment en memòria amb un espai de claus tancat (cinc
+ * L'operació és un increment en memòria amb un espai de claus tancat (quatre
  * motius × els dies del buffer), així que no cal limitar-la per protegir el
  * disc; l'abocament a la BD va a `services/engineUsage.ts`.
  */

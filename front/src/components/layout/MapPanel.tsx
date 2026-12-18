@@ -283,7 +283,7 @@ function MapPanelView() {
         onSelectHidrantById: sheet.selectNodeById,
         onCenterCoordinates: focus.centerOnCoordinates,
         engine: engine.engine,
-        enginePreference: engine.preference,
+        engineChoice: engine.choice,
         onEngineChange: engine.changeEngine,
       })}
       node={buildNodeSheet({

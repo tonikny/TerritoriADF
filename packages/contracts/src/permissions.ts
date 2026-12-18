@@ -28,6 +28,7 @@ const PERMISSIONS = [
   "create_incidencia",
   "export_list_pdf",
   "view_monitoring",
+  "choose_map_engine",
   "view_agenda",
   "manage_agenda",
 ] as const;

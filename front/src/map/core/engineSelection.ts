@@ -4,11 +4,9 @@ import { getQueryParam } from "@/utils/urlParams";
 import { storageKey } from "@/utils/storageKeys";
 import type { EngineId } from "./types";
 
-export type EnginePreference = "auto" | EngineId;
+export type EngineChoice = "maplibre" | "leaflet";
 
-const PREFERENCE_KEY = storageKey("map_engine");
 const FALLBACK_KEY = storageKey("map_engine_fallback");
-const VALID: readonly string[] = ["auto", "leaflet", "maplibre"];
 
 let webgl2Cache: boolean | null = null;
 
@@ -28,32 +26,19 @@ export function detectWebgl2(): boolean {
   return webgl2Cache;
 }
 
-export function readEnginePreference(): EnginePreference {
-  const fromUrl = getQueryParam("engine");
-  if (fromUrl === "leaflet" || fromUrl === "maplibre") {
-    return fromUrl;
-  }
+/** Neteja la preferència de motor antiga de `localStorage`, que ja no es llegeix. */
+export function clearLegacyEnginePreference(): void {
   try {
-    const stored = localStorage.getItem(PREFERENCE_KEY);
-    if (stored && VALID.includes(stored)) {
-      return stored as EnginePreference;
-    }
-  } catch {
-    /* storage no disponible: automàtic */
-  }
-  return "auto";
-}
-
-export function storeEnginePreference(preference: EnginePreference): void {
-  try {
-    if (preference === "auto") {
-      localStorage.removeItem(PREFERENCE_KEY);
-    } else {
-      localStorage.setItem(PREFERENCE_KEY, preference);
-    }
+    localStorage.removeItem(storageKey("map_engine"));
   } catch {
     /* ignorem */
   }
+}
+
+/** Motor forçat a la URL (`?engine=`), o `null` si no n'hi ha cap. */
+function getEngineUrlChoice(): EngineChoice | null {
+  const fromUrl = getQueryParam("engine");
+  return fromUrl === "leaflet" || fromUrl === "maplibre" ? fromUrl : null;
 }
 
 /** Un error fatal del motor no es reintenta durant la resta de la sessió. */
@@ -82,14 +67,11 @@ function hasSessionFallback(): boolean {
 }
 
 /**
- * Ordre: override d'URL > fallback de sessió > preferència > WebGL2 > Leaflet.
- * `preference` per defecte es llegeix de l'URL/localStorage.
+ * Ordre: override d'URL > fallback de sessió > WebGL2 > Leaflet.
+ * No hi ha preferència desada: el motor per defecte és sempre MapLibre.
  */
-export function resolveEngine(
-  preferenceOverride?: EnginePreference,
-  webgl2: boolean = detectWebgl2(),
-): EngineId {
-  return resolveEngineDecision(preferenceOverride, webgl2).engine;
+export function resolveEngine(webgl2: boolean = detectWebgl2()): EngineId {
+  return resolveEngineDecision(webgl2).engine;
 }
 
 /**
@@ -99,39 +81,27 @@ export function resolveEngine(
  */
 export type EngineDecision =
   | { engine: "leaflet"; reason: LeafletCaseReason }
-  | { engine: "maplibre"; reason: "url" | "preference" | "webgl2" };
+  | { engine: "maplibre"; reason: "url" | "webgl2" };
 
 /**
  * La mateixa decisió que `resolveEngine`, amb el motiu. El motiu viatja a
  * `POST /api/map-engine` per poder dir quants navegadors cauen a Leaflet i per
  * què, sense haver de deduir-ho de la versió ni del navegador.
  */
-export function resolveEngineDecision(
-  preferenceOverride?: EnginePreference,
-  webgl2: boolean = detectWebgl2(),
-): EngineDecision {
-  const preference = preferenceOverride ?? readEnginePreference();
+export function resolveEngineDecision(webgl2: boolean = detectWebgl2()): EngineDecision {
+  const urlChoice = getEngineUrlChoice();
   // Un `?engine=` explícit ha de poder forçar el motor encara que la sessió
   // hagi caigut abans a Leaflet per un error fatal.
-  const urlEngine = preferenceOverride === undefined ? getQueryParam("engine") : null;
-  if (urlEngine === "maplibre" || urlEngine === "leaflet") {
-    if (urlEngine === "maplibre") {
-      return webgl2
-        ? { engine: "maplibre", reason: "url" }
-        : { engine: "leaflet", reason: "no-webgl2" };
-    }
+  if (urlChoice === "maplibre") {
+    return webgl2
+      ? { engine: "maplibre", reason: "url" }
+      : { engine: "leaflet", reason: "no-webgl2" };
+  }
+  if (urlChoice === "leaflet") {
     return { engine: "leaflet", reason: "url" };
   }
   if (hasSessionFallback()) {
     return { engine: "leaflet", reason: "session_fallback" };
-  }
-  if (preference === "leaflet") {
-    return { engine: "leaflet", reason: "preference" };
-  }
-  if (preference === "maplibre") {
-    return webgl2
-      ? { engine: "maplibre", reason: "preference" }
-      : { engine: "leaflet", reason: "no-webgl2" };
   }
   return webgl2
     ? { engine: "maplibre", reason: "webgl2" }

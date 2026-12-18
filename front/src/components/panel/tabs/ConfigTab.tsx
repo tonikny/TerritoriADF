@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { can } from "@territoriadf/contracts/permissions";
+
+import { useAuth } from "@/contexts/AuthContext";
 import { FONT_SCALES, getFontScale, setFontScale } from "@/utils/fontScale";
 import { compactSelectClass } from "@/styles/uiStyles";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
@@ -8,17 +11,19 @@ import { TelegramConfigPanel } from "@/features/telegram/TelegramConfigPanel";
 import { ENGINE_LABELS } from "@/map/core/capabilities";
 import { detectWebgl2 } from "@/map/core/engineSelection";
 import type { EngineId } from "@/map/core/types";
-import type { EnginePreference } from "@/map/core/engineSelection";
+import type { EngineChoice } from "@/map/core/engineSelection";
 
 export function ConfigTab({
   engine,
-  enginePreference,
+  engineChoice,
   onEngineChange,
 }: {
   engine?: EngineId | undefined;
-  enginePreference?: EnginePreference | undefined;
-  onEngineChange?: ((preference: EnginePreference) => void) | undefined;
+  engineChoice?: EngineChoice | undefined;
+  onEngineChange?: ((choice: EngineChoice) => void) | undefined;
 }) {
+  const { user } = useAuth();
+  const canChooseEngine = can(user?.permissions, "choose_map_engine");
   const [fontScale, setFontScaleValue] = useState(getFontScale());
   const scaleIndex = Math.max(
     0,
@@ -68,18 +73,17 @@ export function ConfigTab({
         </div>
       </CollapsibleSection>
 
-      {onEngineChange && (
+      {onEngineChange && canChooseEngine && (
         <CollapsibleSection title="Motor de mapa" icon={<Glyph name="engine" />}>
           <label className="flex items-center justify-between gap-2 text-sm">
             <span>Motor</span>
             <select
-              value={enginePreference ?? "auto"}
-              onChange={(e) => onEngineChange(e.target.value as EnginePreference)}
+              value={engineChoice ?? (webgl2 ? "maplibre" : "leaflet")}
+              onChange={(e) => onEngineChange(e.target.value as EngineChoice)}
               className={`${compactSelectClass} max-w-44`}
             >
-              <option value="auto">Automàtic</option>
               <option value="maplibre" disabled={!webgl2}>
-                MapLibre
+                MapLibre (per defecte)
               </option>
               <option value="leaflet">Leaflet</option>
             </select>

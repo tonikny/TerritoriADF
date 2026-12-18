@@ -115,6 +115,8 @@ describe("POST /api/map-engine", () => {
 
   it("rebutja un motiu desconegut o absent", async () => {
     expect((await report({ reason: "gust" })).statusCode).toBe(400);
+    // El motiu `preference` s'ha retirat del contracte.
+    expect((await report({ reason: "preference" })).statusCode).toBe(400);
     expect((await report({})).statusCode).toBe(400);
   });
 

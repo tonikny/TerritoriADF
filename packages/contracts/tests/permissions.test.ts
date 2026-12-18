@@ -67,6 +67,12 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("view_monitoring");
   });
 
+  it("reserva el selector de motor de mapa a l'admin", () => {
+    expect(ROLE_PERMISSIONS.admin).toContain("choose_map_engine");
+    expect(ROLE_PERMISSIONS.coordinador).not.toContain("choose_map_engine");
+    expect(ROLE_PERMISSIONS.voluntari).not.toContain("choose_map_engine");
+  });
+
   it("reserva l'exportació de llistes a PDF a coordinació", () => {
     expect(ROLE_PERMISSIONS.coordinador).toContain("export_list_pdf");
     expect(ROLE_PERMISSIONS.admin).toContain("export_list_pdf");

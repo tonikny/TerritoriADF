@@ -56,7 +56,7 @@ vi.mock("@/features/incidencies/useIncidencies", () => ({
 vi.mock("@/features/map-view/useMapEngine", () => ({
   useMapEngine: () => ({
     engine: "maplibre",
-    preference: "auto",
+    choice: "maplibre",
     changeEngine: vi.fn(),
     capabilities: { terrain: true },
     handleFatalError: vi.fn(),
