@@ -3,10 +3,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { loadAjudaTab, loadConfigTab, loadUsuarisTab } from "@/components/panel/tabModules";
 import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
-<<<<<<< HEAD
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
-=======
->>>>>>> motor-mapa-nomes-admin
 import { Glyph, type GlyphName } from "@/shared/ui/Glyphs";
 import { iconButtonClass } from "@/styles/uiStyles";
 import { storageKey } from "@/utils/storageKeys";
