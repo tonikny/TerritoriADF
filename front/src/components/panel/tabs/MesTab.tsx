@@ -1,10 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 
 import { loadAjudaTab, loadConfigTab, loadUsuarisTab } from "@/components/panel/tabModules";
 import type { EngineId } from "@/map/core/types";
 import type { EnginePreference } from "@/map/core/engineSelection";
+import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { Glyph, type GlyphName } from "@/shared/ui/Glyphs";
 import { iconButtonClass } from "@/styles/uiStyles";
+import { storageKey } from "@/utils/storageKeys";
 
 const UsuarisTab = lazy(() => loadUsuarisTab().then((m) => ({ default: m.UsuarisTab })));
 const ConfigTab = lazy(() => loadConfigTab().then((m) => ({ default: m.ConfigTab })));
@@ -37,7 +39,8 @@ const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }
  * Pestanya «Més»: agrupa Usuaris, Ajustos i Ajuda perquè la barra del mòbil
  * tingui cinc pestanyes i les etiquetes hi cabin amb la lletra gran. Cada
  * subpanell s'obre dins el mateix panell amb una capçalera i una tornada; Escape
- * també torna enrere i el focus va al botó que l'havia obert.
+ * també torna enrere i el focus va al botó que l'havia obert. El subpanell obert
+ * es desa a `localStorage`, i tornar a la llista el neteja.
  */
 export function MesTab({
   engine,
@@ -48,7 +51,8 @@ export function MesTab({
   enginePreference?: EnginePreference | undefined;
   onEngineChange?: ((preference: EnginePreference) => void) | undefined;
 } = {}) {
-  const [open, setOpen] = useState<SubId | null>(null);
+  const [storedOpen, setOpen] = useLocalStorage<SubId | null>(storageKey("mes_subtab"), null);
+  const open = ITEMS.some((item) => item.id === storedOpen) ? storedOpen : null;
   const containerRef = useRef<HTMLDivElement>(null);
   /** Subpanell que ha d'endur-se el focus en tornar a la llista. */
   const returnFocusRef = useRef<SubId | null>(null);
@@ -92,7 +96,7 @@ export function MesTab({
     };
     document.addEventListener("keydown", onKeyDown, true);
     return () => document.removeEventListener("keydown", onKeyDown, true);
-  }, [open]);
+  }, [open, setOpen]);
 
   const activeItem = ITEMS.find((item) => item.id === open);
 

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import { can } from "@territoriadf/contracts/permissions";
 import type { AgendaEvent, AgendaEventCreate } from "@territoriadf/contracts/agenda";
+import type { SessionUser } from "@territoriadf/contracts/users";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { Glyph } from "@/shared/ui/Glyphs";
 import {
   iconButtonClass,
@@ -26,6 +28,7 @@ import {
   weekGrid,
   weekRangeIso,
 } from "@/utils/agenda/calendar";
+import { storageKey } from "@/utils/storageKeys";
 import { AgendaEventDetail } from "./AgendaEventDetail";
 import { AgendaEventForm } from "./AgendaEventForm";
 import { AgendaList } from "./AgendaList";
@@ -41,23 +44,11 @@ const VIEW_OPTIONS: { value: AgendaView; label: string }[] = [
   { value: "properes", label: "Properes" },
 ];
 
+const DAY_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
 export function AgendaTab() {
   const { user } = useAuth();
-  const { activeAdf, adfs } = useAdf();
-  const canManage = can(user?.permissions, "manage_agenda");
-  const [anchorDay, setAnchorDay] = useState(() => todayKeyOf());
-  const [view, setView] = useState<AgendaView>("mes");
-  const [selected, setSelected] = useState<AgendaEvent | null>(null);
-  const [formEvent, setFormEvent] = useState<AgendaEvent | "new" | null>(null);
-
-  const range =
-    view === "mes"
-      ? monthRangeIso(anchorDay)
-      : view === "setmana"
-        ? weekRangeIso(anchorDay)
-        : upcomingRangeIso();
-  const { events, loading, error } = useAgenda(activeAdf?.id ?? null, range.from, range.to);
-  const { create, update, remove } = useAgendaMutations();
+  const { activeAdf } = useAdf();
 
   if (!user) {
     return null;
@@ -72,7 +63,38 @@ export function AgendaTab() {
     );
   }
 
-  const isOwn = (event: AgendaEvent) => event.adf_id === activeAdf.id;
+  // Cada ADF té la seva vista i el seu dia; en canviar d'ADF es remunta amb la clau nova.
+  return <AgendaContent key={activeAdf.id} adfId={activeAdf.id} user={user} />;
+}
+
+function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
+  const { adfs } = useAdf();
+  const canManage = can(user.permissions, "manage_agenda");
+  const [storedView, setView] = useLocalStorage<AgendaView>(
+    storageKey(`agenda_view:${adfId}`),
+    "mes",
+  );
+  const [storedAnchorDay, setAnchorDay] = useLocalStorage<string>(
+    storageKey(`agenda_day:${adfId}`),
+    todayKeyOf(),
+  );
+  const view: AgendaView = VIEW_OPTIONS.some((option) => option.value === storedView)
+    ? storedView
+    : "mes";
+  const anchorDay = DAY_KEY_PATTERN.test(storedAnchorDay) ? storedAnchorDay : todayKeyOf();
+  const [selected, setSelected] = useState<AgendaEvent | null>(null);
+  const [formEvent, setFormEvent] = useState<AgendaEvent | "new" | null>(null);
+
+  const range =
+    view === "mes"
+      ? monthRangeIso(anchorDay)
+      : view === "setmana"
+        ? weekRangeIso(anchorDay)
+        : upcomingRangeIso();
+  const { events, loading, error } = useAgenda(adfId, range.from, range.to);
+  const { create, update, remove } = useAgendaMutations();
+
+  const isOwn = (event: AgendaEvent) => event.adf_id === adfId;
   const canEdit = (event: AgendaEvent) => canManage && (user.role === "admin" || isOwn(event));
 
   const submitForm = async (input: AgendaEventCreate) => {
