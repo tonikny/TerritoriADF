@@ -18,6 +18,7 @@ export function buildNodeSheet({
   sheet,
   canEdit,
   isAdmin,
+  userAdfId,
   hasUser,
   ownPosition,
   showRoute,
@@ -26,6 +27,9 @@ export function buildNodeSheet({
   sheet: ReturnType<typeof useMapSheet>;
   canEdit: boolean;
   isAdmin: boolean;
+  /** ADF efectiva de l'usuari (respecta «veure com»); serveix per restringir
+   * l'edició d'incidències a la seva ADF propietària. */
+  userAdfId: number | null;
   hasUser: boolean;
   /** Posició pròpia mentre el GPS és actiu; dona la distància i el rumb a la fitxa. */
   ownPosition: LatLon | null;
@@ -59,6 +63,11 @@ export function buildNodeSheet({
   }
 
   if (selectedIncidencia) {
+    // L'edició d'una incidència només és permesa a l'ADF que l'ha creada (o a
+    // un admin). Les incidències PUBLICA d'altres ADFs són visibles però no
+    // editables des de fora de la seva ADF.
+    const incidenceCanEdit =
+      isAdmin || (userAdfId !== null && userAdfId === selectedIncidencia.properties.adf_id);
     return {
       id: selectedIncidencia.id,
       title: `${emojiPrioritatIncidencia(selectedIncidencia.properties.prioritat)} ${selectedIncidencia.properties.titol}`,
@@ -66,7 +75,7 @@ export function buildNodeSheet({
         <IncidenciaInfo
           key={selectedIncidencia.id}
           incidencia={selectedIncidencia}
-          canEdit={canEdit}
+          canEdit={incidenceCanEdit}
           editing={editing}
           setEditing={sheet.setEditing}
           draftPosition={sheet.incidenciaDraftPosition}
@@ -79,7 +88,7 @@ export function buildNodeSheet({
         />
       ),
       onClose: close,
-      onEdit: canEdit ? sheet.toggleEditing : undefined,
+      onEdit: incidenceCanEdit ? sheet.toggleEditing : undefined,
       editing,
     };
   }
