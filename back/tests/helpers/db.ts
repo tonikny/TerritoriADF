@@ -7,6 +7,9 @@ import {
   adfs,
   agendaEvents,
   auditLog,
+  federationAnnouncements,
+  federationMembers,
+  federations,
   hidrants,
   incidencia_events,
   incidencies,
@@ -55,6 +58,9 @@ export const ADF_279 = 279;
  * de `resetWorld()`.
  */
 function clearTables(): void {
+  db.delete(federationAnnouncements).run();
+  db.delete(federationMembers).run();
+  db.delete(federations).run();
   db.delete(agendaEvents).run();
   db.delete(jobs).run();
   db.delete(auditLog).run();

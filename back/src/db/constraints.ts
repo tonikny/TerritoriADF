@@ -14,6 +14,7 @@ import {
   AGENDA_VISIBILITATS,
 } from "@territoriadf/contracts/agenda";
 import { AUDIT_ENTITIES } from "@territoriadf/contracts/audit";
+import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /**
@@ -34,6 +35,12 @@ type Cols<TKeys extends string> = Record<TKeys, SQLiteColumn>;
 
 const inList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(", "));
+
+export function adfConstraints(t: Cols<"federation_id">) {
+  return {
+    federationIdx: index("idx_adfs_federation").on(t.federation_id),
+  };
+}
 
 export function hidrantConstraints(t: Cols<"adf_id" | "osm_id" | "sync_status" | "lat" | "lon">) {
   return {
@@ -253,6 +260,29 @@ export function agendaEventConstraints(
       "agenda_events_recordatori_check",
       sql`${t.recordatori_minuts} IS NULL OR (${t.recordatori_minuts} >= 1 AND ${t.recordatori_minuts} <= ${sql.raw(String(AGENDA_REMINDER_MAX_MINUTES))})`,
     ),
+  };
+}
+
+export function federationMemberConstraints(t: Cols<"federation_id" | "role">) {
+  return {
+    federationIdx: index("idx_federation_members_federation").on(t.federation_id),
+    roleCheck: check(
+      "federation_members_role_check",
+      sql`${t.role} IN (${inList(FEDERATION_ROLES)})`,
+    ),
+  };
+}
+
+export function federationAnnouncementConstraints(
+  t: Cols<"federation_id" | "creat_at" | "titol" | "cos">,
+) {
+  return {
+    federationCreatedIdx: index("idx_federation_announcements_federation_created").on(
+      t.federation_id,
+      t.creat_at,
+    ),
+    titolCheck: check("federation_announcements_titol_check", sql`length(trim(${t.titol})) > 0`),
+    cosCheck: check("federation_announcements_cos_check", sql`length(trim(${t.cos})) > 0`),
   };
 }
 

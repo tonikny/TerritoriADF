@@ -40,7 +40,8 @@ export type GlyphName =
   | "collapse"
   | "send"
   | "eye"
-  | "eyeOff";
+  | "eyeOff"
+  | "megaphone";
 
 const PATHS: Record<GlyphName, ReactNode> = {
   map: (
@@ -224,6 +225,12 @@ const PATHS: Record<GlyphName, ReactNode> = {
       <path d="M9.9 4.24A9.9 9.9 0 0 1 12 4c6.4 0 10 7 10 7a19.5 19.5 0 0 1-2.16 3.19" />
       <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
       <line x1="2" y1="2" x2="22" y2="22" />
+    </>
+  ),
+  megaphone: (
+    <>
+      <path d="M4 10v4l3 1 2 4h2l-1.5-3.5L18 19V5L7.5 9H4Z" />
+      <path d="M20 9.5a2.8 2.8 0 0 1 0 5" />
     </>
   ),
 };

@@ -17,6 +17,7 @@ import {
   ADF_FROM_QUERY_OR_BODY,
   requireAdfScope,
   requireAuth,
+  requireFederationAdfScope,
   requirePermission,
 } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
@@ -105,7 +106,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
       preHandler: [
         requireAuth,
         requirePermission("view_agenda"),
-        requireAdfScope(ADF_FROM_QUERY, { required: true }),
+        requireFederationAdfScope(ADF_FROM_QUERY, { required: true }),
       ],
       schema: {
         tags: ["agenda"],
@@ -119,11 +120,15 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         throw new BadRequestError("No s'ha pogut identificar l'ADF", "ADF_NOT_IDENTIFIED");
       }
       assertRange(request.query.des_de, request.query.fins_a);
+      const user = request.authUser!;
       const events = AgendaRepository.findInRange({
         adfId,
         from: request.query.des_de,
         to: request.query.fins_a,
         tipus: request.query.tipus,
+        // El rol de federació llegeix una altra ADF de la seva federació, però
+        // només els esdeveniments compartits (`TOTES_ADFS`), mai els privats.
+        includePrivate: user.role === "admin" || user.adf_id === adfId,
       });
       return reply.send(events);
     },

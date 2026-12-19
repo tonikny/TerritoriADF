@@ -10,6 +10,8 @@ export interface AgendaFindParams {
   from: string;
   to: string;
   tipus?: AgendaTipus | undefined;
+  /** `false` per a lectors de federació d'una altra ADF: només `TOTES_ADFS`. */
+  includePrivate?: boolean | undefined;
 }
 
 type AgendaRow = typeof agendaEvents.$inferSelect;
@@ -41,10 +43,14 @@ export const AgendaRepository = {
    * ADFs. L'ordre és cronològic per hora d'inici.
    */
   findInRange(params: AgendaFindParams): AgendaEvent[] {
+    const adfCondition =
+      params.includePrivate === false
+        ? eq(agendaEvents.visibilitat, "TOTES_ADFS")
+        : or(eq(agendaEvents.adf_id, params.adfId), eq(agendaEvents.visibilitat, "TOTES_ADFS"))!;
     const conditions: SQL[] = [
       lte(agendaEvents.inici, params.to),
       gte(agendaEvents.fi, params.from),
-      or(eq(agendaEvents.adf_id, params.adfId), eq(agendaEvents.visibilitat, "TOTES_ADFS"))!,
+      adfCondition,
     ];
     if (params.tipus) {
       conditions.push(eq(agendaEvents.tipus, params.tipus));

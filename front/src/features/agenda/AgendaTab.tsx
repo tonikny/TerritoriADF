@@ -70,6 +70,8 @@ export function AgendaTab() {
 function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
   const { adfs } = useAdf();
   const canManage = can(user.permissions, "manage_agenda");
+  const isForeignAdf = user.role !== "admin" && user.adf_id !== adfId;
+  const canManageAdf = canManage && !isForeignAdf;
   const [storedView, setView] = useLocalStorage<AgendaView>(
     storageKey(`agenda_view:${adfId}`),
     "mes",
@@ -95,7 +97,7 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
   const { create, update, remove } = useAgendaMutations();
 
   const isOwn = (event: AgendaEvent) => event.adf_id === adfId;
-  const canEdit = (event: AgendaEvent) => canManage && (user.role === "admin" || isOwn(event));
+  const canEdit = (event: AgendaEvent) => canManageAdf && (user.role === "admin" || isOwn(event));
 
   const submitForm = async (input: AgendaEventCreate) => {
     if (formEvent === "new") {
@@ -160,13 +162,18 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
     <div className="p-4 flex flex-col gap-3 agenda-view-bottom">
       <div className="flex items-center justify-between gap-2">
         <h3 className="panel-title m-0">Agenda</h3>
-        {canManage && (
+        {canManageAdf && (
           <button type="button" onClick={() => setFormEvent("new")} className={primaryButtonClass}>
             <Glyph name="plus" size={16} />
             Nou esdeveniment
           </button>
         )}
       </div>
+      {isForeignAdf && (
+        <p className="m-0 text-xs text-muted">
+          Només veus les activitats compartides d'aquesta ADF.
+        </p>
+      )}
 
       <div className="flex flex-col items-center gap-2">
         <div className={segmentedControlClass} role="group" aria-label="Vista de l'agenda">

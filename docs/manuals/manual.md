@@ -27,7 +27,7 @@ No cal iniciar sessió. La pestanya **Seguiment** et demanarà un compte; no el 
 - **Ordinador:** el mapa ocupa l'esquerra i el panell la dreta. Els botons de les pestanyes són a dalt del panell.
 - **Mòbil:** el panell és una fulla a baix. Toca la barra per obrir-la i veuràs les pestanyes a baix de tot.
 
-Pestanyes: **ADF**, **Agenda**, **Seguiment**, **Informes** i **Més**. Dins **Més** hi tens **Usuaris**, **Ajustos** i **Ajuda**. Sense sessió, **Agenda** no surt i **Seguiment** et demanarà un compte.
+Pestanyes: **ADF**, **Agenda**, **Seguiment**, **Informes** i **Més**. Dins **Més** hi tens **Usuaris**, **Federació** (si en formes part o ets qui la gestiona), **Ajustos** i **Ajuda**. Sense sessió, **Agenda** no surt i **Seguiment** et demanarà un compte.
 
 Quan obres un hidrant o una incidència, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
 
@@ -112,6 +112,27 @@ Amb sessió, la pestanya **Agenda** mostra les activitats de l'ADF en un calenda
 Al formulari, els camps de data i hora són els del navegador o del telèfon: toca el camp sencer per obrir el calendari o el selector d'hora i escriu-hi els números si cal. Marca **Tot el dia** si l'activitat no té hora; pots triar la visibilitat (**Només la meva ADF** o **Totes les ADFs**) i un **Recordatori** (des de 10 minuts fins a 1 setmana abans). El dia que toca, l'aplicació l'envia al grup de Telegram de la teva ADF. Si l'activitat és per a **Totes les ADFs**, l'avís arriba a tots els grups de Telegram que tinguin el bot configurat. En les activitats de tot el dia, el recordatori compta des de les 09:00 del matí.
 
 ---
+
+## Federació i comunicats {#federacio}
+
+<!-- min: voluntari -->
+
+Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació i la llista de les **ADFs federades**.
+
+- Tria una altra ADF federada per veure'n l'agenda. Només en veuràs les activitats compartides (**Totes les ADFs**), mai les privades, i no les podràs modificar des d'allà.
+- Les incidències públiques i les compartides amb totes les ADFs també es veuen, però no les privades d'una altra ADF.
+- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat.
+
+## Gestionar federacions (admin) {#gestionar-federacions}
+
+<!-- min: admin -->
+
+A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera.
+
+1. Crea una federació escrivint-ne el nom i prem **Crea**.
+2. A la fitxa de la federació, prem el llapis per triar quines ADFs en formen part (una ADF només pot ser en una federació) i desa.
+3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació.
+4. La paperera esborra la federació; les ADFs es queden sense federació i els comunicats s'esborren.
 
 ## 8. Ajustos {#ajustos}
 

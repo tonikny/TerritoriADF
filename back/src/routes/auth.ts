@@ -7,7 +7,8 @@ import { z } from "zod";
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { MqttUsersRepository } from "../db/repositories/mqttUsersRepository.js";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
-import { permissionsFor } from "../permissions.js";
+import { effectivePermissions } from "../permissions.js";
+import { federationContextForUser } from "../services/federationContext.js";
 import { clearSessionCookie, setSessionCookie } from "../plugins/auth.js";
 import { requireAuth } from "../plugins/authorize.js";
 import { recordAccess } from "../services/accessLog.js";
@@ -29,14 +30,17 @@ export function toPublicUser(user: {
   const role = user.role ?? "voluntari";
 
   const mqttRow = MqttUsersRepository.findEnabledByUserId(user.id);
+  const federation = federationContextForUser({ id: user.id, adf_id: user.adf_id });
 
   return {
     id: user.id,
     username: user.username,
     adf_id: user.adf_id,
     role,
+    federation_id: federation.federation_id,
+    federation_role: federation.federation_role,
     mqtt_enabled: !!mqttRow,
-    permissions: permissionsFor(role),
+    permissions: effectivePermissions(role, federation.federation_role),
   };
 }
 

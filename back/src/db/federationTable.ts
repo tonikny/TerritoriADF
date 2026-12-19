@@ -1,0 +1,65 @@
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+
+import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
+
+import { federationAnnouncementConstraints, federationMemberConstraints } from "./constraints.js";
+import { users } from "./schema.js";
+
+/**
+ * Federacions d'ADFs. Una ADF pot estar en una federació o en cap
+ * (`adfs.federation_id`, nul·lable). Les taules viuen fora de `schema.ts`, que
+ * té un sostre de `max-lines`; el schema les torna a exportar.
+ */
+export const federations = sqliteTable("federations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nom: text("nom").notNull(),
+  created_at: text("created_at")
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`),
+});
+
+/**
+ * Rol de federació afegit a un usuari. La PK per `user_id` garanteix com a molt
+ * una pertinença per persona; el rol propi continua vivint a `users.role`.
+ */
+export const federationMembers = sqliteTable(
+  "federation_members",
+  {
+    user_id: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    federation_id: integer("federation_id")
+      .notNull()
+      .references(() => federations.id, { onDelete: "cascade" }),
+    role: text("role", { enum: [...FEDERATION_ROLES] })
+      .notNull()
+      .default("federacio"),
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => federationMemberConstraints(t),
+);
+
+/** Comunicats que una federació envia a totes les seves ADFs. */
+export const federationAnnouncements = sqliteTable(
+  "federation_announcements",
+  {
+    id: text("id").primaryKey(), // UUID
+    federation_id: integer("federation_id")
+      .notNull()
+      .references(() => federations.id, { onDelete: "cascade" }),
+    titol: text("titol").notNull(),
+    cos: text("cos").notNull(),
+    // L'autor és historial: si l'usuari s'esborra, el comunicat queda.
+    creat_per: text("creat_per").references(() => users.id, { onDelete: "set null" }),
+    creat_at: text("creat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    actualitzat_at: text("actualitzat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => federationAnnouncementConstraints(t),
+);

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { ROLES, ROLE_PERMISSIONS, can, hasPermission, permissionsFor } from "../src/permissions.js";
+import {
+  FEDERATION_ROLES,
+  FEDERATION_ROLE_PERMISSIONS,
+  ROLES,
+  ROLE_PERMISSIONS,
+  can,
+  effectivePermissions,
+  federationPermissionsFor,
+  hasPermission,
+  permissionsFor,
+} from "../src/permissions.js";
 
 describe("ROLE_PERMISSIONS", () => {
   it("té una entrada per a cada rol", () => {
@@ -86,6 +96,33 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.coordinador).toContain("manage_agenda");
     expect(ROLE_PERMISSIONS.admin).toContain("manage_agenda");
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("manage_agenda");
+  });
+});
+
+describe("rols de federació", () => {
+  it("declara un rol de federació amb permisos additius i cap de global", () => {
+    expect(FEDERATION_ROLES).toEqual(["federacio"]);
+    expect(FEDERATION_ROLE_PERMISSIONS.federacio).toContain("manage_federation_announcements");
+    expect(FEDERATION_ROLE_PERMISSIONS.federacio).not.toContain("manage_federations");
+    expect(FEDERATION_ROLE_PERMISSIONS.federacio).not.toContain("manage_users");
+    expect(ROLE_PERMISSIONS.admin).toContain("manage_federations");
+    expect(ROLE_PERMISSIONS.coordinador).not.toContain("manage_federations");
+  });
+
+  it("afegeix els permisos de federació als del rol propi", () => {
+    const voluntari = effectivePermissions("voluntari", "federacio");
+    expect(voluntari).toContain("create_hydrant");
+    expect(voluntari).toContain("manage_federation_announcements");
+    expect(new Set(voluntari).size).toBe(voluntari.length);
+  });
+
+  it("no toca els permisos si no hi ha rol de federació o és desconegut", () => {
+    expect(effectivePermissions("coordinador", null)).toEqual(permissionsFor("coordinador"));
+    expect(effectivePermissions("coordinador", "inexistent")).toEqual(
+      permissionsFor("coordinador"),
+    );
+    expect(federationPermissionsFor(null)).toEqual([]);
+    expect(federationPermissionsFor("inexistent")).toEqual([]);
   });
 });
 

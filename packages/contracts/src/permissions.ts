@@ -9,6 +9,13 @@ export const ROLES = ["admin", "coordinador", "voluntari"] as const;
 
 export type Role = (typeof ROLES)[number];
 
+/**
+ * Rols de federació: són additius al rol propi de l'usuari i no substitueixen
+ * cap dels rols principals. De moment n'hi ha un de sol.
+ */
+export const FEDERATION_ROLES = ["federacio"] as const;
+export type FederationRole = (typeof FEDERATION_ROLES)[number];
+
 /** Capacitats de l'aplicació. Els identificadors es queden en anglès. */
 const PERMISSIONS = [
   "create_hydrant",
@@ -31,11 +38,18 @@ const PERMISSIONS = [
   "choose_map_engine",
   "view_agenda",
   "manage_agenda",
+  "manage_federations",
+  "manage_federation_announcements",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ALL: Permission[] = [...PERMISSIONS];
+
+/** Capacitats additives de cada rol de federació. */
+export const FEDERATION_ROLE_PERMISSIONS: Record<FederationRole, readonly Permission[]> = {
+  federacio: ["manage_federation_announcements"],
+};
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   admin: ALL,
@@ -69,6 +83,25 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 export function permissionsFor(role: string): Permission[] {
   const perms = ROLE_PERMISSIONS[role as Role];
   return perms ? [...perms] : [];
+}
+
+/**
+ * Capacitats d'un rol de federació. Un valor desconegut o buit no afegeix res.
+ */
+export function federationPermissionsFor(role: string | null | undefined): Permission[] {
+  if (!role) {
+    return [];
+  }
+  const perms = FEDERATION_ROLE_PERMISSIONS[role as FederationRole];
+  return perms ? [...perms] : [];
+}
+
+/**
+ * Capacitats efectives: les del rol propi més les additives del rol de
+ * federació. Els permisos repetits queden una sola vegada.
+ */
+export function effectivePermissions(role: string, federationRole?: string | null): Permission[] {
+  return [...new Set([...permissionsFor(role), ...federationPermissionsFor(federationRole)])];
 }
 
 /** Comprovació puntual per a regles que depenen de dades (p. ex. l'usuari objectiu). */

@@ -283,6 +283,16 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
     columns: "kind, status",
     where: `kind NOT IN (${quoted(SYNC_JOB_KINDS)}) OR status NOT IN (${quoted(SYNC_JOB_STATUSES)})`,
   },
+  {
+    table: "federation_members",
+    columns: "role",
+    where: "role NOT IN ('federacio')",
+  },
+  {
+    table: "federation_announcements",
+    columns: "titol, cos",
+    where: "length(trim(titol)) = 0 OR length(trim(cos)) = 0",
+  },
 ];
 
 for (const rule of checkRules) {

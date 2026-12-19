@@ -28,6 +28,8 @@ const USER: SessionUser = {
   username: "278/GI/001",
   adf_id: 278,
   role: "admin",
+  federation_id: null,
+  federation_role: null,
   mqtt_enabled: false,
   permissions: [],
 };

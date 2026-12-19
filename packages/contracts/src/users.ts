@@ -4,13 +4,17 @@
  * Els permisos es deriven del rol al backend (`back/src/permissions.ts`); mai
  * no vénen de la BD.
  */
-import type { Permission } from "./permissions.js";
+import type { FederationRole, Permission } from "./permissions.js";
 
 export interface SessionUser {
   id: string;
   username: string;
   adf_id: number | null;
   role: string;
+  /** Federació de l'ADF o de la pertinença pròpia; `null` si no n'hi ha. */
+  federation_id: number | null;
+  /** Rol additiu de federació; `null` si l'usuari no en té. */
+  federation_role: FederationRole | null;
   mqtt_enabled: boolean;
   permissions: Permission[];
 }

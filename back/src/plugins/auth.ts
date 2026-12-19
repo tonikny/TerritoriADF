@@ -2,6 +2,7 @@ import fastifyCookie, { type CookieSerializeOptions } from "@fastify/cookie";
 import fastifyJwt from "@fastify/jwt";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
+import { federationContextForUser } from "../services/federationContext.js";
 import { config } from "../utils/config.js";
 
 /** Usuari de sessió: el rol i l'ADF es rellegeixen de la BD a cada petició. */
@@ -10,10 +11,18 @@ export type SessionUser = {
   username: string;
   adf_id: number | null;
   role: string;
+  federation_id: number | null;
+  federation_role: string | null;
 };
 
 /** Contingut del JWT de sessió: només identificació + versió del token. */
-export type SessionPayload = SessionUser & { tv: number };
+export type SessionPayload = {
+  id: string;
+  username: string;
+  adf_id: number | null;
+  role: string;
+  tv: number;
+};
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -103,6 +112,7 @@ function sessionUser(payload: unknown): SessionUser | null {
     username: row.username,
     adf_id: row.adf_id,
     role: row.role ?? "voluntari",
+    ...federationContextForUser(row),
   };
 }
 
@@ -167,7 +177,13 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
         typeof rawViewAdf === "string" && /^\d+$/.test(rawViewAdf.trim())
           ? Number(rawViewAdf.trim())
           : null;
-      user = { ...user, role: viewRole, adf_id: viewAdfId };
+      user = {
+        ...user,
+        role: viewRole,
+        adf_id: viewAdfId,
+        federation_id: null,
+        federation_role: null,
+      };
       request.viewAs = true;
       request.log.info(
         { userId: user.id, viewRole, viewAdfId },

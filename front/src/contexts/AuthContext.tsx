@@ -174,6 +174,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             role: viewAsRole,
             permissions: [...(rolePermissions?.[viewAsRole] ?? [])],
             adf_id: rawUser.adf_id ?? activeAdfId ?? null,
+            federation_id: null,
+            federation_role: null,
           }
         : rawUser;
 

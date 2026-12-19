@@ -9,6 +9,7 @@ export const loadSeguimentTab = () => import("@/features/tracking/SeguimentTab")
 export const loadInformesTab = () => import("./tabs/InformesTab");
 export const loadMesTab = () => import("./tabs/MesTab");
 export const loadUsuarisTab = () => import("@/features/users/UsuarisTab");
+export const loadFederacioTab = () => import("@/features/federations/FederacioTab");
 export const loadConfigTab = () => import("./tabs/ConfigTab");
 export const loadAjudaTab = () => import("./tabs/AjudaTab");
 

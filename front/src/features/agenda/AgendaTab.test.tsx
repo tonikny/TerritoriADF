@@ -196,6 +196,33 @@ describe("AgendaTab", () => {
     expect(screen.getByLabelText("Recordatori")).toBeTruthy();
   });
 
+  it("en una altra ADF de la federació amaga Nou esdeveniment i avisa que només es veuen activitats compartides", () => {
+    state.user = {
+      ...state.user,
+      role: "voluntari",
+      permissions: ["view_agenda", "manage_agenda"],
+    };
+    state.activeAdf = { id: 279, nom: "ADF 279" };
+    render(<AgendaTab />);
+
+    expect(screen.queryByRole("button", { name: /Nou esdeveniment/ })).toBeNull();
+    expect(screen.getByText("Només veus les activitats compartides d'aquesta ADF.")).toBeTruthy();
+  });
+
+  it("l'admin veu Nou esdeveniment també en una altra ADF", () => {
+    state.user = {
+      ...state.user,
+      role: "admin",
+      adf_id: null,
+      permissions: ["view_agenda", "manage_agenda"],
+    };
+    state.activeAdf = { id: 279, nom: "ADF 279" };
+    render(<AgendaTab />);
+
+    expect(screen.getByRole("button", { name: /Nou esdeveniment/ })).toBeTruthy();
+    expect(screen.queryByText("Només veus les activitats compartides d'aquesta ADF.")).toBeNull();
+  });
+
   it("una activitat compartida per una altra ADF es veu però no s'hi pot editar", () => {
     state.events = [
       eventInCurrentMonth({

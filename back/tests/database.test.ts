@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(19);
+    expect(tables.map((table) => table.name)).toHaveLength(22);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -239,6 +239,53 @@ describe("claus CHECK (0020)", () => {
         )
         .run(),
     ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("rebutja rols de federació desconeguts i comunicats buits", () => {
+    const handle = migrated();
+    handle.sqlite.prepare("INSERT INTO federations (id, nom) VALUES (1, 'Comarcal')").run();
+    handle.sqlite
+      .prepare("INSERT INTO users (id, username, password_hash) VALUES ('u', 'u', 'x')")
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO federation_members (user_id, federation_id, role) VALUES ('u', 1, 'admin')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_members (user_id, federation_id, role) VALUES ('u', 1, 'federacio')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO federation_announcements (id, federation_id, titol, cos) VALUES ('a', 1, '   ', 'text')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("esborrar una federació deixa adfs.federation_id a null", () => {
+    const handle = migrated();
+    handle.sqlite.prepare("INSERT INTO federations (id, nom) VALUES (1, 'Comarcal')").run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO adfs (id, nom, osm_relations, federation_id) VALUES (278, 'ADF 278', '[]', 1)",
+      )
+      .run();
+
+    handle.sqlite.prepare("DELETE FROM federations WHERE id = 1").run();
+
+    const row = handle.sqlite.prepare("SELECT federation_id FROM adfs WHERE id = 278").get() as {
+      federation_id: number | null;
+    };
+    expect(row.federation_id).toBeNull();
   });
 
   it("rebutja el motiu retirat `preference` a map_engine_daily", () => {
