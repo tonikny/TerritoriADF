@@ -36,18 +36,31 @@ export const secondaryTightClass = `${secondarySurface} gap-0.5 min-h-8 py-1 tex
 /** Versió de fila de `secondaryTightClass`: menys padding vertical i text de 14 px. */
 export const secondaryRowClass = `${secondarySurface} gap-0.5 min-h-8 py-0.5 text-xs`;
 
+/** To de rol: blau per a coordinació, vermell per a administració. */
+export type RoleTone = "coord" | "admin";
+
+/**
+ * Bloc de rol: mateix patró a tot arreu (fons suau, vora del to i cantonada).
+ * Tota peça que assenyali coordinació o administració ha de fer-lo servir.
+ */
+export function roleSurfaceClass(tone: RoleTone): string {
+  return tone === "admin"
+    ? "rounded-lg border border-admin-border bg-admin-soft"
+    : "rounded-lg border border-coord-border bg-coord-soft";
+}
+
 /** Botó secundari amb el fons suau de coordinació (accions de coordinació). */
 export const coordButtonClass = `inline-flex items-center justify-center gap-1.5 ${buttonPx} min-h-8 py-1 bg-coord-soft text-ink border border-coord-border rounded-md cursor-pointer shadow-control hover:bg-coord-border/40 active:shadow-none text-sm`;
 
-/** Fons suau d'una etiqueta de rol: blau per a coordinació, vermell per a admin. */
+/** Etiqueta de rol: blau per a coordinació, vermell per a admin, neutre per a la resta. */
 export function roleTagClass(role: string | null | undefined): string {
-  if (role === "admin") {
-    return "border-admin-border bg-admin-soft text-ink";
-  }
-  if (role === "coordinador") {
-    return "border-coord-border bg-coord-soft text-ink";
-  }
-  return "border-border bg-soft text-muted";
+  const surface =
+    role === "admin"
+      ? "border-admin-border bg-admin-soft text-ink"
+      : role === "coordinador"
+        ? "border-coord-border bg-coord-soft text-ink"
+        : "border-border bg-soft text-muted";
+  return `inline-block rounded-full border px-2 py-0.5 text-xs capitalize ${surface}`;
 }
 
 export const primaryButtonClass = `inline-flex items-center justify-center gap-1.5 min-h-8 bg-primary text-white ${buttonPx} py-1 border-0 rounded-md cursor-pointer text-sm font-semibold leading-tight`;

@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 import { adfLabel } from "@/utils/adfLabel";
-import { iconButtonClass, primaryButtonClass, selectClass } from "@/styles/uiStyles";
+import {
+  iconButtonClass,
+  primaryButtonClass,
+  roleSurfaceClass,
+  selectClass,
+} from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { AdfDraftForm } from "./AdfDraftForm";
 import { AdfSummaryCard } from "./AdfSummaryCard";
@@ -24,7 +29,7 @@ export function MapaTab({ osmSyncPanel }: { osmSyncPanel?: ReactNode }) {
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="panel-title">ADF</h3>
         {a.isAdmin && (
-          <div className="flex gap-1 rounded-md border border-admin-border bg-admin-soft p-1">
+          <div className={`flex gap-1 p-1 ${roleSurfaceClass("admin")}`}>
             <button
               onClick={a.startCreate}
               className={`${primaryButtonClass}`}
@@ -107,7 +112,7 @@ export function MapaTab({ osmSyncPanel }: { osmSyncPanel?: ReactNode }) {
       )}
 
       {a.canSyncOsm && (
-        <div className="mt-6 rounded-lg border border-admin-border bg-admin-soft p-3">
+        <div className={`mt-6 p-3 ${roleSurfaceClass("admin")}`}>
           <div className="flex items-center gap-3 mb-3" role="separator" aria-label="OSM">
             <span className="flex-1 h-px bg-admin-border" />
             <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">

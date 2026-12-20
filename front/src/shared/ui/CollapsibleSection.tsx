@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { roleSurfaceClass } from "@/styles/uiStyles";
 import { Glyph } from "./Glyphs";
 
 /**
@@ -37,12 +38,7 @@ export function CollapsibleSection({
       setInternalOpen(v);
     }
   };
-  const toneClass =
-    tone === "coord"
-      ? "rounded-lg border border-coord-border bg-coord-soft p-2"
-      : tone === "admin"
-        ? "rounded-lg border border-admin-border bg-admin-soft p-2"
-        : "";
+  const toneClass = tone ? `${roleSurfaceClass(tone)} p-2` : "";
   return (
     <div className={`mb-3 ${toneClass}`}>
       <button

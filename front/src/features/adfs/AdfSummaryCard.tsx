@@ -1,5 +1,5 @@
 import type { Adf } from "@/contexts/AdfContext";
-import { iconButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { KM2_FORMAT, osmRelationUrl } from "./adfDraft";
 
@@ -38,7 +38,7 @@ export function AdfSummaryCard({
           <div className="text-sm text-muted">Número {adf.id}</div>
         </div>
         {isAdmin && (
-          <div className="flex gap-1.5 shrink-0 rounded-md border border-admin-border bg-admin-soft p-1">
+          <div className={`flex gap-1.5 shrink-0 p-1 ${roleSurfaceClass("admin")}`}>
             <button
               onClick={onEdit}
               aria-label="Modificar l'ADF"
@@ -62,7 +62,7 @@ export function AdfSummaryCard({
 
       <dl className="m-0 px-3 py-2 text-sm space-y-1">
         {canSeeOsmRelations && (
-          <div className="flex gap-2 rounded-md border border-admin-border bg-admin-soft px-2 py-1">
+          <div className={`flex gap-2 px-2 py-1 ${roleSurfaceClass("admin")}`}>
             <dt className="text-muted shrink-0">Relacions OSM:</dt>
             <dd className="m-0 flex flex-wrap gap-x-2 gap-y-0.5">
               {adf.osm_relations.length === 0
@@ -93,7 +93,7 @@ export function AdfSummaryCard({
           </dd>
         </div>
         {canSeeTrackingSharing && (
-          <div className="flex gap-2 rounded-md border border-coord-border bg-coord-soft px-2 py-1">
+          <div className={`flex gap-2 px-2 py-1 ${roleSurfaceClass("coord")}`}>
             <dt className="text-muted shrink-0">Seguiment compartit:</dt>
             <dd className="m-0">{adf.tracking_shared ? "Sí" : "No"}</dd>
           </div>
@@ -101,7 +101,7 @@ export function AdfSummaryCard({
       </dl>
 
       {isAdmin && (
-        <div className="px-3 pb-3 pt-2 border-t border-admin-border bg-admin-soft">
+        <div className={`mx-3 mb-3 p-2 ${roleSurfaceClass("admin")}`}>
           <button
             onClick={onRecalculate}
             disabled={recalculating}

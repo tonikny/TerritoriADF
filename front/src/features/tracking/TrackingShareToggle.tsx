@@ -1,4 +1,5 @@
 import type { Adf } from "@/contexts/AdfContext";
+import { roleSurfaceClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 
 /** Compartir (o no) el seguiment OwnTracks de l'ADF amb la resta d'ADFs. */
@@ -14,7 +15,7 @@ export function TrackingShareToggle({
   onToggle: (checked: boolean) => void;
 }) {
   return (
-    <div className="mt-4 border border-coord-border rounded-lg p-3 bg-coord-soft">
+    <div className={`mt-4 p-3 ${roleSurfaceClass("coord")}`}>
       <h4 className="m-0 mb-1 text-sm font-semibold">
         Compartir seguiment ({adfLabel(adf.id, adf.nom)})
       </h4>

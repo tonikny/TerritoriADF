@@ -1,4 +1,4 @@
-import { secondaryButtonClass } from "@/styles/uiStyles";
+import { roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
 import { Glyph } from "@/shared/ui/Glyphs";
 import { AccessLinkPanel } from "./AccessLinkPanel";
 import { Login } from "./Login";
@@ -57,7 +57,7 @@ export function UsuarisTab() {
       </button>
 
       {m.canManage && (
-        <div className="mt-4 rounded-lg border border-coord-border bg-coord-soft p-3">
+        <div className={`mt-4 p-3 ${roleSurfaceClass("coord")}`}>
           <h4 className="m-0 mb-2 text-sm font-semibold">Gestió d'usuaris</h4>
 
           {m.accessLink && (

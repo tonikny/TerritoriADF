@@ -54,10 +54,12 @@ Tots viuen a `@theme` d'`index.css` i es fan servir com a utilitats (`bg-primary
   `bg-primary` quan el groc és el text, com a la pestanya activa).
 - **Estats**: sempre `ok` / `warn` / `alert`, amb el patró `bg-X/10` +
   `border-X/30` + `text-X` per als avisos i `text-X` sol per al text.
-- **Rols**: el que només gestiona o veu la coordinació porta fons `coord-soft`
-  amb vora `coord-border`; el que és exclusiu de l'admin, `admin-soft` amb vora
-  `admin-border`. Els acordions ho fan amb `tone="coord"` o `tone="admin"` de
-  `CollapsibleSection`.
+- **Rols**: tots els blocs de rol fan servir el mateix patró (fons suau, vora del
+  to i `rounded-lg`): `roleSurfaceClass("coord")` en blau i
+  `roleSurfaceClass("admin")` en vermell. Les etiquetes de rol, `roleTagClass`;
+  els botons de coordinació, `coordButtonClass`; els acordions,
+  `tone="coord"` o `tone="admin"` de `CollapsibleSection`. No es mesclen tons
+  amb vores d'un altre color ni fons sense vora.
 - **Prohibit**: colors de la paleta de Tailwind (`red-*`, `orange-*`, `gray-*`,
   `neutral-*`…). Si falta un to, s'afegeix un token, no una utilitat.
 

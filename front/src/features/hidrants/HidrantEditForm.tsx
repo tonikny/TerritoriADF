@@ -3,6 +3,7 @@ import { HidrantFormFields } from "./HidrantFormFields";
 import {
   inputClass,
   primaryButtonClass,
+  roleSurfaceClass,
   secondaryButtonClass,
   dangerButtonClass,
 } from "@/styles/uiStyles";
@@ -77,7 +78,7 @@ export function HidrantEditForm({
       </div>
 
       {onDelete && (
-        <div className="rounded-lg border border-coord-border bg-coord-soft p-2">
+        <div className={`p-2 ${roleSurfaceClass("coord")}`}>
           <button
             type="button"
             onClick={(e) => {

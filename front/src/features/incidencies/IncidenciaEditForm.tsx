@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import {
   inputClass,
   primaryButtonClass,
+  roleSurfaceClass,
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
@@ -233,7 +234,9 @@ export function IncidenciaEditForm({
         </label>
 
         {canChangeVisibility ? (
-          <label className="text-sm text-muted flex flex-col gap-1 rounded-lg border border-coord-border bg-coord-soft p-2">
+          <label
+            className={`text-sm text-muted flex flex-col gap-1 p-2 ${roleSurfaceClass("coord")}`}
+          >
             Visibilitat:
             <select
               value={newVisibilitat}
