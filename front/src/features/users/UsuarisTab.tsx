@@ -57,7 +57,7 @@ export function UsuarisTab() {
       </button>
 
       {m.canManage && (
-        <div className="mt-4">
+        <div className="mt-4 rounded-lg border border-coord-border bg-coord-soft p-3">
           <h4 className="m-0 mb-2 text-sm font-semibold">Gestió d'usuaris</h4>
 
           {m.accessLink && (

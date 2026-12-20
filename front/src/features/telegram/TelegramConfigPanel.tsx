@@ -38,6 +38,7 @@ export function TelegramConfigPanel() {
         icon={<Glyph name="bell" />}
         open={s.telegramOpen}
         onToggle={s.toggleOpen}
+        tone={s.canManage ? "coord" : undefined}
       >
         <div className="space-y-3 text-sm">
           <p className="m-0 text-sm text-muted leading-snug">{intro}</p>

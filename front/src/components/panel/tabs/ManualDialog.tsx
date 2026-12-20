@@ -252,6 +252,10 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
               {parsed.sections.map((section, index) => {
                 const roleBox = section.minRole === "coordinador" || section.minRole === "admin";
                 const roleLabel = section.minRole === "admin" ? "Administradors" : "Coordinadors";
+                const roleBoxTone =
+                  section.minRole === "admin"
+                    ? "border-admin-border bg-admin-soft"
+                    : "border-coord-border bg-coord-soft";
                 const showPublicDivider = index === 0 && section.minRole === "public";
                 const showWorkDivider =
                   section.minRole === "voluntari" &&
@@ -274,7 +278,7 @@ export function ManualDialog({ manual, onClose }: { manual: Manual; onClose: () 
                     {roleBox ? (
                       <div
                         id={section.id}
-                        className="mb-3 scroll-mt-3 rounded-lg border border-border bg-soft/70 px-2 pb-2 pt-1"
+                        className={`mb-3 scroll-mt-3 rounded-lg border px-2 pb-2 pt-1 ${roleBoxTone}`}
                       >
                         <div className="mb-0.5 px-1 text-[0.75rem] font-bold text-muted">
                           {roleLabel}

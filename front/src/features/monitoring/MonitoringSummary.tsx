@@ -47,6 +47,7 @@ export function MonitoringSummary() {
       icon={<Glyph name="layers" />}
       open={open}
       onToggle={() => setOpen(!open)}
+      tone="admin"
     >
       <div className="space-y-2 text-sm">
         <label className="flex items-center justify-between gap-2">

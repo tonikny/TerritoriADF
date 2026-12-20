@@ -77,18 +77,20 @@ export function HidrantEditForm({
       </div>
 
       {onDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          disabled={busy}
-          className={`${dangerButtonClass} disabled:opacity-70`}
-        >
-          <ActionGlyph name="trash" />
-          Esborrar hidrant
-        </button>
+        <div className="rounded-lg border border-coord-border bg-coord-soft p-2">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            disabled={busy}
+            className={`${dangerButtonClass} disabled:opacity-70`}
+          >
+            <ActionGlyph name="trash" />
+            Esborrar hidrant
+          </button>
+        </div>
       )}
     </div>
   );

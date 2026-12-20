@@ -32,7 +32,7 @@ export function AgendaEventDetail({
           Tornar
         </button>
         {canEdit && (
-          <div className="flex gap-2">
+          <div className="flex gap-2 rounded-md border border-coord-border bg-coord-soft p-1">
             <button type="button" onClick={onEdit} className={secondaryButtonClass}>
               <Glyph name="edit" size={16} />
               Edita
@@ -80,7 +80,7 @@ export function AgendaEventDetail({
       )}
 
       {canEdit && (
-        <div className="mt-1">
+        <div className="mt-1 rounded-lg border border-coord-border bg-coord-soft p-2">
           {confirming ? (
             <div className="flex flex-col gap-2">
               <p className="m-0 text-sm text-ink">Segur que vols esborrar aquest esdeveniment?</p>

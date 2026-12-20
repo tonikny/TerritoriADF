@@ -14,7 +14,7 @@ export function TrackingShareToggle({
   onToggle: (checked: boolean) => void;
 }) {
   return (
-    <div className="mt-4 border border-border rounded-lg p-3">
+    <div className="mt-4 border border-coord-border rounded-lg p-3 bg-coord-soft">
       <h4 className="m-0 mb-1 text-sm font-semibold">
         Compartir seguiment ({adfLabel(adf.id, adf.nom)})
       </h4>

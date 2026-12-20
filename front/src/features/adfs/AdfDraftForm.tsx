@@ -40,7 +40,7 @@ export function AdfDraftForm({
         }
         void onSubmit(e);
       }}
-      className="border border-border-strong rounded-lg shadow-control p-3 mt-2 mb-3 bg-white"
+      className="border border-admin-border rounded-lg shadow-control p-3 mt-2 mb-3 bg-admin-soft"
     >
       <div className="text-sm font-semibold mb-2">
         {mode === "create" ? "Nova ADF" : `Modificar ${adfLabel(Number(draft.numero), draft.nom)}`}

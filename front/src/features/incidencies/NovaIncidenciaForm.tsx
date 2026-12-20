@@ -163,7 +163,7 @@ export const NovaIncidenciaForm = ({ lat, lon, onClose }: NovaIncidenciaFormProp
 
       {/* Visibilitat: només la tria qui pot decidir-la (coordinador/admin). */}
       {canChooseVisibility ? (
-        <label className="text-sm text-muted mb-3">
+        <label className="text-sm text-muted mb-3 rounded-lg border border-coord-border bg-coord-soft p-2">
           Visibilitat:
           <select
             value={visibilitat}

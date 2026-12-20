@@ -36,6 +36,20 @@ export const secondaryTightClass = `${secondarySurface} gap-0.5 min-h-8 py-1 tex
 /** Versió de fila de `secondaryTightClass`: menys padding vertical i text de 14 px. */
 export const secondaryRowClass = `${secondarySurface} gap-0.5 min-h-8 py-0.5 text-xs`;
 
+/** Botó secundari amb el fons suau de coordinació (accions de coordinació). */
+export const coordButtonClass = `inline-flex items-center justify-center gap-1.5 ${buttonPx} min-h-8 py-1 bg-coord-soft text-ink border border-coord-border rounded-md cursor-pointer shadow-control hover:bg-coord-border/40 active:shadow-none text-sm`;
+
+/** Fons suau d'una etiqueta de rol: blau per a coordinació, vermell per a admin. */
+export function roleTagClass(role: string | null | undefined): string {
+  if (role === "admin") {
+    return "border-admin-border bg-admin-soft text-ink";
+  }
+  if (role === "coordinador") {
+    return "border-coord-border bg-coord-soft text-ink";
+  }
+  return "border-border bg-soft text-muted";
+}
+
 export const primaryButtonClass = `inline-flex items-center justify-center gap-1.5 min-h-8 bg-primary text-white ${buttonPx} py-1 border-0 rounded-md cursor-pointer text-sm font-semibold leading-tight`;
 
 /** Botó blanc d'acció: 32 px, la mateixa alçada que inputs, selects i acordions. */

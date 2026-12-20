@@ -1,6 +1,6 @@
 import type { ManagedUser } from "@territoriadf/contracts/users";
 
-import { iconButtonClass, primaryButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, primaryButtonClass, roleTagClass } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { PasswordChangeForm } from "./PasswordChangeForm";
 import { UserDraftForm } from "./UserDraftForm";
@@ -22,7 +22,11 @@ function UserRow({
       <div className="flex items-start justify-between gap-2 px-3 py-2 border-t border-soft text-sm">
         <div className="min-w-0 flex-1">
           <div className="truncate font-medium text-ink">{u.username}</div>
-          <div className="text-muted text-xs capitalize">{u.role}</div>
+          <div
+            className={`inline-block rounded-full border px-2 py-0.5 text-xs capitalize ${roleTagClass(u.role)}`}
+          >
+            {u.role}
+          </div>
         </div>
         <div className="flex shrink-0 items-center justify-end gap-1.5">
           {!isSelf && (
@@ -96,12 +100,20 @@ export function UserGroups({ m, currentUserId }: { m: UserManagement; currentUse
     <>
       {m.visibleGroups.map(([adfId, users]) => {
         const isOpen = m.expanded.includes(adfId);
+        // La pròpia ADF va en blau de coordinació; les altres ADFs, que només
+        // veu l'admin, en vermell.
+        const groupTone =
+          adfId === 0
+            ? "border-border-strong bg-white"
+            : m.user?.adf_id === adfId
+              ? "border-coord-border bg-coord-soft"
+              : "border-admin-border bg-admin-soft";
         return (
           <div
             key={adfId}
-            className="border border-border-strong rounded-lg shadow-control mb-2 overflow-hidden"
+            className={`border rounded-lg shadow-control mb-2 overflow-hidden ${groupTone}`}
           >
-            <div className="flex justify-between items-center gap-2 px-3 py-2 bg-white hover:bg-soft text-base font-semibold leading-tight">
+            <div className="flex justify-between items-center gap-2 px-3 py-2 hover:bg-soft text-base font-semibold leading-tight">
               <button
                 type="button"
                 onClick={() => m.toggleGroup(adfId)}

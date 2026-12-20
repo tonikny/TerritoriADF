@@ -233,7 +233,7 @@ export function IncidenciaEditForm({
         </label>
 
         {canChangeVisibility ? (
-          <label className="text-sm text-muted flex flex-col gap-1">
+          <label className="text-sm text-muted flex flex-col gap-1 rounded-lg border border-coord-border bg-coord-soft p-2">
             Visibilitat:
             <select
               value={newVisibilitat}

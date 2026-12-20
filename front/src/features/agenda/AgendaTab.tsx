@@ -128,11 +128,13 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
         <h3 className="panel-title mb-3">
           {formEvent === "new" ? "Nou esdeveniment" : "Edita l'esdeveniment"}
         </h3>
-        <AgendaEventForm
-          event={formEvent === "new" ? undefined : formEvent}
-          onSubmit={submitForm}
-          onCancel={() => setFormEvent(null)}
-        />
+        <div className="rounded-lg border border-coord-border bg-coord-soft p-3">
+          <AgendaEventForm
+            event={formEvent === "new" ? undefined : formEvent}
+            onSubmit={submitForm}
+            onCancel={() => setFormEvent(null)}
+          />
+        </div>
       </div>
     );
   }
@@ -161,10 +163,16 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
       <div className="flex items-center justify-between gap-2">
         <h3 className="panel-title m-0">Agenda</h3>
         {canManage && (
-          <button type="button" onClick={() => setFormEvent("new")} className={primaryButtonClass}>
-            <Glyph name="plus" size={16} />
-            Nou esdeveniment
-          </button>
+          <span className="rounded-md border border-coord-border bg-coord-soft p-1 inline-flex">
+            <button
+              type="button"
+              onClick={() => setFormEvent("new")}
+              className={primaryButtonClass}
+            >
+              <Glyph name="plus" size={16} />
+              Nou esdeveniment
+            </button>
+          </span>
         )}
       </div>
 

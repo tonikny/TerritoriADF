@@ -24,7 +24,7 @@ export function MapaTab({ osmSyncPanel }: { osmSyncPanel?: ReactNode }) {
       <div className="flex items-center justify-between gap-2 mb-2">
         <h3 className="panel-title">ADF</h3>
         {a.isAdmin && (
-          <div className="flex gap-1">
+          <div className="flex gap-1 rounded-md border border-admin-border bg-admin-soft p-1">
             <button
               onClick={a.startCreate}
               className={`${primaryButtonClass}`}
@@ -107,17 +107,17 @@ export function MapaTab({ osmSyncPanel }: { osmSyncPanel?: ReactNode }) {
       )}
 
       {a.canSyncOsm && (
-        <>
-          <div className="flex items-center gap-3 mt-6 mb-3" role="separator" aria-label="OSM">
-            <span className="flex-1 h-px bg-border" />
+        <div className="mt-6 rounded-lg border border-admin-border bg-admin-soft p-3">
+          <div className="flex items-center gap-3 mb-3" role="separator" aria-label="OSM">
+            <span className="flex-1 h-px bg-admin-border" />
             <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">
               OSM
             </span>
-            <span className="flex-1 h-px bg-border" />
+            <span className="flex-1 h-px bg-admin-border" />
           </div>
           <h4 className="panel-title mb-2">Sincronització amb OSM</h4>
           {osmSyncPanel}
-        </>
+        </div>
       )}
     </div>
   );

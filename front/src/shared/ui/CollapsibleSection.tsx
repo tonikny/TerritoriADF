@@ -14,6 +14,7 @@ export function CollapsibleSection({
   defaultOpen = false,
   open,
   onToggle,
+  tone,
   children,
 }: {
   title: string;
@@ -23,6 +24,8 @@ export function CollapsibleSection({
   defaultOpen?: boolean;
   open?: boolean;
   onToggle?: () => void;
+  /** Fons suau de rol: blau per a coordinació, vermell per a administració. */
+  tone?: "coord" | "admin" | undefined;
   children: ReactNode;
 }) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -34,8 +37,14 @@ export function CollapsibleSection({
       setInternalOpen(v);
     }
   };
+  const toneClass =
+    tone === "coord"
+      ? "rounded-lg border border-coord-border bg-coord-soft p-2"
+      : tone === "admin"
+        ? "rounded-lg border border-admin-border bg-admin-soft p-2"
+        : "";
   return (
-    <div className="mb-3">
+    <div className={`mb-3 ${toneClass}`}>
       <button
         type="button"
         onClick={() => setOpen(!isOpen)}
