@@ -12,7 +12,7 @@ import {
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
-import { adfLabel } from "@/utils/adfLabel";
+import { FederationAdfPicker } from "./FederationAdfPicker";
 import type { FederationAdminMutations } from "./useFederations";
 
 /** Fitxa d'una federació: ADFs, membres i edició dins del panell d'admin. */
@@ -22,14 +22,24 @@ export function FederationCard({
   adfs,
   users,
   mutations,
+  startEditing = false,
+  onEditingDone,
 }: {
   federation: FederationWithMembers;
   allFederations: FederationWithMembers[];
   adfs: Adf[];
   users: ManagedUser[];
   mutations: FederationAdminMutations;
+  startEditing?: boolean;
+  onEditingDone?: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
+  const [autoStarted, setAutoStarted] = useState(startEditing);
+  if (startEditing && !autoStarted) {
+    setAutoStarted(true);
+    setEditing(true);
+  }
+  const [showAdfPicker, setShowAdfPicker] = useState(false);
   const [nom, setNom] = useState(federation.nom);
   const [selectedAdfs, setSelectedAdfs] = useState<number[]>(federation.adfs.map((adf) => adf.id));
   const [memberToAdd, setMemberToAdd] = useState("");
@@ -52,13 +62,16 @@ export function FederationCard({
   const startEdit = () => {
     setNom(federation.nom);
     setSelectedAdfs(federationAdfIds);
+    setShowAdfPicker(false);
     setEditing(true);
   };
 
   const cancelEdit = () => {
     setNom(federation.nom);
     setSelectedAdfs(federationAdfIds);
+    setShowAdfPicker(false);
     setEditing(false);
+    onEditingDone?.();
   };
 
   const toggleAdf = (adfId: number, checked: boolean) => {
@@ -79,7 +92,9 @@ export function FederationCard({
         input: { nom: nom.trim(), adf_ids: selectedAdfs },
       });
       toast.success("Federació actualitzada.");
+      setShowAdfPicker(false);
       setEditing(false);
+      onEditingDone?.();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No s'ha pogut desar la federació.");
     } finally {
@@ -134,9 +149,6 @@ export function FederationCard({
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h5 className="m-0 text-sm font-semibold text-ink">{federation.nom}</h5>
-          <p className="m-0 text-xs text-muted">
-            ADFs: {federation.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ") || "cap"}
-          </p>
         </div>
         <div className="flex shrink-0 gap-1.5">
           <button
@@ -173,28 +185,27 @@ export function FederationCard({
               className={inputClass}
             />
           </label>
-          <fieldset className="border-0 p-0 m-0">
-            <legend className="text-sm text-muted mb-1">ADFs de la federació</legend>
-            <div className="flex flex-col gap-1 text-sm">
-              {adfs.map((adf) => {
-                const fromOther = otherFederationAdfs.has(adf.id);
-                return (
-                  <label key={adf.id} className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={selectedAdfs.includes(adf.id)}
-                      disabled={fromOther}
-                      onChange={(event) => toggleAdf(adf.id, event.target.checked)}
-                    />
-                    <span className={fromOther ? "text-muted" : "text-ink"}>
-                      {adfLabel(adf.id, adf.nom)}
-                      {fromOther ? " (en una altra federació)" : ""}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
+          <button
+            type="button"
+            onClick={() => setShowAdfPicker((visible) => !visible)}
+            aria-expanded={showAdfPicker}
+            className={`${secondaryButtonClass} self-start`}
+          >
+            {showAdfPicker
+              ? "Amaga les ADFs"
+              : selectedAdfs.length === 0
+                ? "Afegir ADFs"
+                : "Canvia les ADFs"}
+          </button>
+          {showAdfPicker && (
+            <FederationAdfPicker
+              legend="ADFs de la federació"
+              adfs={adfs}
+              selected={selectedAdfs}
+              unavailable={otherFederationAdfs}
+              onToggle={toggleAdf}
+            />
+          )}
           <div className="flex gap-2">
             <button
               type="button"

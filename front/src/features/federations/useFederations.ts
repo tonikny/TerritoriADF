@@ -16,12 +16,12 @@ import {
   updateFederation,
 } from "./api";
 
-export function useMyFederation() {
+export function useMyFederation(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.myFederation(viewerKey(user)),
     queryFn: ({ signal }) => getMyFederation(signal),
-    enabled: user !== null,
+    enabled: enabled && user !== null,
   });
 }
 
@@ -43,7 +43,7 @@ export function useAnnouncementMutations(federationId: number | null) {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: key });
 
   const create = useMutation({
-    mutationFn: (input: { titol: string; cos: string }) => {
+    mutationFn: (input: { titol: string; cos: string; adf_id?: number | null }) => {
       if (federationId === null) {
         throw new Error("No hi ha cap federació");
       }
@@ -53,7 +53,13 @@ export function useAnnouncementMutations(federationId: number | null) {
   });
 
   const update = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { titol?: string; cos?: string } }) => {
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: { titol?: string; cos?: string; adf_id?: number | null };
+    }) => {
       if (federationId === null) {
         throw new Error("No hi ha cap federació");
       }

@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 
 import { federationAnnouncementConstraints, federationMemberConstraints } from "./constraints.js";
-import { users } from "./schema.js";
+import { adfs, users } from "./schema.js";
 
 /**
  * Federacions d'ADFs. Una ADF pot estar en una federació o en cap
@@ -42,7 +42,11 @@ export const federationMembers = sqliteTable(
   (t) => federationMemberConstraints(t),
 );
 
-/** Comunicats que una federació envia a totes les seves ADFs. */
+/**
+ * Comunicats que una federació envia a totes les seves ADFs o a una de
+ * concreta. `adf_id` nul vol dir totes les ADFs de la federació; si l'ADF
+ * destinatària s'esborra, el comunicat també.
+ */
 export const federationAnnouncements = sqliteTable(
   "federation_announcements",
   {
@@ -50,6 +54,7 @@ export const federationAnnouncements = sqliteTable(
     federation_id: integer("federation_id")
       .notNull()
       .references(() => federations.id, { onDelete: "cascade" }),
+    adf_id: integer("adf_id").references(() => adfs.id, { onDelete: "cascade" }),
     titol: text("titol").notNull(),
     cos: text("cos").notNull(),
     // L'autor és historial: si l'usuari s'esborra, el comunicat queda.

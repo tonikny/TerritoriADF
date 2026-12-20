@@ -21,7 +21,7 @@ export function getAnnouncements(
 
 export function createAnnouncement(
   federationId: number,
-  input: { titol: string; cos: string },
+  input: { titol: string; cos: string; adf_id?: number | null },
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(`/api/federations/${federationId}/announcements`, {
     method: "POST",
@@ -32,7 +32,7 @@ export function createAnnouncement(
 export function updateAnnouncement(
   federationId: number,
   id: string,
-  input: { titol?: string; cos?: string },
+  input: { titol?: string; cos?: string; adf_id?: number | null },
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(
     `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}`,
@@ -50,7 +50,10 @@ export function getFederations(signal?: AbortSignal): Promise<FederationWithMemb
   return request<FederationWithMembers[]>("/api/federations", { signal });
 }
 
-export function createFederation(input: { nom: string }): Promise<FederationWithMembers> {
+export function createFederation(input: {
+  nom: string;
+  adf_ids?: number[];
+}): Promise<FederationWithMembers> {
   return request<FederationWithMembers>("/api/federations", { method: "POST", body: input });
 }
 

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 //
-// Gestió de federacions de l'admin: alta, edició d'ADFs amb el límit d'una
-// federació per ADF, alts i baixes de membres amb rol de federació i esborrat.
+// Gestió de federacions de l'admin: alta amb ADFs, edició d'ADFs amb el límit
+// d'una federació per ADF, alts i baixes de membres amb rol de federació i
+// esborrat.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { FederationWithMembers } from "@territoriadf/contracts/federations";
 import type { ManagedUser } from "@territoriadf/contracts/users";
@@ -86,20 +87,32 @@ afterEach(() => {
 });
 
 describe("FederationsAdmin", () => {
-  it("mostra les federacions amb les ADFs i els membres", () => {
+  it("mostra les federacions i els membres sense la llista d'ADFs", () => {
     state.federations = [BERGUEDA, OSONA];
     state.users = USERS;
     render(<FederationsAdmin />);
 
     expect(screen.getByRole("heading", { name: "Gestió de federacions" })).toBeTruthy();
     expect(screen.getByText("Federació del Berguedà")).toBeTruthy();
-    expect(screen.getByText(/ADFs: .*Berguedà/)).toBeTruthy();
     expect(screen.getByText("278/001")).toBeTruthy();
     expect(screen.getByText("Cap membre.")).toBeTruthy();
+    expect(screen.queryByText(/ADFs:/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "ADFs de la federació" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Afegir ADFs|Canvia les ADFs/ })).toBeNull();
   });
 
-  it("crea una federació i rebutja el nom buit", async () => {
-    mutations.create.mutateAsync.mockResolvedValue({ ...BERGUEDA, nom: "Federació del Moianès" });
+  it("crea una federació sense ADFs i obre l'edició per afegir-ne", async () => {
+    const created: FederationWithMembers = {
+      ...BERGUEDA,
+      id: 3,
+      nom: "Federació del Moianès",
+      adfs: [],
+      members: [],
+    };
+    mutations.create.mutateAsync.mockImplementation(async () => {
+      state.federations = [created];
+      return created;
+    });
     render(<FederationsAdmin />);
 
     fireEvent.click(screen.getByRole("button", { name: "Crea" }));
@@ -115,9 +128,25 @@ describe("FederationsAdmin", () => {
     });
     expect(toast.success).toHaveBeenCalledWith("Federació creada.");
     expect(input.value).toBe("");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Afegir ADFs" }));
+    expect(screen.queryByRole("group", { name: "ADFs de la federació" })).not.toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Calaf/ }));
+    expect(
+      screen.getByRole("button", { name: "Amaga les ADFs" }).getAttribute("aria-expanded"),
+    ).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Desa" }));
+
+    await waitFor(() => {
+      expect(mutations.update.mutateAsync).toHaveBeenCalledWith({
+        id: 3,
+        input: { nom: "Federació del Moianès", adf_ids: [280] },
+      });
+    });
+    expect(screen.queryByRole("group", { name: "ADFs de la federació" })).toBeNull();
   });
 
-  it("edita les ADFs, marca les d' una altra federació i desa els canvis", async () => {
+  it("edita les ADFs, marca les d'una altra federació i desa els canvis", async () => {
     state.federations = [BERGUEDA, OSONA];
     state.users = USERS;
     mutations.update.mutateAsync.mockResolvedValue(BERGUEDA);
@@ -126,12 +155,15 @@ describe("FederationsAdmin", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Editar la federació Federació del Berguedà" }),
     );
+    expect(screen.queryByRole("group", { name: "ADFs de la federació" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Canvia les ADFs" }));
 
-    const osona = screen.getByRole("checkbox", { name: /Osona/ }) as HTMLInputElement;
+    const editGroup = screen.getByRole("group", { name: "ADFs de la federació" });
+    const osona = within(editGroup).getByRole("checkbox", { name: /Osona/ }) as HTMLInputElement;
     expect(osona.disabled).toBe(true);
-    expect(screen.getByText(/Osona.*en una altra federació/)).toBeTruthy();
+    expect(within(editGroup).getByText(/Osona.*en una altra federació/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Calaf/ }));
+    fireEvent.click(within(editGroup).getByRole("checkbox", { name: /Calaf/ }));
     fireEvent.change(screen.getByLabelText("Nom"), {
       target: { value: "Federació del Berguedà i el Moianès" },
     });
@@ -150,6 +182,7 @@ describe("FederationsAdmin", () => {
     expect(
       await screen.findByRole("button", { name: "Editar la federació Federació del Berguedà" }),
     ).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "ADFs de la federació" })).toBeNull();
   });
 
   it("en cancel·lar l'edició no deixa usuaris d'ADFs no desades com a candidats", () => {
@@ -160,7 +193,9 @@ describe("FederationsAdmin", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Editar la federació Federació del Berguedà" }),
     );
-    fireEvent.click(screen.getByRole("checkbox", { name: /Calaf/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Canvia les ADFs" }));
+    const editGroup = screen.getByRole("group", { name: "ADFs de la federació" });
+    fireEvent.click(within(editGroup).getByRole("checkbox", { name: /Calaf/ }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel·la" }));
 
     const options = Array.from(

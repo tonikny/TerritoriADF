@@ -14,6 +14,7 @@ export function FederationsAdmin() {
   const usersQuery = useUsers(true);
   const mutations = useFederationAdminMutations();
   const [nom, setNom] = useState("");
+  const [justCreatedId, setJustCreatedId] = useState<number | null>(null);
   const [creating, setCreating] = useState(false);
 
   const federations = query.data ?? [];
@@ -27,8 +28,9 @@ export function FederationsAdmin() {
     }
     setCreating(true);
     try {
-      await mutations.create.mutateAsync({ nom: nom.trim() });
+      const created = await mutations.create.mutateAsync({ nom: nom.trim() });
       setNom("");
+      setJustCreatedId(created.id);
       toast.success("Federació creada.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No s'ha pogut crear la federació.");
@@ -76,6 +78,10 @@ export function FederationsAdmin() {
           adfs={adfs}
           users={users}
           mutations={mutations}
+          startEditing={federation.id === justCreatedId}
+          onEditingDone={() =>
+            setJustCreatedId((current) => (current === federation.id ? null : current))
+          }
         />
       ))}
     </section>

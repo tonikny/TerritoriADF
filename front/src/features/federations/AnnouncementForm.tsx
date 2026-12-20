@@ -1,21 +1,33 @@
 import { useState, type FormEvent } from "react";
+import type { FederationAdf } from "@territoriadf/contracts/federations";
 
-import { inputClass, primaryButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import {
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+  selectClass,
+} from "@/styles/uiStyles";
+import { adfLabel } from "@/utils/adfLabel";
+
+export type AnnouncementInput = { titol: string; cos: string; adf_id: number | null };
 
 /** Formulari d'alta i edició d'un comunicat de federació. */
 export function AnnouncementForm({
   initial,
+  adfs,
   submitting,
   onSubmit,
   onCancel,
 }: {
-  initial?: { titol: string; cos: string } | undefined;
+  initial?: { titol: string; cos: string; adf_id: number | null } | undefined;
+  adfs: FederationAdf[];
   submitting: boolean;
-  onSubmit: (input: { titol: string; cos: string }) => Promise<void>;
+  onSubmit: (input: AnnouncementInput) => Promise<void>;
   onCancel: () => void;
 }) {
   const [titol, setTitol] = useState(initial?.titol ?? "");
   const [cos, setCos] = useState(initial?.cos ?? "");
+  const [adfId, setAdfId] = useState<number | null>(initial?.adf_id ?? null);
   const [error, setError] = useState<string | null>(null);
 
   const submit = (event: FormEvent) => {
@@ -25,7 +37,7 @@ export function AnnouncementForm({
       return;
     }
     setError(null);
-    void onSubmit({ titol: titol.trim(), cos: cos.trim() });
+    void onSubmit({ titol: titol.trim(), cos: cos.trim(), adf_id: adfId });
   };
 
   return (
@@ -58,6 +70,23 @@ export function AnnouncementForm({
           }}
           className={`${inputClass} resize-y h-28`}
         />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        ADF destinatària
+        <select
+          value={adfId === null ? "" : String(adfId)}
+          onChange={(event) =>
+            setAdfId(event.target.value === "" ? null : Number(event.target.value))
+          }
+          className={selectClass}
+        >
+          <option value="">Totes les ADFs de la federació</option>
+          {adfs.map((adf) => (
+            <option key={adf.id} value={adf.id}>
+              {adfLabel(adf.id, adf.nom)}
+            </option>
+          ))}
+        </select>
       </label>
       {error && (
         <p role="alert" className="m-0 text-sm text-alert">

@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { toast } from "react-toastify";
-import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
+import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
-import { useAdf } from "@/contexts/AdfContext";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
-import { iconButtonClass, primaryButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, primaryButtonClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
-import { AnnouncementForm } from "./AnnouncementForm";
+import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
 
 function formatDate(iso: string): string {
@@ -17,25 +16,27 @@ function formatDate(iso: string): string {
   return date.toLocaleString("ca-ES", { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** Comunicats de la federació de l'usuari i accés ràpid a les seves ADFs. */
+/** Comunicats de la federació de l'usuari (o de la federació triada per l'admin). */
 export function FederationAnnouncements({
   federationId,
   canManage,
+  federation: federationProp,
 }: {
   federationId: number;
   canManage: boolean;
+  federation?: { nom: string; adfs: FederationAdf[] } | null;
 }) {
-  const { adfs, setActiveAdf } = useAdf();
-  const myFederation = useMyFederation();
+  const myFederation = useMyFederation(federationProp === undefined);
   const announcementsQuery = useAnnouncements(federationId);
   const mutations = useAnnouncementMutations(federationId);
   const [form, setForm] = useState<"new" | FederationAnnouncement | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const federation = myFederation.data?.federation ?? null;
+  const federation =
+    federationProp !== undefined ? federationProp : (myFederation.data?.federation ?? null);
   const announcements = announcementsQuery.data ?? [];
 
-  const submit = async (input: { titol: string; cos: string }) => {
+  const submit = async (input: AnnouncementInput) => {
     setSubmitting(true);
     try {
       if (form === "new") {
@@ -72,7 +73,10 @@ export function FederationAnnouncements({
           {form === "new" ? "Nou comunicat" : "Edita el comunicat"}
         </h4>
         <AnnouncementForm
-          initial={form === "new" ? undefined : { titol: form.titol, cos: form.cos }}
+          initial={
+            form === "new" ? undefined : { titol: form.titol, cos: form.cos, adf_id: form.adf_id }
+          }
+          adfs={federation?.adfs ?? []}
           submitting={submitting}
           onSubmit={submit}
           onCancel={() => setForm(null)}
@@ -94,33 +98,6 @@ export function FederationAnnouncements({
           </button>
         )}
       </div>
-
-      {federation && federation.adfs.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <span className="text-xs text-muted">ADFs federades</span>
-          <div className="flex flex-wrap gap-1.5">
-            {federation.adfs.map((adf) => (
-              <button
-                key={adf.id}
-                type="button"
-                onClick={() => {
-                  const target = adfs.find((item) => item.id === adf.id);
-                  if (target) {
-                    setActiveAdf(target);
-                    toast.info(`${adfLabel(adf.id, adf.nom)} seleccionada`);
-                  }
-                }}
-                className={secondaryButtonClass}
-              >
-                {adfLabel(adf.id, adf.nom)}
-              </button>
-            ))}
-          </div>
-          <p className="m-0 text-xs text-muted">
-            En una altra ADF de la federació només es veuen les dades compartides, no les privades.
-          </p>
-        </div>
-      )}
 
       {announcementsQuery.isPending && <p className="text-sm text-muted">Carregant comunicats…</p>}
       {announcementsQuery.error && (
@@ -161,6 +138,14 @@ export function FederationAnnouncements({
           </div>
           <p className="m-0 mt-1 text-xs text-muted">
             {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
+            {announcement.adf_id !== null && (
+              <>
+                {" · "}
+                {announcement.adf_nom
+                  ? `Per a ${adfLabel(announcement.adf_id, announcement.adf_nom)}`
+                  : `Per a l'ADF ${announcement.adf_id}`}
+              </>
+            )}
           </p>
           <p className="m-0 mt-2 text-sm text-ink whitespace-pre-wrap">{announcement.cos}</p>
         </article>

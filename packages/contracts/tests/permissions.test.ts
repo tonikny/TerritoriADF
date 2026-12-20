@@ -103,16 +103,22 @@ describe("rols de federació", () => {
   it("declara un rol de federació amb permisos additius i cap de global", () => {
     expect(FEDERATION_ROLES).toEqual(["federacio"]);
     expect(FEDERATION_ROLE_PERMISSIONS.federacio).toContain("manage_federation_announcements");
+    expect(FEDERATION_ROLE_PERMISSIONS.federacio).toContain("manage_federation_agenda");
+    expect(FEDERATION_ROLE_PERMISSIONS.federacio).not.toContain("manage_agenda");
     expect(FEDERATION_ROLE_PERMISSIONS.federacio).not.toContain("manage_federations");
     expect(FEDERATION_ROLE_PERMISSIONS.federacio).not.toContain("manage_users");
     expect(ROLE_PERMISSIONS.admin).toContain("manage_federations");
+    expect(ROLE_PERMISSIONS.admin).toContain("manage_federation_agenda");
     expect(ROLE_PERMISSIONS.coordinador).not.toContain("manage_federations");
+    expect(ROLE_PERMISSIONS.coordinador).not.toContain("manage_federation_agenda");
   });
 
   it("afegeix els permisos de federació als del rol propi", () => {
     const voluntari = effectivePermissions("voluntari", "federacio");
     expect(voluntari).toContain("create_hydrant");
     expect(voluntari).toContain("manage_federation_announcements");
+    expect(voluntari).toContain("manage_federation_agenda");
+    expect(voluntari).not.toContain("manage_agenda");
     expect(new Set(voluntari).size).toBe(voluntari.length);
   });
 

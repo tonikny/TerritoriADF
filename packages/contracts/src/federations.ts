@@ -40,10 +40,16 @@ export interface MyFederationResponse {
   federation: MyFederation | null;
 }
 
-/** Comunicat d'una federació, visible per a totes les seves ADFs. */
+/**
+ * Comunicat d'una federació. `adf_id` nul vol dir per a totes les ADFs de la
+ * federació; si porta valor, només el veuen els usuaris d'aquella ADF (i qui
+ * gestiona la federació).
+ */
 export interface FederationAnnouncement {
   id: string;
   federation_id: number;
+  adf_id: number | null;
+  adf_nom: string | null;
   titol: string;
   cos: string;
   creat_per: string | null;
@@ -54,6 +60,7 @@ export interface FederationAnnouncement {
 
 export const federationInputSchema = z.object({
   nom: z.string().trim().min(1).max(120),
+  adf_ids: z.array(z.number().int().positive()).max(500).optional(),
 });
 
 export const federationUpdateSchema = z.object({
@@ -68,9 +75,11 @@ export const federationMemberInputSchema = z.object({
 export const federationAnnouncementCreateSchema = z.object({
   titol: z.string().trim().min(1).max(200),
   cos: z.string().trim().min(1).max(4000),
+  adf_id: z.number().int().positive().nullable().optional(),
 });
 
 export const federationAnnouncementUpdateSchema = z.object({
   titol: z.string().trim().min(1).max(200).optional(),
   cos: z.string().trim().min(1).max(4000).optional(),
+  adf_id: z.number().int().positive().nullable().optional(),
 });

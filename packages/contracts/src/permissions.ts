@@ -40,6 +40,7 @@ const PERMISSIONS = [
   "manage_agenda",
   "manage_federations",
   "manage_federation_announcements",
+  "manage_federation_agenda",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -48,7 +49,7 @@ const ALL: Permission[] = [...PERMISSIONS];
 
 /** Capacitats additives de cada rol de federació. */
 export const FEDERATION_ROLE_PERMISSIONS: Record<FederationRole, readonly Permission[]> = {
-  federacio: ["manage_federation_announcements"],
+  federacio: ["manage_federation_announcements", "manage_federation_agenda"],
 };
 
 export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {

@@ -7,8 +7,9 @@ import {
   federationAnnouncementUpdateSchema,
 } from "@territoriadf/contracts/federations";
 
+import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { FederationRepository } from "../db/repositories/federationsRepository.js";
-import { NotFoundError } from "../errors.js";
+import { BadRequestError, NotFoundError } from "../errors.js";
 import { requireAuth, requireFederationScope, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
@@ -34,8 +35,23 @@ function findAnnouncementOrThrow(federationId: number, announcementId: string) {
 }
 
 /**
- * Comunicats d'una federació: els llegeix qualsevol membre de les seves ADFs
- * (i l'admin); els crea, edita i esborra el rol de federació o l'admin.
+ * Valida l'ADF destinatària d'un comunicat: `null` vol dir tota la federació i
+ * un id només és vàlid si aquella ADF pertany a la federació.
+ */
+function targetAdfId(federationId: number, raw: number | null | undefined): number | null {
+  if (raw === undefined || raw === null) {
+    return null;
+  }
+  if (AdfsRepository.findFederationId(raw) !== federationId) {
+    throw new BadRequestError("L'ADF destinatària no és de la federació");
+  }
+  return raw;
+}
+
+/**
+ * Comunicats d'una federació: els llegeixen tots els usuaris de les seves ADFs
+ * (els destinats a una ADF concreta només els veuen els d'aquella ADF); l'admin
+ * i el rol de federació els veuen tots i els poden crear, editar i esborrar.
  */
 export function registerFederationAnnouncementRoutes(
   app: FastifyInstance,
@@ -60,7 +76,13 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       assertFederationExists(request.params.id);
-      return reply.send(FederationRepository.findAnnouncements(request.params.id));
+      const user = request.authUser!;
+      const seesAll = user.role === "admin" || user.federation_role === "federacio";
+      return reply.send(
+        seesAll
+          ? FederationRepository.findAnnouncements(request.params.id)
+          : FederationRepository.findAnnouncements(request.params.id, { adfId: user.adf_id }),
+      );
     },
   );
 
@@ -83,9 +105,11 @@ export function registerFederationAnnouncementRoutes(
       const user = request.authUser!;
       const timestamp = deps.clock.nowIso();
       const id = randomUUID();
+      const adfId = targetAdfId(federation.id, request.body.adf_id);
       FederationRepository.insertAnnouncement({
         id,
         federation_id: federation.id,
+        adf_id: adfId,
         titol: request.body.titol,
         cos: request.body.cos,
         creat_per: user.id,
@@ -96,7 +120,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.create",
         entity: "comunicat",
         entityId: id,
-        adfId: null,
+        adfId,
         summary: `Comunicat «${request.body.titol}» creat a «${federation.nom}»`,
       });
       return reply.code(201).send(FederationRepository.findAnnouncementById(id));
@@ -116,9 +140,13 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
+      const changes = { ...request.body };
+      if (request.body.adf_id !== undefined) {
+        changes.adf_id = targetAdfId(request.params.id, request.body.adf_id);
+      }
       const updated = FederationRepository.updateAnnouncement(
         existing.id,
-        request.body,
+        changes,
         deps.clock.nowIso(),
       );
       if (!updated) {
@@ -128,7 +156,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.update",
         entity: "comunicat",
         entityId: updated.id,
-        adfId: null,
+        adfId: updated.adf_id ?? null,
         summary: `Comunicat «${updated.titol}» actualitzat`,
       });
       return reply.send(updated);
@@ -152,7 +180,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.delete",
         entity: "comunicat",
         entityId: existing.id,
-        adfId: null,
+        adfId: existing.adf_id ?? null,
         summary: `Comunicat «${existing.titol}» esborrat`,
       });
       return reply.code(204).send();

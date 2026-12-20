@@ -93,12 +93,31 @@ export function registerFederationRoutes(app: FastifyInstance): void {
       preHandler: adminOnly,
       schema: {
         tags: ["federacions"],
-        summary: "Crea una federació (només admin)",
+        summary: "Crea una federació i li assigna ADFs (només admin)",
         body: federationInputSchema,
       },
     },
     async (request, reply) => {
-      const created = FederationRepository.create(request.body.nom);
+      const { nom, adf_ids } = request.body;
+      const unique = adf_ids === undefined ? [] : [...new Set(adf_ids)];
+      if (adf_ids !== undefined) {
+        const existingIds = AdfsRepository.findExistingIds(unique);
+        const missing = unique.filter((id) => !existingIds.includes(id));
+        if (missing.length > 0) {
+          throw new BadRequestError(`ADFs inexistents: ${missing.join(", ")}`);
+        }
+        const conflicts = FederationRepository.findConflictingAdfIds(unique, null);
+        if (conflicts.length > 0) {
+          throw new ConflictError(
+            `Aquestes ADFs ja pertanyen a una altra federació: ${conflicts.join(", ")}`,
+            "FEDERATION_ADF_CONFLICT",
+          );
+        }
+      }
+      const created = FederationRepository.create(nom);
+      if (adf_ids !== undefined) {
+        FederationRepository.setAdfs(created.id, unique);
+      }
       audit(request, {
         action: "federacio.create",
         entity: "federacio",

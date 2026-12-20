@@ -7,7 +7,16 @@ import { db } from "../src/db/index.js";
 import { agendaEvents, auditLog } from "../src/db/schema.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { ErrorBody } from "./helpers/types.js";
-import { ADF_278, ADF_279, resetWorld } from "./helpers/db.js";
+import {
+  ADF_278,
+  ADF_279,
+  COORD_278_ID,
+  COORD_279_ID,
+  VOL_278_ID,
+  createAdf,
+  createUser,
+  resetWorld,
+} from "./helpers/db.js";
 
 let app: FastifyInstance;
 let adminCookie: string;
@@ -21,6 +30,7 @@ const TO = "2026-12-31T23:59:59.999Z";
 function seedEvent(overrides: Partial<AgendaEvent> & { id: string; adf_id: number }): void {
   db.insert(agendaEvents)
     .values({
+      federation_id: null,
       titol: `Esdeveniment ${overrides.id}`,
       descripcio: null,
       tipus: "formacio",
@@ -39,6 +49,27 @@ function seedEvent(overrides: Partial<AgendaEvent> & { id: string; adf_id: numbe
 
 function ids(events: AgendaEvent[]): string[] {
   return events.map((event) => event.id).sort();
+}
+
+async function createFederation(adfIds: number[]): Promise<number> {
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/federations",
+    headers: { cookie: adminCookie },
+    payload: { nom: "Comarcal", adf_ids: adfIds },
+  });
+  expect(response.statusCode).toBe(201);
+  return response.json<{ id: number }>().id;
+}
+
+async function addFederationMember(federationId: number, userId: string): Promise<void> {
+  const response = await app.inject({
+    method: "POST",
+    url: `/api/federations/${federationId}/members`,
+    headers: { cookie: adminCookie },
+    payload: { user_id: userId },
+  });
+  expect(response.statusCode).toBe(201);
 }
 
 beforeAll(async () => {
@@ -343,5 +374,254 @@ describe("PATCH i DELETE /api/agenda/:id", () => {
     });
 
     expect(response.statusCode).toBe(204);
+  });
+});
+
+describe("agenda de federació", () => {
+  it("els esdeveniments FEDERACIO es veuen a totes les ADFs de la federació i no fora", async () => {
+    const federationId = await createFederation([ADF_278, ADF_279]);
+    seedEvent({
+      id: "fed-278",
+      adf_id: ADF_278,
+      federation_id: federationId,
+      visibilitat: "FEDERACIO",
+    });
+    createAdf(280);
+    const otherFederationId = await createFederation([280]);
+    seedEvent({
+      id: "fed-280",
+      adf_id: 280,
+      federation_id: otherFederationId,
+      visibilitat: "FEDERACIO",
+    });
+
+    const own = await app.inject({
+      method: "GET",
+      url: `/api/agenda?adf=${ADF_278}&des_de=${FROM}&fins_a=${TO}`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(own.statusCode).toBe(200);
+    expect(ids(own.json<AgendaEvent[]>())).toContain("fed-278");
+    expect(ids(own.json<AgendaEvent[]>())).not.toContain("fed-280");
+
+    const peer = await app.inject({
+      method: "GET",
+      url: `/api/agenda?adf=${ADF_279}&des_de=${FROM}&fins_a=${TO}`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(peer.statusCode).toBe(200);
+    expect(ids(peer.json<AgendaEvent[]>())).toContain("fed-278");
+    expect(ids(peer.json<AgendaEvent[]>())).not.toContain("fed-280");
+
+    const outside = await app.inject({
+      method: "GET",
+      url: `/api/agenda?adf=280&des_de=${FROM}&fins_a=${TO}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(outside.statusCode).toBe(200);
+    expect(ids(outside.json<AgendaEvent[]>())).toEqual(["fed-280", "shared-278", "shared-279"]);
+  });
+
+  it("un voluntari amb rol de federació crea esdeveniments de federació i no privats", async () => {
+    const federationId = await createFederation([ADF_278, ADF_279]);
+    await addFederationMember(federationId, VOL_278_ID);
+
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/agenda?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: {
+        titol: "Trobada comarcal",
+        tipus: "assemblea",
+        inici: "2026-12-20T09:00:00.000Z",
+        fi: "2026-12-20T11:00:00.000Z",
+        visibilitat: "FEDERACIO",
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const body = created.json<AgendaEvent>();
+    expect(body).toMatchObject({
+      adf_id: ADF_278,
+      federation_id: federationId,
+      visibilitat: "FEDERACIO",
+    });
+
+    const peerList = await app.inject({
+      method: "GET",
+      url: `/api/agenda?adf=${ADF_279}&des_de=${FROM}&fins_a=${TO}`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(ids(peerList.json<AgendaEvent[]>())).toContain(body.id);
+
+    const privateAttempt = await app.inject({
+      method: "POST",
+      url: `/api/agenda?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: {
+        titol: "No permesa",
+        tipus: "altre",
+        inici: "2026-12-20T09:00:00.000Z",
+        fi: "2026-12-20T11:00:00.000Z",
+      },
+    });
+    expect(privateAttempt.statusCode).toBe(403);
+
+    const editPrivate = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/priv-278?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { titol: "No permesa" },
+    });
+    expect(editPrivate.statusCode).toBe(403);
+  });
+
+  it("un coordinador sense rol de federació no gestiona esdeveniments de federació; el rol de l'ADF veïna sí", async () => {
+    const federationId = await createFederation([ADF_278, ADF_279]);
+    await addFederationMember(federationId, COORD_278_ID);
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/agenda?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Assemblea de federació",
+        tipus: "assemblea",
+        inici: "2026-12-20T09:00:00.000Z",
+        fi: "2026-12-20T11:00:00.000Z",
+        visibilitat: "FEDERACIO",
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const event = created.json<AgendaEvent>();
+
+    const patchForbidden = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/${event.id}?adf=${ADF_279}`,
+      headers: { cookie: coord279Cookie },
+      payload: { titol: "Canvi" },
+    });
+    expect(patchForbidden.statusCode).toBe(403);
+    expect(patchForbidden.json<ErrorBody>().code).toBe("AGENDA_FORBIDDEN");
+
+    const deleteForbidden = await app.inject({
+      method: "DELETE",
+      url: `/api/agenda/${event.id}?adf=${ADF_279}`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(deleteForbidden.statusCode).toBe(403);
+
+    createAdf(280);
+    createUser({ id: "user-coord-280", username: "280/001", role: "coordinador", adfId: 280 });
+    const coord280Cookie = await loginCookie(app, "280/001");
+    const patchOutside = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/${event.id}?adf=280`,
+      headers: { cookie: coord280Cookie },
+      payload: { titol: "Canvi" },
+    });
+    expect(patchOutside.statusCode).toBe(404);
+    expect(patchOutside.json<ErrorBody>().code).toBe("AGENDA_NOT_FOUND");
+
+    await addFederationMember(federationId, COORD_279_ID);
+    const patchPeer = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/${event.id}?adf=${ADF_279}`,
+      headers: { cookie: coord279Cookie },
+      payload: { titol: "Assemblea actualitzada" },
+    });
+    expect(patchPeer.statusCode).toBe(200);
+    expect(patchPeer.json<AgendaEvent>().titol).toBe("Assemblea actualitzada");
+
+    const deletePeer = await app.inject({
+      method: "DELETE",
+      url: `/api/agenda/${event.id}?adf=${ADF_279}`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(deletePeer.statusCode).toBe(204);
+  });
+
+  it("treure la visibilitat FEDERACIO només ho pot fer l'ADF creadora amb manage_agenda o l'admin", async () => {
+    const federationId = await createFederation([ADF_278, ADF_279]);
+    await addFederationMember(federationId, VOL_278_ID);
+    await addFederationMember(federationId, COORD_278_ID);
+    seedEvent({
+      id: "fed-278",
+      adf_id: ADF_278,
+      federation_id: federationId,
+      visibilitat: "FEDERACIO",
+    });
+
+    const volunteer = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/fed-278?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { visibilitat: "ADF_PRIVADA" },
+    });
+    expect(volunteer.statusCode).toBe(403);
+    expect(volunteer.json<ErrorBody>().code).toBe("AGENDA_FORBIDDEN");
+
+    const coordinator = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/fed-278?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { visibilitat: "ADF_PRIVADA" },
+    });
+    expect(coordinator.statusCode).toBe(200);
+    expect(coordinator.json<AgendaEvent>()).toMatchObject({
+      visibilitat: "ADF_PRIVADA",
+      federation_id: null,
+    });
+  });
+
+  it("rebutja crear esdeveniments de federació en una ADF sense federació", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/agenda?adf=${ADF_278}`,
+      headers: { cookie: adminCookie },
+      payload: {
+        titol: "Sense federació",
+        tipus: "assemblea",
+        inici: "2026-12-20T09:00:00.000Z",
+        fi: "2026-12-20T11:00:00.000Z",
+        visibilitat: "FEDERACIO",
+      },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json<ErrorBody>().code).toBe("AGENDA_FEDERATION_REQUIRED");
+  });
+
+  it("canviar la visibilitat a FEDERACIO demana el permís i assigna la federació", async () => {
+    const federationId = await createFederation([ADF_278, ADF_279]);
+
+    const forbidden = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/priv-278?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { visibilitat: "FEDERACIO" },
+    });
+    expect(forbidden.statusCode).toBe(403);
+
+    const toFederation = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/priv-278?adf=${ADF_278}`,
+      headers: { cookie: adminCookie },
+      payload: { visibilitat: "FEDERACIO" },
+    });
+    expect(toFederation.statusCode).toBe(200);
+    expect(toFederation.json<AgendaEvent>()).toMatchObject({
+      visibilitat: "FEDERACIO",
+      federation_id: federationId,
+    });
+
+    const backToShared = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/priv-278?adf=${ADF_278}`,
+      headers: { cookie: adminCookie },
+      payload: { visibilitat: "TOTES_ADFS" },
+    });
+    expect(backToShared.statusCode).toBe(200);
+    expect(backToShared.json<AgendaEvent>()).toMatchObject({
+      visibilitat: "TOTES_ADFS",
+      federation_id: null,
+    });
   });
 });

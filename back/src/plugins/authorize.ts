@@ -67,6 +67,24 @@ export function requirePermission(
 }
 
 /**
+ * preHandler: la ruta exigeix una de les capacitats indicades. Serveix per a
+ * rutes que admeten tant el rol propi com el rol de federació (p. ex. editar
+ * un esdeveniment de federació o un de l'ADF); el handler acaba de resoldre
+ * quin cas és.
+ */
+export function requireAnyPermission(
+  permissions: readonly Permission[],
+): (request: FastifyRequest) => Promise<void> {
+  return async (request) => {
+    const user = requireUser(request);
+    const effective = effectivePermissions(user.role, user.federation_role);
+    if (!permissions.some((permission) => effective.includes(permission))) {
+      throw new ForbiddenError(PERMISSION_DENIED);
+    }
+  };
+}
+
+/**
  * preHandler: abast sobre l'usuari objectiu d'`/api/users/:id`.
  *
  * Amb `manage_all_users` (només admin) no s'hi oposa. La resta només pot tocar

@@ -79,6 +79,22 @@ describe("FederacioTab", () => {
     expect(screen.getByText("Comunicats 2 true")).toBeTruthy();
   });
 
+  it("l'admin que ja és en una federació també pot triar els comunicats", () => {
+    state.federations = [
+      { id: 1, nom: "Federació del Berguedà" },
+      { id: 2, nom: "Federació d'Osona" },
+    ];
+    auth.user = {
+      federation_id: 2,
+      permissions: ["manage_federations", "manage_federation_announcements"],
+    };
+    render(<FederacioTab />);
+
+    const select = screen.getByLabelText("Federació dels comunicats") as HTMLSelectElement;
+    expect(select.value).toBe("1");
+    expect(screen.getByText("Comunicats 1 true")).toBeTruthy();
+  });
+
   it("l'admin sense federacions no veu la secció de comunicats", () => {
     auth.user = {
       federation_id: null,

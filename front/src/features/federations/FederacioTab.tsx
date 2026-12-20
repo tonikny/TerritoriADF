@@ -9,9 +9,8 @@ import { useFederationsAdmin } from "./useFederations";
 
 /**
  * Panell de federació dins de «Més». Un usuari amb federació hi veu els
- * comunicats i les ADFs federades; l'admin hi troba, a més, la gestió de
- * federacions, ADFs i membres i pot triar quina federació consulta als
- * comunicats.
+ * comunicats; l'admin hi troba, a més, la gestió de federacions, ADFs i
+ * membres i pot triar quina federació consulta als comunicats.
  */
 export function FederacioTab() {
   const { user } = useAuth();
@@ -25,14 +24,14 @@ export function FederacioTab() {
   const federationId = user.federation_id;
   const canManageAnnouncements = can(user.permissions, "manage_federation_announcements");
   const federations = federationsQuery.data ?? [];
-  const adminFederationId =
-    federationId === null && canAdmin
-      ? (federations.find((item) => item.id === selectedId)?.id ?? federations[0]?.id ?? null)
-      : null;
+  const adminFederationId = canAdmin
+    ? (federations.find((item) => item.id === selectedId)?.id ?? federations[0]?.id ?? null)
+    : null;
+  const adminFederation = federations.find((item) => item.id === adminFederationId) ?? null;
 
   return (
     <div className="p-4 space-y-6">
-      {federationId !== null && (
+      {!canAdmin && federationId !== null && (
         <FederationAnnouncements federationId={federationId} canManage={canManageAnnouncements} />
       )}
       {adminFederationId !== null && (
@@ -54,6 +53,9 @@ export function FederacioTab() {
           <FederationAnnouncements
             federationId={adminFederationId}
             canManage={canManageAnnouncements}
+            federation={
+              adminFederation ? { nom: adminFederation.nom, adfs: adminFederation.adfs } : null
+            }
           />
         </div>
       )}

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 //
 // Comunicats de la federació: lectura per a tots els membres, alta, edició i
-// esborrat només per al rol de federació, i salt a una altra ADF federada.
+// esborrat només per al rol de federació, i destinatari opcional (una ADF o
+// tota la federació).
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -19,8 +20,7 @@ const mutations = vi.hoisted(() => ({
   remove: { mutateAsync: vi.fn() },
 }));
 
-const setActiveAdf = vi.hoisted(() => vi.fn());
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 
 vi.mock("./useFederations", () => ({
   useAnnouncements: () => ({
@@ -43,16 +43,6 @@ vi.mock("./useFederations", () => ({
   }),
 }));
 
-vi.mock("@/contexts/AdfContext", () => ({
-  useAdf: () => ({
-    adfs: [
-      { id: 278, nom: "Berguedà" },
-      { id: 279, nom: "Osona" },
-    ],
-    setActiveAdf,
-  }),
-}));
-
 vi.mock("react-toastify", () => ({ toast }));
 
 import { FederationAnnouncements } from "./FederationAnnouncements";
@@ -60,6 +50,8 @@ import { FederationAnnouncements } from "./FederationAnnouncements";
 const ROW: FederationAnnouncement = {
   id: "a1",
   federation_id: 1,
+  adf_id: null,
+  adf_nom: null,
   titol: "Assemblea comarcal",
   cos: "Diumenge a les deu al local de l'ADF.",
   creat_per: "u1",
@@ -90,9 +82,18 @@ describe("FederationAnnouncements", () => {
     expect(screen.queryByRole("button", { name: "Nou comunicat" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Editar el comunicat/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Esborrar el comunicat/ })).toBeNull();
+    // La pestanya no té cap llista d'ADFs per canviar d'ADF activa.
+    expect(screen.queryByText("ADFs federades")).toBeNull();
   });
 
-  it("el rol de federació valida i crea un comunicat", async () => {
+  it("mostra l'ADF destinatària quan el comunicat és per a una ADF concreta", () => {
+    state.announcements = [{ ...ROW, adf_id: 279, adf_nom: "Osona" }];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    expect(screen.getByText(/Per a .*Osona/)).toBeTruthy();
+  });
+
+  it("el rol de federació valida i crea un comunicat general", async () => {
     mutations.create.mutateAsync.mockResolvedValue(ROW);
     render(<FederationAnnouncements federationId={1} canManage />);
 
@@ -117,20 +118,46 @@ describe("FederationAnnouncements", () => {
       expect(mutations.create.mutateAsync).toHaveBeenCalledWith({
         titol: "Nova convocatòria",
         cos: "Reunió el dissabte.",
+        adf_id: null,
       });
     });
     expect(toast.success).toHaveBeenCalledWith("Comunicat creat.");
     expect(await screen.findByRole("button", { name: "Nou comunicat" })).toBeTruthy();
   });
 
-  it("edita un comunicat amb els valors actuals", async () => {
-    state.announcements = [ROW];
-    mutations.update.mutateAsync.mockResolvedValue({ ...ROW, titol: "Assemblea ajornada" });
+  it("crea un comunicat destinat a una ADF de la federació", async () => {
+    mutations.create.mutateAsync.mockResolvedValue({ ...ROW, adf_id: 279, adf_nom: "Osona" });
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
+    fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Per a Osona" } });
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Només per a Osona." } });
+    fireEvent.change(screen.getByLabelText("ADF destinatària"), { target: { value: "279" } });
+    fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));
+
+    await waitFor(() => {
+      expect(mutations.create.mutateAsync).toHaveBeenCalledWith({
+        titol: "Per a Osona",
+        cos: "Només per a Osona.",
+        adf_id: 279,
+      });
+    });
+  });
+
+  it("edita un comunicat amb els valors actuals i el destinatari", async () => {
+    state.announcements = [{ ...ROW, adf_id: 278, adf_nom: "Berguedà" }];
+    mutations.update.mutateAsync.mockResolvedValue({
+      ...ROW,
+      adf_id: 278,
+      adf_nom: "Berguedà",
+      titol: "Assemblea ajornada",
+    });
     render(<FederationAnnouncements federationId={1} canManage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Editar el comunicat Assemblea comarcal" }));
     expect(screen.getByRole("heading", { name: "Edita el comunicat" })).toBeTruthy();
     expect((screen.getByLabelText("Títol") as HTMLInputElement).value).toBe("Assemblea comarcal");
+    expect((screen.getByLabelText("ADF destinatària") as HTMLSelectElement).value).toBe("278");
 
     fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Assemblea ajornada" } });
     fireEvent.click(screen.getByRole("button", { name: "Desa els canvis" }));
@@ -138,7 +165,7 @@ describe("FederationAnnouncements", () => {
     await waitFor(() => {
       expect(mutations.update.mutateAsync).toHaveBeenCalledWith({
         id: "a1",
-        input: { titol: "Assemblea ajornada", cos: ROW.cos },
+        input: { titol: "Assemblea ajornada", cos: ROW.cos, adf_id: 278 },
       });
     });
     expect(toast.success).toHaveBeenCalledWith("Comunicat actualitzat.");
@@ -164,13 +191,23 @@ describe("FederationAnnouncements", () => {
     expect(toast.success).toHaveBeenCalledWith("Comunicat esborrat.");
   });
 
-  it("canvia l'ADF activa en triar una ADF federada", () => {
-    render(<FederationAnnouncements federationId={1} canManage={false} />);
+  it("fa servir la federació rebuda per prop quan l'admin en tria una altra", () => {
+    render(
+      <FederationAnnouncements
+        federationId={2}
+        canManage
+        federation={{
+          nom: "Federació d'Osona",
+          adfs: [{ id: 279, nom: "Osona" }],
+        }}
+      />,
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: /Osona/ }));
-
-    expect(setActiveAdf).toHaveBeenCalledWith(expect.objectContaining({ id: 279, nom: "Osona" }));
-    expect(toast.info).toHaveBeenCalled();
+    expect(screen.getByText("Federació d'Osona")).toBeTruthy();
+    expect(screen.queryByText("Federació del Berguedà")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
+    expect(screen.getByRole("option", { name: /Osona/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /Berguedà/ })).toBeNull();
   });
 
   it("mostra l'error de càrrega i l'estat buit", () => {
