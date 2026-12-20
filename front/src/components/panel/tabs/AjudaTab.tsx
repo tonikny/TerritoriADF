@@ -29,10 +29,10 @@ export function AjudaTab() {
   const manual = useMemo(() => manualForRole(user?.role), [user?.role]);
   const [openManual, setOpenManual] = useState<Manual | null>(null);
   const currentYear = new Date().getFullYear();
-  const itemClass = "flex min-h-6 items-center gap-2.5 mb-1.5";
-  const imgClass = "w-6 h-6 object-contain";
+  const itemClass = "flex min-h-8 items-center gap-2.5 mb-1.5";
+  const imgClass = "w-8 h-8 object-contain";
   const markerClass =
-    "flex h-6 w-6 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full";
+    "flex h-8 w-8 shrink-0 items-center justify-center [&>svg]:h-full [&>svg]:w-full";
 
   return (
     <div className="p-4">
@@ -126,9 +126,9 @@ export function AjudaTab() {
           <h5 className="mt-3 mb-1.5 text-sm font-semibold text-ink">Prioritat</h5>
           {PRIORITATS_INCIDENCIA.map((prioritat) => (
             <div key={prioritat.value} className={itemClass}>
-              <span className="flex w-6 shrink-0 justify-center">
+              <span className="flex w-8 shrink-0 justify-center">
                 <span
-                  className="block h-3.5 w-3.5 rounded-full"
+                  className="block h-5 w-5 rounded-full"
                   aria-hidden="true"
                   style={{
                     backgroundColor: INCIDENCIA_PRIORITY_COLORS[prioritat.value],

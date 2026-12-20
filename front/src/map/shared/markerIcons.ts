@@ -66,7 +66,7 @@ const INCIDENCIA_POINT_GLYPH_TRANSFORM = "translate(6 6) scale(0.7083)";
 // llegeixen tots dos d'aquí.
 export const INCIDENCIA_PRIORITY_COLORS: Record<IncidenciaPrioritat, string> = {
   BAIXA: "#15803d",
-  MITJANA: "#f97316",
+  MITJANA: "#f59e0b",
   ALTA: "#dc2626",
 };
 
