@@ -74,16 +74,16 @@ A baix de la fitxa tens aquests botons:
 
 ## 6. Consultar les incidències {#consultar-incidencies}
 
-Al mapa surten les incidències marcades com a **públiques**. Cada tipus té una icona:
+Al mapa surten les incidències marcades com a **públiques**. Cada incidència és un pin amb la punta al punt exacte, com els hidrants, amb un dibuix del tipus a dins:
 
-| Icona | Tipus                       |
-| ----- | --------------------------- |
-| ⚠️    | Incidència genèrica         |
-| 🔥    | Foc de vegetació / forestal |
-| 💨    | Columna de fum              |
-| 🚗    | Accident de trànsit         |
+| Dibuix dins del pin | Tipus                       |
+| ------------------- | --------------------------- |
+| Triangle d'avís     | Incidència genèrica         |
+| Flama               | Foc de vegetació / forestal |
+| Fum                 | Columna de fum              |
+| Cotxe               | Accident de trànsit         |
 
-La prioritat surt amb un color: 🟢 baixa, 🟠 mitjana, 🔴 alta.
+El color del pin marca la prioritat: verd baixa, taronja mitjana, vermell alta. La punta només surt a les incidències de precisió **exacta**; les d'**àrea**, de **municipi** o de precisió **desconeguda** surten com una rodona centrada al punt. Als formularis i a les llistes, els tipus i les prioritats surten amb els emojis de sempre.
 
 1. Toca la icona d'una incidència al mapa (o obre-la des de **Informes → Incidències**).
 2. A la fitxa veuràs el títol, el tipus, la prioritat, l'estat i l'historial de canvis.

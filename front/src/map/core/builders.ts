@@ -102,6 +102,8 @@ export function incidenciaMarkers(
       label: `Incidència ${feature.properties.titol}`,
       selected: selectedId === feature.id,
       ringClassName: INCIDENCIA_RING,
+      // Per sobre dels hidrants (sense zIndex, per tant 0).
+      zIndex: 1,
       draggable: editingThis,
       onClick: editingThis ? undefined : () => onSelect(feature),
       onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,
