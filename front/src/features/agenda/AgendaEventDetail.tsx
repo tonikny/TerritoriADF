@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 
 import { Glyph } from "@/shared/ui/Glyphs";
-import { dangerButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { dangerButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
 import {
   TIPUS_LABELS,
   VISIBILITAT_LABELS,
@@ -37,7 +37,7 @@ export function AgendaEventDetail({
           Tornar
         </button>
         {canEdit && (
-          <div className="flex gap-2">
+          <div className={`flex gap-2 p-1 ${roleSurfaceClass("coord")}`}>
             <button type="button" onClick={onEdit} className={secondaryButtonClass}>
               <Glyph name="edit" size={16} />
               Edita
@@ -83,7 +83,7 @@ export function AgendaEventDetail({
       )}
 
       {canEdit && (
-        <div className="mt-1">
+        <div className={`mt-1 p-2 ${roleSurfaceClass("coord")}`}>
           {confirming ? (
             <div className="flex flex-col gap-2">
               <p className="m-0 text-sm text-ink">Segur que vols esborrar aquest esdeveniment?</p>

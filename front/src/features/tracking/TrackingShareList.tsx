@@ -24,7 +24,7 @@ export function TrackingShareList({
   const sharedCount = adfs.filter(isShared).length;
 
   return (
-    <CollapsibleSection title="Seguiment compartit" count={sharedCount}>
+    <CollapsibleSection title="Seguiment compartit" count={sharedCount} tone="admin">
       <div className="rounded-lg border border-border-strong bg-white shadow-control overflow-hidden">
         <p className="m-0 px-3 py-2 text-sm text-muted border-b border-soft">
           Les ADFs marcades deixen veure les posicions OwnTracks de les seves unitats a la resta

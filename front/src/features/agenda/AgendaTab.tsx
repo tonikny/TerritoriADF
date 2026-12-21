@@ -11,6 +11,7 @@ import { Glyph } from "@/shared/ui/Glyphs";
 import {
   iconButtonClass,
   primaryButtonClass,
+  roleSurfaceClass,
   secondaryButtonClass,
   segmentedControlClass,
   segmentedItemActiveClass,
@@ -150,12 +151,14 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
         <h3 className="panel-title mb-3">
           {formEvent === "new" ? "Nou esdeveniment" : "Edita l'esdeveniment"}
         </h3>
-        <AgendaEventForm
-          event={formEvent === "new" ? undefined : formEvent}
-          visibilitatOptions={formVisibilitatOptions}
-          onSubmit={submitForm}
-          onCancel={() => setFormEvent(null)}
-        />
+        <div className={`p-3 ${roleSurfaceClass("coord")}`}>
+          <AgendaEventForm
+            event={formEvent === "new" ? undefined : formEvent}
+            visibilitatOptions={formVisibilitatOptions}
+            onSubmit={submitForm}
+            onCancel={() => setFormEvent(null)}
+          />
+        </div>
       </div>
     );
   }
@@ -184,10 +187,16 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
       <div className="flex items-center justify-between gap-2">
         <h3 className="panel-title m-0">Agenda</h3>
         {canCreate && (
-          <button type="button" onClick={() => setFormEvent("new")} className={primaryButtonClass}>
-            <Glyph name="plus" size={16} />
-            Nou esdeveniment
-          </button>
+          <span className={`inline-flex p-1 ${roleSurfaceClass("coord")}`}>
+            <button
+              type="button"
+              onClick={() => setFormEvent("new")}
+              className={primaryButtonClass}
+            >
+              <Glyph name="plus" size={16} />
+              Nou esdeveniment
+            </button>
+          </span>
         )}
       </div>
       {isForeignAdf && (

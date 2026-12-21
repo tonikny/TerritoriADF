@@ -3,7 +3,12 @@ import { useRef, useState, type FormEvent } from "react";
 import { adfLabel } from "@/utils/adfLabel";
 import { FieldError } from "@/shared/ui/FieldError";
 import { fieldErrorProps, useFocusFirstError, type FieldErrors } from "@/shared/ui/fieldErrors";
-import { inputClass, primaryButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import {
+  inputClass,
+  primaryButtonClass,
+  roleSurfaceClass,
+  secondaryButtonClass,
+} from "@/styles/uiStyles";
 import { adfDraftErrors } from "./adfDraft";
 import type { AdfDraft, DraftMode } from "./adfDraft";
 
@@ -40,7 +45,7 @@ export function AdfDraftForm({
         }
         void onSubmit(e);
       }}
-      className="border border-border-strong rounded-lg shadow-control p-3 mt-2 mb-3 bg-white"
+      className={`${roleSurfaceClass("admin")} shadow-control p-3 mt-2 mb-3`}
     >
       <div className="text-sm font-semibold mb-2">
         {mode === "create" ? "Nova ADF" : `Modificar ${adfLabel(Number(draft.numero), draft.nom)}`}

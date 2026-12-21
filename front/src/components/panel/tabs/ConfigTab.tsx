@@ -74,7 +74,7 @@ export function ConfigTab({
       </CollapsibleSection>
 
       {onEngineChange && canChooseEngine && (
-        <CollapsibleSection title="Motor de mapa" icon={<Glyph name="engine" />}>
+        <CollapsibleSection title="Motor de mapa" icon={<Glyph name="engine" />} tone="admin">
           <label className="flex items-center justify-between gap-2 text-sm">
             <span>Motor</span>
             <select
