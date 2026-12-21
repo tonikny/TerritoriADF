@@ -1,6 +1,7 @@
 import type { AgendaEvent, AgendaTipus } from "@territoriadf/contracts/agenda";
 
 import { AgendaRepository } from "../db/repositories/agendaRepository.js";
+import { FederationRepository } from "../db/repositories/federationsRepository.js";
 import { TelegramBotsRepository } from "../db/repositories/telegramRepository.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
 import { escapeHtml } from "./monitoring/text.js";
@@ -118,9 +119,9 @@ export function buildAgendaReminderText(event: AgendaEvent): string {
 
 /**
  * Envia els recordatoris que ja toca. Un esdeveniment `TOTES_ADFS` arriba a tots
- * els grups de Telegram configurats; un de privat, només al de la seva ADF. Es
- * marca com a enviat abans d'enviar: el notifier no llança mai i així un reinici
- * no el duplica.
+ * els grups de Telegram configurats; un `FEDERACIO`, als grups de les ADFs de la
+ * seva federació; un de privat, només al de la seva ADF. Es marca com a enviat
+ * abans d'enviar: el notifier no llança mai i així un reinici no el duplica.
  */
 export async function runAgendaReminders(deps: ServiceDeps = defaultDeps): Promise<number> {
   const now = deps.clock.nowIso();
@@ -140,10 +141,19 @@ export async function runAgendaReminders(deps: ServiceDeps = defaultDeps): Promi
     }
     claimed += 1;
     const text = buildAgendaReminderText(event);
-    const recipients =
-      event.visibilitat === "TOTES_ADFS"
-        ? [event.adf_id, ...TelegramBotsRepository.findConfiguredAdfIds()]
-        : [event.adf_id];
+    let recipients: number[];
+    if (event.visibilitat === "TOTES_ADFS") {
+      recipients = [event.adf_id, ...TelegramBotsRepository.findConfiguredAdfIds()];
+    } else if (event.visibilitat === "FEDERACIO" && event.federation_id !== null) {
+      const federationAdfs = new Set(
+        FederationRepository.findAdfs(event.federation_id).map((adf) => adf.id),
+      );
+      recipients = TelegramBotsRepository.findConfiguredAdfIds().filter((adfId) =>
+        federationAdfs.has(adfId),
+      );
+    } else {
+      recipients = [event.adf_id];
+    }
     for (const adfId of new Set(recipients)) {
       sends.push(deps.notifier.notifyAdf(adfId, text));
     }

@@ -39,6 +39,7 @@ export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMa
           icon={ringIcon(spec.ringClassName)}
           interactive={false}
           keyboard={false}
+          zIndexOffset={(spec.zIndex ?? 0) + 1}
         />
       )}
       <Marker

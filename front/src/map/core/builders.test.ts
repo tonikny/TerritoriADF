@@ -17,6 +17,7 @@ import {
   userMarker,
 } from "./builders";
 import { distanceMeters } from "./geometry";
+import { incidenciaIcon } from "@/map/shared/markerIcons";
 
 /** `noUncheckedIndexedAccess` fa que un índex pugui ser `undefined`: si falta
  *  l'element, la prova ha de fallar amb un missatge clar i no amb un TypeError. */
@@ -42,7 +43,13 @@ function incidencia(id: string): IncidenciaFeature {
     type: "Feature",
     id,
     geometry: { type: "Point", coordinates: [2.3, 41.5] },
-    properties: { id, prioritat: "ALTA", tipus: "altre" },
+    properties: {
+      id,
+      titol: `Incidència ${id}`,
+      prioritat: "ALTA",
+      tipus: "altre",
+      precisio: "EXACTA",
+    },
   } as unknown as IncidenciaFeature;
 }
 
@@ -151,10 +158,47 @@ describe("incidenciaMarkers", () => {
     expect(marker.id).toBe("incidencia-x");
     expect(marker.selected).toBe(true);
     expect(marker.ringClassName).toBe("incidencia-ring");
+    expect(marker.zIndex).toBe(1);
     expect(marker.draggable).toBe(false);
 
     marker.onClick?.();
     expect(onSelect).toHaveBeenCalled();
+  });
+
+  it("pinta la incidència com un pin amb la punta al punt, el color de la prioritat i el dibuix del tipus", () => {
+    const base = incidencia("x");
+    const icon = (tipus: string, prioritat: string, precisio = "EXACTA") =>
+      incidenciaIcon({
+        ...base,
+        properties: { ...base.properties, titol: "Foc <nord>", tipus, prioritat, precisio },
+      } as IncidenciaFeature);
+
+    const alta = icon("FOC", "ALTA");
+    expect(alta.kind).toBe("html");
+    expect(alta.size).toEqual([25, 41]);
+    expect(alta.anchor).toEqual([12.5, 41]);
+    if (alta.kind !== "html") {
+      throw new Error("La icona d'incidència ha de ser HTML");
+    }
+    expect(alta.html).toContain('fill="#dc2626"');
+    expect(alta.html).toContain('aria-label="Incidència Foc &lt;nord&gt;"');
+
+    const fum = icon("FUM", "BAIXA");
+    if (fum.kind !== "html") {
+      throw new Error("La icona d'incidència ha de ser HTML");
+    }
+    expect(fum.html).toContain('fill="#15803d"');
+    expect(fum.html).not.toBe(alta.html);
+
+    // Fora d'EXACTA no hi ha punta: el marcador és una rodona centrada.
+    const area = icon("GENERICA", "MITJANA", "AREA");
+    expect(area.size).toEqual([29, 29]);
+    expect(area.anchor).toEqual([14.5, 14.5]);
+    if (area.kind !== "html") {
+      throw new Error("La icona d'incidència ha de ser HTML");
+    }
+    expect(area.html).toContain("<circle");
+    expect(area.html).not.toContain("M12.5 1.2");
   });
 
   it("en edició la deixa arrossegar sense cercle de límit", () => {

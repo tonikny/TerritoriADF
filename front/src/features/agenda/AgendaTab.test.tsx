@@ -11,13 +11,19 @@ const state = vi.hoisted(() => ({
     username: "278/001",
     role: "coordinador",
     adf_id: 278 as number | null,
+    federation_id: null as number | null,
+    federation_role: null as string | null,
     permissions: ["view_agenda", "manage_agenda"] as string[],
   },
-  activeAdf: { id: 278, nom: "ADF 278" } as { id: number; nom: string } | null,
+  activeAdf: { id: 278, nom: "ADF 278", federation_id: 1 } as {
+    id: number;
+    nom: string;
+    federation_id: number | null;
+  } | null,
   adfs: [
-    { id: 278, nom: "ADF 278" },
-    { id: 279, nom: "ADF 279" },
-  ],
+    { id: 278, nom: "ADF 278", federation_id: 1 },
+    { id: 279, nom: "ADF 279", federation_id: 1 },
+  ] as { id: number; nom: string; federation_id: number | null }[],
   events: [] as AgendaEvent[],
   create: vi.fn(),
   update: vi.fn(),
@@ -46,6 +52,7 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
   return {
     id: "e1",
     adf_id: 278,
+    federation_id: null,
     titol: "Formació d'hidrants",
     descripcio: "Sessió pràctica",
     tipus: "formacio",
@@ -70,9 +77,11 @@ afterEach(() => {
     username: "278/001",
     role: "coordinador",
     adf_id: 278,
+    federation_id: null,
+    federation_role: null,
     permissions: ["view_agenda", "manage_agenda"],
   };
-  state.activeAdf = { id: 278, nom: "ADF 278" };
+  state.activeAdf = { id: 278, nom: "ADF 278", federation_id: 1 };
   state.events = [];
   state.create.mockReset();
   state.update.mockReset();
@@ -83,6 +92,52 @@ describe("AgendaTab", () => {
     render(<AgendaTab />);
 
     expect(screen.getByRole("button", { name: /Nou esdeveniment/ })).toBeTruthy();
+  });
+
+  it("un coordinador només pot triar visibilitats d'ADF, no la de federació", () => {
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+    const select = screen.getByLabelText("Visibilitat") as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.value)).toEqual([
+      "ADF_PRIVADA",
+      "TOTES_ADFS",
+    ]);
+  });
+
+  it("un voluntari amb rol de federació crea esdeveniments de federació", async () => {
+    state.user = {
+      ...state.user,
+      role: "voluntari",
+      permissions: ["view_agenda", "manage_federation_agenda"],
+      federation_id: 1,
+      federation_role: "federacio",
+    };
+    state.create.mockResolvedValue(
+      eventInCurrentMonth({ visibilitat: "FEDERACIO", federation_id: 1 }),
+    );
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+    const select = screen.getByLabelText("Visibilitat") as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.value)).toEqual(["FEDERACIO"]);
+    expect(select.value).toBe("FEDERACIO");
+    fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Trobada comarcal" } });
+    fireEvent.change(screen.getByLabelText("Inici: obrir calendari"), {
+      target: { value: "2026-12-16" },
+    });
+    fireEvent.change(screen.getByLabelText("Inici: hora"), { target: { value: "10:00" } });
+    fireEvent.change(screen.getByLabelText("Fi: obrir calendari"), {
+      target: { value: "2026-12-16" },
+    });
+    fireEvent.change(screen.getByLabelText("Fi: hora"), { target: { value: "12:00" } });
+    fireEvent.click(screen.getByRole("button", { name: /Crea l'esdeveniment/ }));
+
+    await waitFor(() => {
+      expect(state.create).toHaveBeenCalledWith(
+        expect.objectContaining({ visibilitat: "FEDERACIO" }),
+      );
+    });
   });
 
   it("un voluntari només amb view_agenda no veu el botó de crear", () => {
@@ -196,6 +251,33 @@ describe("AgendaTab", () => {
     expect(screen.getByLabelText("Recordatori")).toBeTruthy();
   });
 
+  it("en una altra ADF de la federació amaga Nou esdeveniment i avisa que només es veuen activitats compartides", () => {
+    state.user = {
+      ...state.user,
+      role: "voluntari",
+      permissions: ["view_agenda", "manage_agenda"],
+    };
+    state.activeAdf = { id: 279, nom: "ADF 279", federation_id: 1 };
+    render(<AgendaTab />);
+
+    expect(screen.queryByRole("button", { name: /Nou esdeveniment/ })).toBeNull();
+    expect(screen.getByText("Només veus les activitats compartides d'aquesta ADF.")).toBeTruthy();
+  });
+
+  it("l'admin veu Nou esdeveniment també en una altra ADF", () => {
+    state.user = {
+      ...state.user,
+      role: "admin",
+      adf_id: null,
+      permissions: ["view_agenda", "manage_agenda"],
+    };
+    state.activeAdf = { id: 279, nom: "ADF 279", federation_id: 1 };
+    render(<AgendaTab />);
+
+    expect(screen.getByRole("button", { name: /Nou esdeveniment/ })).toBeTruthy();
+    expect(screen.queryByText("Només veus les activitats compartides d'aquesta ADF.")).toBeNull();
+  });
+
   it("una activitat compartida per una altra ADF es veu però no s'hi pot editar", () => {
     state.events = [
       eventInCurrentMonth({
@@ -210,6 +292,64 @@ describe("AgendaTab", () => {
     fireEvent.click(screen.getByRole("button", { name: /Assemblea comarcal/ }));
 
     expect(screen.getByText("ADF 279")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Edita/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Esborra/ })).toBeNull();
+  });
+
+  it("un voluntari amb rol de federació edita un esdeveniment de federació d'una altra ADF", async () => {
+    state.user = {
+      ...state.user,
+      role: "voluntari",
+      federation_id: 1,
+      federation_role: "federacio",
+      permissions: ["view_agenda", "manage_federation_agenda"],
+    };
+    const original = eventInCurrentMonth({
+      id: "e-fed",
+      adf_id: 279,
+      federation_id: 1,
+      titol: "Trobada de federació",
+      visibilitat: "FEDERACIO",
+    });
+    state.events = [original];
+    state.update.mockResolvedValue({ ...original, titol: "Trobada actualitzada" });
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Trobada de federació/ }));
+    expect(screen.getByRole("button", { name: /Edita/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Esborra/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Edita/ }));
+    const select = screen.getByLabelText("Visibilitat") as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.value)).toEqual(["FEDERACIO"]);
+    fireEvent.change(screen.getByLabelText("Títol"), {
+      target: { value: "Trobada actualitzada" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Desa els canvis/ }));
+
+    await waitFor(() => {
+      expect(state.update).toHaveBeenCalledWith(
+        "e-fed",
+        expect.objectContaining({ titol: "Trobada actualitzada", visibilitat: "FEDERACIO" }),
+      );
+    });
+    expect(await screen.findByRole("heading", { name: "Trobada actualitzada" })).toBeTruthy();
+  });
+
+  it("un coordinador sense rol de federació no pot editar un esdeveniment de federació", () => {
+    state.events = [
+      eventInCurrentMonth({
+        id: "e-fed",
+        adf_id: 279,
+        federation_id: 1,
+        titol: "Trobada de federació",
+        visibilitat: "FEDERACIO",
+      }),
+    ];
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Trobada de federació/ }));
+
+    expect(screen.getByText("Tota la federació")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Edita/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Esborra/ })).toBeNull();
   });

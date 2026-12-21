@@ -28,6 +28,25 @@ export const AdfsRepository = {
     return !!db.select({ id: adfs.id }).from(adfs).where(eq(adfs.id, id)).get();
   },
 
+  findFederationId(id: number): number | null {
+    return (
+      db.select({ federation_id: adfs.federation_id }).from(adfs).where(eq(adfs.id, id)).get()
+        ?.federation_id ?? null
+    );
+  },
+
+  findExistingIds(ids: number[]): number[] {
+    if (ids.length === 0) {
+      return [];
+    }
+    return db
+      .select({ id: adfs.id })
+      .from(adfs)
+      .where(inArray(adfs.id, ids))
+      .all()
+      .map((row) => row.id);
+  },
+
   findNamesByIds(ids: number[]): string[] {
     if (ids.length === 0) {
       return [];

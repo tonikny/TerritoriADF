@@ -1,8 +1,9 @@
 import type { FastifyRequest } from "fastify";
 
+import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { BadRequestError, ForbiddenError, UnauthorizedError } from "../errors.js";
-import { hasPermission, permissionsFor, type Permission } from "../permissions.js";
+import { effectivePermissions, hasPermission, type Permission } from "../permissions.js";
 import { adfIdFromUsername } from "../utils/identifiers.js";
 
 /**
@@ -24,6 +25,7 @@ const SESSION_EXPIRED = "Sessió caducada o no vàlida";
 const PERMISSION_DENIED = "No tens permisos per realitzar aquesta acció";
 const ADF_FORBIDDEN = "No tens permisos per editar aquesta ADF";
 const ADF_NOT_IDENTIFIED = "No s'ha pogut identificar l'ADF";
+const FEDERATION_FORBIDDEN = "No tens permisos per accedir a aquesta federació";
 const USER_FORBIDDEN = "No tens permisos per gestionar aquest usuari";
 const ADMIN_USER_FORBIDDEN = "Només l'administrador pot gestionar administradors";
 const SELF_FORBIDDEN = "No et pots modificar a tu mateix";
@@ -58,7 +60,25 @@ export function requirePermission(
 ): (request: FastifyRequest) => Promise<void> {
   return async (request) => {
     const user = requireUser(request);
-    if (!permissionsFor(user.role).includes(permission)) {
+    if (!effectivePermissions(user.role, user.federation_role).includes(permission)) {
+      throw new ForbiddenError(PERMISSION_DENIED);
+    }
+  };
+}
+
+/**
+ * preHandler: la ruta exigeix una de les capacitats indicades. Serveix per a
+ * rutes que admeten tant el rol propi com el rol de federació (p. ex. editar
+ * un esdeveniment de federació o un de l'ADF); el handler acaba de resoldre
+ * quin cas és.
+ */
+export function requireAnyPermission(
+  permissions: readonly Permission[],
+): (request: FastifyRequest) => Promise<void> {
+  return async (request) => {
+    const user = requireUser(request);
+    const effective = effectivePermissions(user.role, user.federation_role);
+    if (!permissions.some((permission) => effective.includes(permission))) {
       throw new ForbiddenError(PERMISSION_DENIED);
     }
   };
@@ -159,7 +179,7 @@ export function requireComputedPermission(
     }
 
     const user = requireUser(request);
-    if (!hasPermission(user.role, permission)) {
+    if (!effectivePermissions(user.role, user.federation_role).includes(permission)) {
       throw new ForbiddenError(PERMISSION_DENIED);
     }
   };
@@ -212,5 +232,78 @@ export function requireAdfScope(
     if (user.adf_id !== targetAdfId) {
       throw new ForbiddenError(ADF_FORBIDDEN, "ADF_FORBIDDEN");
     }
+  };
+}
+
+/**
+ * preHandler: una lectura amb abast ADF que també admet el rol de federació
+ * sobre les ADFs de la seva federació. Només és per a lectures: les mutacions
+ * continuen passant per `requireAdfScope` i no poden tocar una altra ADF.
+ */
+export function requireFederationAdfScope(
+  sources: readonly AdfSource[] = ADF_FROM_QUERY_OR_BODY,
+  options: { required?: boolean } = {},
+): (request: FastifyRequest) => Promise<void> {
+  return async (request) => {
+    const user = request.authUser;
+    if (!user) {
+      return;
+    }
+
+    const raw = sources
+      .map((source) => readSource(request, source))
+      .find((value) => value !== undefined && value !== null && value !== "");
+
+    if (raw === undefined) {
+      if (options.required) {
+        throw new BadRequestError(ADF_NOT_IDENTIFIED, "ADF_NOT_IDENTIFIED");
+      }
+      return;
+    }
+
+    const targetAdfId = Number(raw);
+    if (!Number.isFinite(targetAdfId)) {
+      throw new BadRequestError(ADF_NOT_IDENTIFIED, "ADF_NOT_IDENTIFIED");
+    }
+
+    if (user.role === "admin" || user.adf_id === targetAdfId) {
+      return;
+    }
+
+    if (
+      user.federation_role === "federacio" &&
+      user.federation_id !== null &&
+      AdfsRepository.findFederationId(targetAdfId) === user.federation_id
+    ) {
+      return;
+    }
+
+    throw new ForbiddenError(ADF_FORBIDDEN, "ADF_FORBIDDEN");
+  };
+}
+
+/**
+ * preHandler: la ruta treballa sobre la federació de `params.id`. L'admin hi
+ * passa sempre; un usuari només si és de la mateixa federació. Amb
+ * `memberOnly` també ha de tenir el rol de federació (per a les mutacions).
+ */
+export function requireFederationScope(
+  options: { memberOnly?: boolean } = {},
+): (request: FastifyRequest) => Promise<void> {
+  return async (request) => {
+    const user = requireUser(request);
+    const raw = (request.params as { id?: unknown } | undefined)?.id;
+    const federationId = Number(raw);
+    if (!Number.isInteger(federationId) || federationId <= 0) {
+      throw new BadRequestError("Federació no identificada", "BAD_REQUEST");
+    }
+    if (user.role === "admin") {
+      return;
+    }
+    const roleOk = !options.memberOnly || user.federation_role === "federacio";
+    if (user.federation_id === federationId && roleOk) {
+      return;
+    }
+    throw new ForbiddenError(FEDERATION_FORBIDDEN, "FEDERATION_FORBIDDEN");
   };
 }

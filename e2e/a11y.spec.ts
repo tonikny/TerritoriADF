@@ -256,7 +256,8 @@ test.describe("accessibilitat", () => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
     await openMesSubtab(page, "Ajuda");
     const panel = page.locator("aside");
-    await openSection(panel, "Llegenda");
+    await openSection(panel, "Hidrants");
+    await openSection(panel, "Incidències");
     await expect(panel.getByText(/Operatiu \(revisat/)).toBeVisible();
 
     await expectAccessible(page, "Ajuda");

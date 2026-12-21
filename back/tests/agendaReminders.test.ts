@@ -1,15 +1,17 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 import { db } from "../src/db/index.js";
-import { agendaEvents, telegramBots } from "../src/db/schema.js";
+import { adfs, agendaEvents, federations, telegramBots } from "../src/db/schema.js";
 import { buildAgendaReminderText, runAgendaReminders } from "../src/services/agendaReminders.js";
 import type { ServiceDeps } from "../src/services/deps.js";
-import { ADF_278, ADF_279, resetWorld } from "./helpers/db.js";
+import { ADF_278, ADF_279, createAdf, resetWorld } from "./helpers/db.js";
 
 function seedEvent(overrides: Partial<AgendaEvent> & { id: string; adf_id: number }): void {
   db.insert(agendaEvents)
     .values({
+      federation_id: null,
       titol: "Formació d'hidrants",
       descripcio: null,
       tipus: "formacio",
@@ -139,6 +141,26 @@ describe("recordatoris de l'agenda", () => {
     expect(notifyAdf.mock.calls.map(([adfId]) => adfId).sort()).toEqual([ADF_278, ADF_279]);
   });
 
+  it("un esdeveniment FEDERACIO arriba només als grups de les ADFs de la federació", async () => {
+    const federation = db.insert(federations).values({ nom: "Comarcal" }).returning().get();
+    db.update(adfs).set({ federation_id: federation.id }).where(eq(adfs.id, ADF_278)).run();
+    db.update(adfs).set({ federation_id: federation.id }).where(eq(adfs.id, ADF_279)).run();
+    createAdf(280);
+    seedBot(ADF_278, 1001);
+    seedBot(ADF_279, 1002);
+    seedBot(280, 1003);
+    seedEvent({
+      id: "e1",
+      adf_id: ADF_278,
+      federation_id: federation.id,
+      visibilitat: "FEDERACIO",
+    });
+    const { deps, notifyAdf } = fakeDeps("2026-12-16T08:00:00.000Z");
+
+    expect(await runAgendaReminders(deps)).toBe(1);
+    expect(notifyAdf.mock.calls.map(([adfId]) => adfId).sort()).toEqual([ADF_278, ADF_279]);
+  });
+
   it("un esdeveniment privat no arriba als grups d'altres ADFs", async () => {
     seedBot(ADF_278, 1001);
     seedBot(ADF_279, 1002);
@@ -154,6 +176,7 @@ describe("recordatoris de l'agenda", () => {
     const text = buildAgendaReminderText({
       id: "e1",
       adf_id: ADF_278,
+      federation_id: null,
       titol: "<b>Perill</b>",
       descripcio: "Porta <corda>",
       tipus: "formacio",

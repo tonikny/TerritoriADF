@@ -8,6 +8,8 @@ export const AUDIT_ENTITIES = [
   "adf",
   "telegram_bot",
   "agenda",
+  "federacio",
+  "comunicat",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 

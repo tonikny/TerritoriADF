@@ -20,6 +20,7 @@ import {
 import {
   addDays,
   addMonths,
+  agendaVisibilityOptions,
   formatMonth,
   formatWeek,
   monthGrid,
@@ -69,8 +70,15 @@ export function AgendaTab() {
 }
 
 function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
-  const { adfs } = useAdf();
-  const canManage = can(user.permissions, "manage_agenda");
+  const { adfs, activeAdf } = useAdf();
+  const isForeignAdf = user.role !== "admin" && user.adf_id !== adfId;
+  const canManageAdf = can(user.permissions, "manage_agenda") && !isForeignAdf;
+  const canManageFederation =
+    can(user.permissions, "manage_federation_agenda") &&
+    !isForeignAdf &&
+    (activeAdf?.federation_id ?? null) !== null;
+  const canCreate = canManageAdf || canManageFederation;
+  const visibilitatOptions = agendaVisibilityOptions(canManageAdf, canManageFederation);
   const [storedView, setView] = useLocalStorage<AgendaView>(
     storageKey(`agenda_view:${adfId}`),
     "mes",
@@ -96,7 +104,14 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
   const { create, update, remove } = useAgendaMutations();
 
   const isOwn = (event: AgendaEvent) => event.adf_id === adfId;
-  const canEdit = (event: AgendaEvent) => canManage && (user.role === "admin" || isOwn(event));
+  const canEdit = (event: AgendaEvent) => {
+    if (event.visibilitat === "FEDERACIO") {
+      return (
+        canManageFederation && (user.role === "admin" || user.federation_id === event.federation_id)
+      );
+    }
+    return canManageAdf && (user.role === "admin" || isOwn(event));
+  };
 
   const submitForm = async (input: AgendaEventCreate) => {
     if (formEvent === "new") {
@@ -124,6 +139,13 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
   };
 
   if (formEvent !== null) {
+    const formVisibilitatOptions =
+      formEvent !== "new" && formEvent.visibilitat === "FEDERACIO"
+        ? agendaVisibilityOptions(
+            canManageAdf && (user.role === "admin" || formEvent.adf_id === adfId),
+            canManageFederation,
+          )
+        : visibilitatOptions;
     return (
       <div className="flex min-h-full flex-col p-4 pb-0">
         <h3 className="panel-title mb-3">
@@ -132,6 +154,7 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
         <div className={`p-3 ${roleSurfaceClass("coord")}`}>
           <AgendaEventForm
             event={formEvent === "new" ? undefined : formEvent}
+            visibilitatOptions={formVisibilitatOptions}
             onSubmit={submitForm}
             onCancel={() => setFormEvent(null)}
           />
@@ -163,7 +186,7 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
     <div className="p-4 flex flex-col gap-3 agenda-view-bottom">
       <div className="flex items-center justify-between gap-2">
         <h3 className="panel-title m-0">Agenda</h3>
-        {canManage && (
+        {canCreate && (
           <span className={`inline-flex p-1 ${roleSurfaceClass("coord")}`}>
             <button
               type="button"
@@ -176,6 +199,11 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
           </span>
         )}
       </div>
+      {isForeignAdf && (
+        <p className="m-0 text-xs text-muted">
+          Només veus les activitats compartides d'aquesta ADF.
+        </p>
+      )}
 
       <div className="flex flex-col items-center gap-2">
         <div className={segmentedControlClass} role="group" aria-label="Vista de l'agenda">
