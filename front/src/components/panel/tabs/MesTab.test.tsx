@@ -2,8 +2,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
+const auth = vi.hoisted(() => ({
+  user: null as { federation_id: number | null; permissions: string[] } | null,
+}));
+
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: auth.user }) }));
 vi.mock("@/components/panel/tabModules", () => ({
   loadUsuarisTab: () => Promise.resolve({ UsuarisTab: () => <div>Contingut usuaris</div> }),
+  loadFederacioTab: () => Promise.resolve({ FederacioTab: () => <div>Contingut federació</div> }),
   loadConfigTab: () => Promise.resolve({ ConfigTab: () => <div>Contingut ajustos</div> }),
   loadAjudaTab: () => Promise.resolve({ AjudaTab: () => <div>Contingut ajuda</div> }),
 }));
@@ -13,6 +19,7 @@ import { MesTab } from "./MesTab";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  auth.user = null;
 });
 
 describe("MesTab", () => {
@@ -22,6 +29,29 @@ describe("MesTab", () => {
     expect(screen.getByRole("button", { name: /Usuaris/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Ajustos/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Ajuda/ })).toBeTruthy();
+  });
+
+  it("mostra Federació si l'usuari hi pertany o és admin", async () => {
+    auth.user = { federation_id: 1, permissions: ["manage_federation_announcements"] };
+    render(<MesTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Federació/ }));
+    expect(await screen.findByText("Contingut federació")).toBeTruthy();
+  });
+
+  it("mostra Federació a l'admin encara que no tingui federació pròpia", () => {
+    auth.user = { federation_id: null, permissions: ["manage_federations"] };
+    render(<MesTab />);
+
+    expect(screen.getByRole("button", { name: /Federació/ })).toBeTruthy();
+  });
+
+  it("amaga Federació si l'usuari no té federació ni pot gestionar-ne", () => {
+    auth.user = { federation_id: null, permissions: ["view_agenda"] };
+    render(<MesTab />);
+
+    expect(screen.queryByRole("button", { name: /Federació/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Usuaris/ })).toBeTruthy();
   });
 
   it("obre un subpanell i torna enrere amb el botó, deixant el focus al botó d'origen", async () => {

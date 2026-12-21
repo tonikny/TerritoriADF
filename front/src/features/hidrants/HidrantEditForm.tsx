@@ -3,6 +3,7 @@ import { HidrantFormFields } from "./HidrantFormFields";
 import {
   inputClass,
   primaryButtonClass,
+  roleSurfaceClass,
   secondaryButtonClass,
   dangerButtonClass,
 } from "@/styles/uiStyles";
@@ -77,18 +78,20 @@ export function HidrantEditForm({
       </div>
 
       {onDelete && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete();
-          }}
-          disabled={busy}
-          className={`${dangerButtonClass} disabled:opacity-70`}
-        >
-          <ActionGlyph name="trash" />
-          Esborrar hidrant
-        </button>
+        <div className={`p-2 ${roleSurfaceClass("coord")}`}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete();
+            }}
+            disabled={busy}
+            className={`${dangerButtonClass} disabled:opacity-70`}
+          >
+            <ActionGlyph name="trash" />
+            Esborrar hidrant
+          </button>
+        </div>
       )}
     </div>
   );

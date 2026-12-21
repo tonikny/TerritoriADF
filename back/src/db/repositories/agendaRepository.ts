@@ -7,10 +7,22 @@ import { agendaEvents } from "../schema.js";
 
 export interface AgendaFindParams {
   adfId: number;
+  /** Federació de l'ADF consultada; `null` si no en té. */
+  federationId?: number | null | undefined;
   from: string;
   to: string;
   tipus?: AgendaTipus | undefined;
+  /**
+   * `false` per a lectors de federació d'una altra ADF: només els
+   * esdeveniments compartits (`TOTES_ADFS` i `FEDERACIO` de la federació).
+   */
+  includePrivate?: boolean | undefined;
 }
+
+/** Canvis interns de l'agenda: `federation_id` només el resol la ruta. */
+export type AgendaEventInternalUpdate = Partial<AgendaEventUpdate> & {
+  federation_id?: number | null | undefined;
+};
 
 type AgendaRow = typeof agendaEvents.$inferSelect;
 
@@ -19,6 +31,7 @@ function toEvent(row: AgendaRow): AgendaEvent {
   return {
     id: row.id,
     adf_id: row.adf_id,
+    federation_id: row.federation_id ?? null,
     titol: row.titol,
     descripcio: row.descripcio,
     tipus: row.tipus,
@@ -38,13 +51,29 @@ export const AgendaRepository = {
   /**
    * Esdeveniments de l'ADF demanada dins del rang [from, to] (dos rangs es
    * superposen si `inici <= to` i `fi >= from`), més els `TOTES_ADFS` d'altres
-   * ADFs. L'ordre és cronològic per hora d'inici.
+   * ADFs i els `FEDERACIO` de la mateixa federació. L'ordre és cronològic per
+   * hora d'inici.
    */
   findInRange(params: AgendaFindParams): AgendaEvent[] {
+    const sharedConditions: SQL[] = [eq(agendaEvents.visibilitat, "TOTES_ADFS")];
+    if (params.federationId !== undefined && params.federationId !== null) {
+      sharedConditions.push(
+        and(
+          eq(agendaEvents.visibilitat, "FEDERACIO"),
+          eq(agendaEvents.federation_id, params.federationId),
+        )!,
+      );
+    }
+    const sharedCondition =
+      sharedConditions.length === 1 ? sharedConditions[0]! : or(...sharedConditions)!;
+    const adfCondition =
+      params.includePrivate === false
+        ? sharedCondition
+        : or(eq(agendaEvents.adf_id, params.adfId), sharedCondition)!;
     const conditions: SQL[] = [
       lte(agendaEvents.inici, params.to),
       gte(agendaEvents.fi, params.from),
-      or(eq(agendaEvents.adf_id, params.adfId), eq(agendaEvents.visibilitat, "TOTES_ADFS"))!,
+      adfCondition,
     ];
     if (params.tipus) {
       conditions.push(eq(agendaEvents.tipus, params.tipus));
@@ -68,6 +97,7 @@ export const AgendaRepository = {
       .values({
         id: row.id,
         adf_id: row.adf_id,
+        federation_id: row.federation_id,
         titol: row.titol,
         descripcio: row.descripcio,
         tipus: row.tipus,
@@ -87,7 +117,7 @@ export const AgendaRepository = {
 
   update(
     id: string,
-    changes: Partial<AgendaEventUpdate>,
+    changes: AgendaEventInternalUpdate,
     actualitzatAt: string,
     options: { resetReminder?: boolean } = {},
   ): AgendaEvent | undefined {
@@ -135,7 +165,7 @@ export const AgendaRepository = {
   },
 };
 
-function stripAdf(changes: Partial<AgendaEventUpdate>): Partial<AgendaEventUpdate> {
+function stripAdf(changes: AgendaEventInternalUpdate): AgendaEventInternalUpdate {
   const copy = { ...changes };
   delete copy.adf_id;
   return copy;

@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import {
   dangerButtonClass,
   inputClass,
+  roleSurfaceClass,
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
@@ -163,7 +164,7 @@ export const NovaIncidenciaForm = ({ lat, lon, onClose }: NovaIncidenciaFormProp
 
       {/* Visibilitat: només la tria qui pot decidir-la (coordinador/admin). */}
       {canChooseVisibility ? (
-        <label className="text-sm text-muted mb-3">
+        <label className={`text-sm text-muted mb-3 p-2 ${roleSurfaceClass("coord")}`}>
           Visibilitat:
           <select
             value={visibilitat}

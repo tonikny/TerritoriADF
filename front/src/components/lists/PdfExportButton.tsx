@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "react-toastify";
 import { can } from "@territoriadf/contracts/permissions";
 import { useAuth } from "@/contexts/AuthContext";
-import { secondaryButtonClass } from "@/styles/uiStyles";
+import { coordButtonClass } from "@/styles/uiStyles";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { logError } from "@/utils/log";
 
@@ -41,7 +41,7 @@ export function PdfExportButton({
       disabled={exporting}
       aria-label="Exporta la llista filtrada a PDF"
       title="Exporta la llista filtrada a PDF"
-      className={`${secondaryButtonClass} shrink-0 disabled:opacity-60`}
+      className={`${coordButtonClass} shrink-0 disabled:opacity-60`}
     >
       <ActionGlyph name="report" />
       {exporting ? "…" : "PDF"}

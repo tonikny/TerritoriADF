@@ -42,6 +42,11 @@ export const queryKeys = {
   agendaTasks: (adfId: number | null, viewer: string) => ["agenda-tasks", adfId, viewer] as const,
   agendaTasksPrefix: (adfId: number | null, viewer: string) =>
     ["agenda-tasks", adfId, viewer] as const,
+  // Federació de la sessió, comunicats i panell d'administració.
+  myFederation: (viewer: string) => ["federation", viewer] as const,
+  federationAnnouncements: (federationId: number | null, viewer: string) =>
+    ["federation-announcements", federationId, viewer] as const,
+  federationsAdmin: (viewer: string) => ["federations-admin", viewer] as const,
   osmPending: (adfId: number | null, viewer: string) => ["osm-pending", adfId, viewer] as const,
   trackingStatus: (viewer: string) => ["tracking-status", viewer] as const,
   trackingPositions: (viewer: string) => ["tracking-positions", viewer] as const,

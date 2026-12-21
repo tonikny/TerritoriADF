@@ -8,6 +8,9 @@ import {
   agendaEvents,
   agendaTasks,
   auditLog,
+  federationAnnouncements,
+  federationMembers,
+  federations,
   hidrants,
   incidencia_events,
   incidencies,
@@ -45,10 +48,10 @@ const TEST_PASSWORD_HASH = bcrypt.hashSync(TEST_PASSWORD, 4);
 export const ADMIN_ID = "user-admin";
 export const COORD_278_ID = "user-coord-278";
 export const VOL_278_ID = "user-vol-278";
-const COORD_279_ID = "user-coord-279";
 
 export const ADF_278 = 278;
 export const ADF_279 = 279;
+export const COORD_279_ID = "user-coord-279";
 
 /**
  * Buida totes les taules en ordre fill → pare. `foreign_keys` està actiu a la
@@ -57,6 +60,9 @@ export const ADF_279 = 279;
  */
 function clearTables(): void {
   db.delete(agendaTasks).run();
+  db.delete(federationAnnouncements).run();
+  db.delete(federationMembers).run();
+  db.delete(federations).run();
   db.delete(agendaEvents).run();
   db.delete(jobs).run();
   db.delete(auditLog).run();

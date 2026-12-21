@@ -5,7 +5,7 @@
 // `/api/config` es demana una sola vegada encara que hi hagi dos consumidors
 // (el provider i l'AuthContext).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import type { AppConfig } from "@territoriadf/contracts/config";
 import type { SessionUser } from "@territoriadf/contracts/users";
@@ -28,6 +28,8 @@ const USER: SessionUser = {
   username: "278/GI/001",
   adf_id: 278,
   role: "admin",
+  federation_id: null,
+  federation_role: null,
   mqtt_enabled: false,
   permissions: [],
 };
@@ -48,13 +50,19 @@ function fetchCalls(path: string): number {
 }
 
 function Probe() {
-  const { user, loading, login, logout } = useAuth();
+  const { user, loading, login, logout, setViewRole } = useAuth();
   return (
     <>
       <span data-testid="loading">{String(loading)}</span>
       <span data-testid="user">{user ? `${user.username}:${user.role}` : "cap"}</span>
+      <span data-testid="scope">
+        {user
+          ? `${user.adf_id ?? "cap"}:${user.federation_id ?? "cap"}:${user.federation_role ?? "cap"}`
+          : "cap"}
+      </span>
       <button onClick={() => login(USER)}>entra</button>
       <button onClick={logout}>surt</button>
+      <button onClick={() => setViewRole("coordinador")}>coordinador</button>
     </>
   );
 }
@@ -211,6 +219,42 @@ describe("AuthProvider", () => {
     expect(probeHeaders[probeHeaders.length - 1]).toMatchObject({
       "x-view-role": "coordinador",
     });
+  });
+
+  it("«veure com» deriva la federació de l'ADF efectiva quan arriba el catàleg d'ADFs", async () => {
+    sessionUser = { ...USER, adf_id: 278, federation_id: 7 };
+    localStorage.setItem("active_adf_id", "279");
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId("user").textContent).toBe("278/GI/001:admin"));
+    fireEvent.click(screen.getByText("coordinador"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("user").textContent).toBe("278/GI/001:coordinador"),
+    );
+    // Encara no hi ha el catàleg d'ADFs: la federació no es pot resoldre.
+    expect(screen.getByTestId("scope").textContent).toBe("279:cap:cap");
+
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.adfs, [
+        { id: 278, federation_id: 7 },
+        { id: 279, federation_id: 8 },
+      ]);
+    });
+    expect(screen.getByTestId("scope").textContent).toBe("279:8:cap");
+  });
+
+  it("«veure com» sense ADF activa fa servir l'ADF i la federació de l'admin", async () => {
+    sessionUser = { ...USER, adf_id: 278, federation_id: 7 };
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId("user").textContent).toBe("278/GI/001:admin"));
+    fireEvent.click(screen.getByText("coordinador"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("user").textContent).toBe("278/GI/001:coordinador"),
+    );
+    expect(screen.getByTestId("scope").textContent).toBe("278:7:cap");
   });
 
   it("«veure com» públic deixa l'usuari efectiu sense sessió i envia la capçalera", async () => {

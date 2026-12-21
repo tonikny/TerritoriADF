@@ -38,6 +38,7 @@ function adf(id: number, nom = `ADF ${id}`): Adf {
     bbox: null,
     center: null,
     tracking_shared: false,
+    federation_id: null,
     created_at: null,
   };
 }

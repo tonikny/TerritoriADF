@@ -1,8 +1,11 @@
 import type { MarkerIcon } from "@/map/core/types";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
-import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type {
+  IncidenciaFeature,
+  IncidenciaPrecisio,
+  IncidenciaPrioritat,
+} from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
-import { emojiTipusIncidencia } from "@/utils/incidenciaConstants";
 
 export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
 
@@ -48,20 +51,141 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
   };
 }
 
+/**
+ * Pin d'incidència amb la mateixa silueta i ancoratge que els hidrants (25×41,
+ * la punta a baix), però amb el dibuix del tipus a dins i el color de la
+ * prioritat. És SVG en línia perquè el pin pugui canviar de color i de dibuix
+ * sense fitxers d'imatge per cada combinació.
+ *
+ * Només les incidències de precisió `EXACTA` porten punta. Les d'àrea, de
+ * municipi o de precisió desconeguda es pinten com una rodona centrada al
+ * punt, perquè no assenyalen un punt exacte.
+ */
+const INCIDENCIA_PIN_PATH =
+  "M12.5 1.4 C5.7 1.4 0.8 6.7 0.8 13.2 C0.8 19.5 9.8 31.5 12.5 40.6 C15.2 31.5 24.2 19.5 24.2 13.2 C24.2 6.7 19.3 1.4 12.5 1.4 Z";
+const INCIDENCIA_PIN_GLYPH_TRANSFORM = "translate(5.5 5.2) scale(0.5833)";
+const INCIDENCIA_POINT_GLYPH_TRANSFORM = "translate(6 6) scale(0.7083)";
+
+// Font única del color per prioritat: el pin i els punts de la llegenda el
+// llegeixen tots dos d'aquí.
+export const INCIDENCIA_PRIORITY_COLORS: Record<IncidenciaPrioritat, string> = {
+  BAIXA: "#15803d",
+  MITJANA: "#f59e0b",
+  ALTA: "#dc2626",
+};
+
+// El degradat de volum és el mateix al pin (SVG) i als punts de la llegenda
+// (CSS), perquè el color es vegi igual als dos llocs.
+const INCIDENCIA_GLOSS_STOPS = [
+  { offset: 0, rgb: "255, 255, 255", opacity: 0.42 },
+  { offset: 0.5, rgb: "255, 255, 255", opacity: 0 },
+  { offset: 1, rgb: "0, 0, 0", opacity: 0.16 },
+] as const;
+
+export const INCIDENCIA_PIN_GLOSS = `linear-gradient(180deg, ${INCIDENCIA_GLOSS_STOPS.map(
+  (stop) => `rgba(${stop.rgb}, ${stop.opacity}) ${stop.offset * 100}%`,
+).join(", ")})`;
+
+const INCIDENCIA_GLOSS_SVG_STOPS = INCIDENCIA_GLOSS_STOPS.map(
+  (stop) =>
+    `<stop offset="${stop.offset}" stop-color="rgb(${stop.rgb})" stop-opacity="${stop.opacity}"/>`,
+).join("");
+
+// Dibuixos en un quadre de 24×24; el pin els escala i els posa al centre del
+// cercle. `fill-rule="evenodd"` al grup fa els forats de les subformes.
+const INCIDENCIA_GLYPH_GENERICA =
+  '<path d="M12 2.5 L22.5 21 H1.5 Z M10.9 9 H13.1 V15 H10.9 Z M10.9 16.5 H13.1 V18.7 H10.9 Z"/>';
+
+const INCIDENCIA_GLYPHS: Record<string, string> = {
+  FOC: '<path d="M12.5 1.8 C11.8 5.2 10.9 6.7 9.6 7.6 C7.9 9.5 5.5 11.2 5.5 14.6 A7 7 0 0 0 19.5 14.6 C19.5 12.4 18.4 10.4 17.3 8.8 C17 10.7 16 11.8 14.9 12.3 C15.2 8.8 14.2 5 12.5 1.8 Z M12.2 12.6 C10.9 14.2 9.7 15.6 9.7 17.4 A2.6 2.6 0 0 0 14.9 17.4 C14.9 15.6 13.6 14.1 12.2 12.6 Z"/>',
+  FUM: '<circle cx="8" cy="8.5" r="4"/><circle cx="13" cy="6.5" r="4.2"/><circle cx="16.5" cy="9.8" r="3.5"/><rect x="5" y="8.8" width="13" height="4.8" rx="2.2"/><rect x="10" y="13" width="4" height="8.5" rx="1.2"/>',
+};
+
+// El cotxe necessita les rodes del color del pin amb contorn blanc.
+function accidentGlyph(background: string): string {
+  return `<path d="M3.5 12.2 L5.7 7 H18.3 L20.5 12.2 V16 H3.5 Z M7.2 9 H11.2 V12 H6.2 Z M12.8 9 H16.8 L18.3 12 H12.8 Z"/><circle cx="7.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/><circle cx="16.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/>`;
+}
+
+function incidenciaGlyph(tipus: string, background: string): string {
+  const key = tipus.toUpperCase();
+  if (key === "ACCIDENT") {
+    return accidentGlyph(background);
+  }
+  return INCIDENCIA_GLYPHS[key] ?? INCIDENCIA_GLYPH_GENERICA;
+}
+
+interface IncidenciaMarkerOptions {
+  tipus: string;
+  precisio: IncidenciaPrecisio;
+  fill: string;
+  /** Nom accessible; si falta, el dibuix queda decoratiu. */
+  label?: string;
+}
+
+interface IncidenciaMarkerSvg {
+  html: string;
+  size: [number, number];
+  anchor: [number, number];
+}
+
+function incidenciaMarkerParts({
+  tipus,
+  precisio,
+  fill,
+  label,
+}: IncidenciaMarkerOptions): IncidenciaMarkerSvg {
+  const glyph = incidenciaGlyph(tipus, fill);
+  const gradientId = `incidencia-pin-${fill.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const accessibility = label
+    ? ` role="img" aria-label="${escapeXml(label)}"`
+    : ' aria-hidden="true"';
+  const style =
+    'style="display:block;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(15,23,42,0.45))"';
+  // El segon traç és un gloss blanc a dalt i una ombra a baix: dona volum al
+  // pin sense un fitxer d'imatge per color, com el degradat dels hidrants.
+  const defs = `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">${INCIDENCIA_GLOSS_SVG_STOPS}</linearGradient></defs>`;
+
+  if (precisio === "EXACTA") {
+    return {
+      html: `<svg width="25" height="41" viewBox="0 0 25 41"${accessibility} ${style}>${defs}<path d="${INCIDENCIA_PIN_PATH}" fill="${fill}" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/><path d="${INCIDENCIA_PIN_PATH}" fill="url(#${gradientId})"/><g transform="${INCIDENCIA_PIN_GLYPH_TRANSFORM}" fill="#ffffff" fill-rule="evenodd">${glyph}</g></svg>`,
+      size: [25, 41],
+      anchor: [12.5, 41],
+    };
+  }
+
+  return {
+    html: `<svg width="29" height="29" viewBox="0 0 29 29"${accessibility} ${style}>${defs}<circle cx="14.5" cy="14.5" r="13.2" fill="${fill}" stroke="#ffffff" stroke-width="1.5"/><circle cx="14.5" cy="14.5" r="13.2" fill="url(#${gradientId})"/><g transform="${INCIDENCIA_POINT_GLYPH_TRANSFORM}" fill="#ffffff" fill-rule="evenodd">${glyph}</g></svg>`,
+    size: [29, 29],
+    anchor: [14.5, 14.5],
+  };
+}
+
+/** Dibuix SVG del marcador d'incidència, per pintar-lo també a la llegenda. */
+export function incidenciaMarkerSvg(
+  tipus: string,
+  precisio: IncidenciaPrecisio,
+  color: string,
+): string {
+  return incidenciaMarkerParts({ tipus, precisio, fill: color }).html;
+}
+
 export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
-  const prioritat = feature.properties.prioritat?.toUpperCase();
-  const emoji = emojiTipusIncidencia(feature.properties.tipus);
-  const glow = prioritat === "ALTA" ? "0 0 10px red" : "0 0 5px orange";
+  const { properties } = feature;
   // Leaflet no posa `alt` a les icones HTML (només a les imatges), així que el
-  // nom accessible del marcador surt d'aquí i no de l'emoji sol.
-  const label = escapeXml(`Incidència ${feature.properties.titol}`);
+  // nom accessible del marcador surt d'aquí.
+  const parts = incidenciaMarkerParts({
+    tipus: properties.tipus,
+    precisio: properties.precisio,
+    fill: INCIDENCIA_PRIORITY_COLORS[properties.prioritat],
+    label: `Incidència ${properties.titol}`,
+  });
 
   return {
     kind: "html",
     className: "incidencia-marker",
-    html: `<div role="img" aria-label="${label}" style="font-size:28px;display:flex;justify-content:center;align-items:center;filter:drop-shadow(2px 2px 2px rgba(0,0,0,0.5));text-shadow:${glow};">${emoji}</div>`,
-    size: [30, 30],
-    anchor: [15, 15],
+    html: parts.html,
+    size: parts.size,
+    anchor: parts.anchor,
   };
 }
 

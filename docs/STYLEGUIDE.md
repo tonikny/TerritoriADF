@@ -10,8 +10,11 @@ Sistema visual de TerritoriADF: què hi ha, per què i com s'usa. La font de ver
 
 ## 1. Principis
 
-1. **Marca del logo**: verd `#014a1e` i groc `#fed401`. **Cap blau**: ni `#007bff`
-   ni utilitats `blue-*`; tampoc a les capes del mapa.
+1. **Marca del logo**: verd `#014a1e` i groc `#fed401`. **Cap blau** a la
+   interfície ni a les capes del mapa, ni `#007bff` ni utilitats `blue-*`.
+   L'única excepció són els tons de rol: blau suau per a coordinació
+   (`coord-soft` / `coord-border`) i vermell suau per a administració
+   (`admin-soft` / `admin-border`).
 2. **Paper càlid**: fons `#f3f1e6`, targetes blanques, vora d'1 px. L'ombra és
    només per al que flota.
 3. **Llegibilitat abans que densitat**: res per sota de 14 px (dues excepcions
@@ -42,11 +45,21 @@ Tots viuen a `@theme` d'`index.css` i es fan servir com a utilitats (`bg-primary
 | `alert`         | `#b3261e` | error, fora de servei, esborrar                       |
 | `warn`          | `#9a5b00` | conflicte, revisió, pendent                           |
 | `ok`            | `#1f7a4d` | operatiu, sincronitzat, resolt                        |
+| `coord-soft`    | `#e7f1fb` | fons suau de les accions i informació de coordinació  |
+| `coord-border`  | `#b8d2ec` | vora dels blocs de coordinació                        |
+| `admin-soft`    | `#fbeae8` | fons suau de les accions i informació d'admin         |
+| `admin-border`  | `#ebc1bc` | vora dels blocs d'administració                       |
 
 - **El groc no és text sobre blanc**: només farciment, amb `text-ink` a sobre (o
   `bg-primary` quan el groc és el text, com a la pestanya activa).
 - **Estats**: sempre `ok` / `warn` / `alert`, amb el patró `bg-X/10` +
   `border-X/30` + `text-X` per als avisos i `text-X` sol per al text.
+- **Rols**: tots els blocs de rol fan servir el mateix patró (fons suau, vora del
+  to i `rounded-lg`): `roleSurfaceClass("coord")` en blau i
+  `roleSurfaceClass("admin")` en vermell. Les etiquetes de rol, `roleTagClass`;
+  els botons de coordinació, `coordButtonClass`; els acordions,
+  `tone="coord"` o `tone="admin"` de `CollapsibleSection`. No es mesclen tons
+  amb vores d'un altre color ni fons sense vora.
 - **Prohibit**: colors de la paleta de Tailwind (`red-*`, `orange-*`, `gray-*`,
   `neutral-*`…). Si falta un to, s'afegeix un token, no una utilitat.
 

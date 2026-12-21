@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { AGENDA_TIPUS, AGENDA_VISIBILITATS } from "@territoriadf/contracts/agenda";
 
 import { agendaEventConstraints, agendaTaskConstraints } from "./constraints.js";
-import { adfs, users } from "./schema.js";
+import { adfs, federations, users } from "./schema.js";
 
 /**
  * Agenda de les ADFs: activitats planificades (guàrdies, formacions,
@@ -22,6 +22,11 @@ export const agendaEvents = sqliteTable(
     adf_id: integer("adf_id")
       .notNull()
       .references(() => adfs.id, { onDelete: "cascade" }),
+    // Només per als esdeveniments `FEDERACIO`: la federació destinatària.
+    // Si la federació s'esborra, l'esdeveniment també.
+    federation_id: integer("federation_id").references(() => federations.id, {
+      onDelete: "cascade",
+    }),
     titol: text("titol").notNull(),
     descripcio: text("descripcio"),
     tipus: text("tipus", { enum: [...AGENDA_TIPUS] }).notNull(),
@@ -32,6 +37,7 @@ export const agendaEvents = sqliteTable(
     visibilitat: text("visibilitat", { enum: [...AGENDA_VISIBILITATS] })
       .notNull()
       .default("ADF_PRIVADA"),
+    // El CHECK d'aquesta columna és a `constraints.ts`.
     // Recordatori per Telegram: minuts abans de l'inici i quan es va enviar.
     recordatori_minuts: integer("recordatori_minuts"),
     recordatori_enviat_at: text("recordatori_enviat_at"),

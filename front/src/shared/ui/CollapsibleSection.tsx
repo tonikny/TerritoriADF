@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { roleSurfaceClass } from "@/styles/uiStyles";
 import { Glyph } from "./Glyphs";
 
 /**
@@ -14,6 +15,7 @@ export function CollapsibleSection({
   defaultOpen = false,
   open,
   onToggle,
+  tone,
   children,
 }: {
   title: string;
@@ -23,6 +25,8 @@ export function CollapsibleSection({
   defaultOpen?: boolean;
   open?: boolean;
   onToggle?: () => void;
+  /** Fons suau de rol: blau per a coordinació, vermell per a administració. */
+  tone?: "coord" | "admin" | undefined;
   children: ReactNode;
 }) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
@@ -34,8 +38,9 @@ export function CollapsibleSection({
       setInternalOpen(v);
     }
   };
+  const toneClass = tone ? `${roleSurfaceClass(tone)} p-2` : "";
   return (
-    <div className="mb-3">
+    <div className={`mb-3 ${toneClass}`}>
       <button
         type="button"
         onClick={() => setOpen(!isOpen)}

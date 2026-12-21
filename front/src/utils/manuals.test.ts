@@ -130,9 +130,9 @@ describe("parseManual", () => {
     const adminManual = parseManual(content, "admin");
 
     expect(publicManual.sections).toHaveLength(11);
-    expect(volunteerManual.sections).toHaveLength(22);
-    expect(coordinatorManual.sections).toHaveLength(30);
-    expect(adminManual.sections).toHaveLength(36);
+    expect(volunteerManual.sections).toHaveLength(23);
+    expect(coordinatorManual.sections).toHaveLength(31);
+    expect(adminManual.sections).toHaveLength(38);
     expect(publicManual.sections.every((section) => section.minRole === "public")).toBe(true);
     expect(volunteerManual.sections.every((section) => section.minRole !== "admin")).toBe(true);
     expect(adminManual.sections.some((section) => section.minRole === "admin")).toBe(true);

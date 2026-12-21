@@ -38,6 +38,8 @@ const VOLUNTARI: SessionUser = {
   username: "278/002",
   adf_id: 278,
   role: "voluntari",
+  federation_id: null,
+  federation_role: null,
   permissions: ["create_hydrant"],
   mqtt_enabled: false,
 };
@@ -47,6 +49,8 @@ const ADMIN: SessionUser = {
   username: "admin",
   adf_id: null,
   role: "admin",
+  federation_id: null,
+  federation_role: null,
   permissions: ["manage_telegram"],
   mqtt_enabled: false,
 };

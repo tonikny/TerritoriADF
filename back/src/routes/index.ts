@@ -13,6 +13,8 @@ import { registerAuthRoutes } from "./auth.js";
 import { registerBoundaryRoutes } from "./boundary.js";
 import { registerClientErrorRoutes } from "./clientErrors.js";
 import { registerE2ERoutes } from "./e2e.js";
+import { registerFederationAnnouncementRoutes } from "./federationAnnouncements.js";
+import { registerFederationRoutes } from "./federations.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerHidrantRoutes } from "./hidrants.js";
 import { registerIncidenciaRoutes } from "./incidencies.js";
@@ -58,6 +60,8 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerIncidenciaRoutes(app);
   registerAgendaRoutes(app, deps);
   registerAgendaTaskRoutes(app, deps);
+  registerFederationRoutes(app);
+  registerFederationAnnouncementRoutes(app, deps);
   registerMonitoringRoutes(app, deps);
   // Només amb `E2E_ROUTES=1`: una ruta per provocar un 500 des del navegador.
   registerE2ERoutes(app);

@@ -49,6 +49,7 @@ function makeAdf(overrides: Partial<Adf> = {}): Adf {
     bbox: null,
     center: null,
     tracking_shared: false,
+    federation_id: null,
     created_at: null,
     ...overrides,
   };
@@ -60,6 +61,8 @@ function makeUser(permissions: Permission[], role: SessionUser["role"] = "admin"
     username: "admin",
     adf_id: null,
     role,
+    federation_id: null,
+    federation_role: null,
     permissions,
     mqtt_enabled: false,
   };

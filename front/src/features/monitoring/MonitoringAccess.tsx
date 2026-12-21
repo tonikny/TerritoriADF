@@ -37,6 +37,7 @@ export function MonitoringAccess() {
       icon={<Glyph name="key" />}
       open={open}
       onToggle={() => setOpen(!open)}
+      tone="admin"
     >
       <div className="space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">

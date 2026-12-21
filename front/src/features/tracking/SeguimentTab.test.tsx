@@ -27,6 +27,7 @@ const ADFS: Adf[] = [
     bbox: null,
     center: null,
     tracking_shared: true,
+    federation_id: null,
     created_at: null,
   },
   {
@@ -36,6 +37,7 @@ const ADFS: Adf[] = [
     bbox: null,
     center: null,
     tracking_shared: false,
+    federation_id: null,
     created_at: null,
   },
 ];

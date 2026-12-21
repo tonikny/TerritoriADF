@@ -17,6 +17,13 @@
   --color-alert: #b3261e;
   --color-warn: #9a5b00;
   --color-ok: #1f7a4d;
+  /* Tons suaus de rol: coordinació en blau i administració en vermell. Són
+     l'excepció deliberada a «cap blau»: assenyalen les accions i la informació
+     que només pot gestionar o veure cada rol. */
+  --color-coord-soft: #e7f1fb;
+  --color-coord-border: #b8d2ec;
+  --color-admin-soft: #fbeae8;
+  --color-admin-border: #ebc1bc;
 
   --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;

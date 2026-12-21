@@ -1,5 +1,6 @@
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 
+import { roleSurfaceClass } from "@/styles/uiStyles";
 import { HidrantActionButtons } from "./HidrantActionButtons";
 import { HidrantSyncHeader } from "./HidrantSyncHeader";
 import { HidrantSyncNotices } from "./HidrantSyncNotices";
@@ -21,7 +22,7 @@ export function HidrantSyncActions({ feature }: { feature: HidrantFeature }) {
   });
 
   return (
-    <div className="border border-border rounded-lg p-2 flex flex-col gap-2">
+    <div className={`p-2 flex flex-col gap-2 ${roleSurfaceClass("admin")}`}>
       <HidrantSyncHeader status={sync_status} osmId={osm_id} syncedAt={synced_at} />
       <HidrantSyncNotices
         status={sync_status}

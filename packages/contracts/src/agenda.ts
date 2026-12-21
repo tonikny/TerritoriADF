@@ -8,8 +8,11 @@ export type AgendaTipus = (typeof AGENDA_TIPUS)[number];
 /** Arxivat d'un recordatori: com a molt una setmana abans. */
 export const AGENDA_REMINDER_MAX_MINUTES = 10080;
 
-/** Qui pot veure l'esdeveniment: només la seva ADF o totes les ADFs. */
-export const AGENDA_VISIBILITATS = ["ADF_PRIVADA", "TOTES_ADFS"] as const;
+/**
+ * Qui pot veure l'esdeveniment: només la seva ADF, totes les ADFs o totes les
+ * ADFs d'una federació (`FEDERACIO`, amb `federation_id` obligatòria).
+ */
+export const AGENDA_VISIBILITATS = ["ADF_PRIVADA", "TOTES_ADFS", "FEDERACIO"] as const;
 export const agendaVisibilitatSchema = z.enum(AGENDA_VISIBILITATS);
 export type AgendaVisibilitat = (typeof AGENDA_VISIBILITATS)[number];
 
@@ -22,6 +25,8 @@ const isoUtcSchema = z
 export interface AgendaEvent {
   id: string;
   adf_id: number;
+  /** Federació destinatària quan `visibilitat` és `FEDERACIO`; si no, `null`. */
+  federation_id: number | null;
   titol: string;
   descripcio: string | null;
   tipus: AgendaTipus;
