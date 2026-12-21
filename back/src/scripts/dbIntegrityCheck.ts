@@ -283,6 +283,12 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
        OR (recordatori_minuts IS NOT NULL AND (recordatori_minuts < 1 OR recordatori_minuts > ${AGENDA_REMINDER_MAX_MINUTES}))`,
   },
   {
+    table: "agenda_tasks",
+    columns: "feta, data",
+    where: `feta NOT IN (0, 1)
+       OR (data IS NOT NULL AND data NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')`,
+  },
+  {
     table: "jobs",
     columns: "kind, status",
     where: `kind NOT IN (${quoted(SYNC_JOB_KINDS)}) OR status NOT IN (${quoted(SYNC_JOB_STATUSES)})`,

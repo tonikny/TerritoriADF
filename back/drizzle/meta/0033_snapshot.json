@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "37f6b474-89d3-4f87-8354-d1de8ea5c79e",
-  "prevId": "03d55a72-1680-4480-b116-c28662084d97",
+  "id": "c3ace9c4-4b90-45e8-a549-b862a5772f2c",
+  "prevId": "b7277aea-1c78-447e-8b50-b98182dee125",
   "tables": {
     "access_events": {
       "name": "access_events",
@@ -299,6 +299,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "federation_id": {
+          "name": "federation_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "titol": {
           "name": "titol",
           "type": "text",
@@ -403,6 +410,14 @@
             "inici"
           ],
           "isUnique": false
+        },
+        "idx_agenda_events_federation_inici": {
+          "name": "idx_agenda_events_federation_inici",
+          "columns": [
+            "federation_id",
+            "inici"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -412,6 +427,19 @@
           "tableTo": "adfs",
           "columnsFrom": [
             "adf_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agenda_events_federation_id_federations_id_fk": {
+          "name": "agenda_events_federation_id_federations_id_fk",
+          "tableFrom": "agenda_events",
+          "tableTo": "federations",
+          "columnsFrom": [
+            "federation_id"
           ],
           "columnsTo": [
             "id"
@@ -442,7 +470,11 @@
         },
         "agenda_events_visibilitat_check": {
           "name": "agenda_events_visibilitat_check",
-          "value": "\"agenda_events\".\"visibilitat\" IN ('ADF_PRIVADA', 'TOTES_ADFS')"
+          "value": "\"agenda_events\".\"visibilitat\" IN ('ADF_PRIVADA', 'TOTES_ADFS', 'FEDERACIO')"
+        },
+        "agenda_events_federacio_check": {
+          "name": "agenda_events_federacio_check",
+          "value": "(\"agenda_events\".\"visibilitat\" = 'FEDERACIO' AND \"agenda_events\".\"federation_id\" IS NOT NULL) OR (\"agenda_events\".\"visibilitat\" <> 'FEDERACIO' AND \"agenda_events\".\"federation_id\" IS NULL)"
         },
         "agenda_events_tot_el_dia_check": {
           "name": "agenda_events_tot_el_dia_check",
@@ -591,6 +623,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "adf_id": {
+          "name": "adf_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "titol": {
           "name": "titol",
           "type": "text",
@@ -637,6 +676,13 @@
             "creat_at"
           ],
           "isUnique": false
+        },
+        "idx_federation_announcements_adf": {
+          "name": "idx_federation_announcements_adf",
+          "columns": [
+            "adf_id"
+          ],
+          "isUnique": false
         }
       },
       "foreignKeys": {
@@ -646,6 +692,19 @@
           "tableTo": "federations",
           "columnsFrom": [
             "federation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "federation_announcements_adf_id_adfs_id_fk": {
+          "name": "federation_announcements_adf_id_adfs_id_fk",
+          "tableFrom": "federation_announcements",
+          "tableTo": "adfs",
+          "columnsFrom": [
+            "adf_id"
           ],
           "columnsTo": [
             "id"
@@ -2304,6 +2363,126 @@
         "users_token_version_check": {
           "name": "users_token_version_check",
           "value": "\"users\".\"token_version\" >= 0"
+        }
+      }
+    },
+    "agenda_tasks": {
+      "name": "agenda_tasks",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "adf_id": {
+          "name": "adf_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "titol": {
+          "name": "titol",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "descripcio": {
+          "name": "descripcio",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "data": {
+          "name": "data",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "feta": {
+          "name": "feta",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
+        "creat_per": {
+          "name": "creat_per",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "creat_at": {
+          "name": "creat_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "actualitzat_at": {
+          "name": "actualitzat_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {
+        "idx_agenda_tasks_adf": {
+          "name": "idx_agenda_tasks_adf",
+          "columns": [
+            "adf_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "agenda_tasks_adf_id_adfs_id_fk": {
+          "name": "agenda_tasks_adf_id_adfs_id_fk",
+          "tableFrom": "agenda_tasks",
+          "tableTo": "adfs",
+          "columnsFrom": [
+            "adf_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agenda_tasks_creat_per_users_id_fk": {
+          "name": "agenda_tasks_creat_per_users_id_fk",
+          "tableFrom": "agenda_tasks",
+          "tableTo": "users",
+          "columnsFrom": [
+            "creat_per"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "agenda_tasks_feta_check": {
+          "name": "agenda_tasks_feta_check",
+          "value": "\"agenda_tasks\".\"feta\" IN (0, 1)"
+        },
+        "agenda_tasks_data_check": {
+          "name": "agenda_tasks_data_check",
+          "value": "\"agenda_tasks\".\"data\" IS NULL OR \"agenda_tasks\".\"data\" GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'"
         }
       }
     }

@@ -38,6 +38,10 @@ export const queryKeys = {
   agenda: (adfId: number | null, viewer: string, from: string, to: string) =>
     ["agenda", adfId, viewer, from, to] as const,
   agendaPrefix: (adfId: number | null, viewer: string) => ["agenda", adfId, viewer] as const,
+  // Tasques de l'agenda: llista per ADF i visor, amb el seu propi prefix.
+  agendaTasks: (adfId: number | null, viewer: string) => ["agenda-tasks", adfId, viewer] as const,
+  agendaTasksPrefix: (adfId: number | null, viewer: string) =>
+    ["agenda-tasks", adfId, viewer] as const,
   // Federació de la sessió, comunicats i panell d'administració.
   myFederation: (viewer: string) => ["federation", viewer] as const,
   federationAnnouncements: (federationId: number | null, viewer: string) =>

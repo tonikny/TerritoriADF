@@ -41,6 +41,15 @@ vi.mock("./useAgenda", () => ({
     remove: vi.fn(),
   }),
 }));
+vi.mock("./useAgendaTasks", () => ({
+  useAgendaTasks: () => ({ tasks: [], loading: false, error: null }),
+  useAgendaTaskMutations: () => ({
+    create: vi.fn(),
+    update: vi.fn(),
+    toggle: vi.fn(),
+    remove: vi.fn(),
+  }),
+}));
 vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));

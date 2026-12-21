@@ -6,6 +6,7 @@ import {
   accessTokens,
   adfs,
   agendaEvents,
+  agendaTasks,
   auditLog,
   federationAnnouncements,
   federationMembers,
@@ -58,6 +59,7 @@ export const COORD_279_ID = "user-coord-279";
  * de `resetWorld()`.
  */
 function clearTables(): void {
+  db.delete(agendaTasks).run();
   db.delete(federationAnnouncements).run();
   db.delete(federationMembers).run();
   db.delete(federations).run();

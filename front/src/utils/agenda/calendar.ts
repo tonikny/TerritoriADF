@@ -211,6 +211,11 @@ function dayKeyDate(key: string): Date {
   return new Date(`${key}T12:00:00.000Z`);
 }
 
+/** Text llegible d'una data `YYYY-MM-DD` (dia local). */
+export function formatDateKey(key: string): string {
+  return DAY_FORMATTER.format(dayKeyDate(key));
+}
+
 /** Text de la setmana: «15 – 21 de desembre» o «29 des. – 4 de gener». */
 export function formatWeek(dayKey: string): string {
   const days = weekGrid(dayKey);

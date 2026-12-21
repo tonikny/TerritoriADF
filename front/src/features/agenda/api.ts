@@ -2,6 +2,9 @@ import type {
   AgendaEvent,
   AgendaEventCreate,
   AgendaEventUpdate,
+  AgendaTask,
+  AgendaTaskCreate,
+  AgendaTaskUpdate,
 } from "@territoriadf/contracts/agenda";
 
 import { request } from "@/shared/api/client";
@@ -36,6 +39,44 @@ export function updateAgendaEvent(
 
 export function deleteAgendaEvent(id: string, adfId: number): Promise<void> {
   return request<void>(`/api/agenda/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    query: { adf: adfId },
+  });
+}
+
+export function getAgendaTasks(adfId: number, signal?: AbortSignal): Promise<AgendaTask[]> {
+  return request<AgendaTask[]>("/api/agenda/tasques", {
+    query: { adf: adfId },
+    signal,
+  });
+}
+
+export function createAgendaTask(input: AgendaTaskCreate): Promise<AgendaTask> {
+  return request<AgendaTask>("/api/agenda/tasques", { method: "POST", body: input });
+}
+
+export function updateAgendaTask(
+  id: string,
+  adfId: number,
+  input: AgendaTaskUpdate,
+): Promise<AgendaTask> {
+  return request<AgendaTask>(`/api/agenda/tasques/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    query: { adf: adfId },
+    body: input,
+  });
+}
+
+export function setAgendaTaskDone(id: string, adfId: number, feta: boolean): Promise<AgendaTask> {
+  return request<AgendaTask>(`/api/agenda/tasques/${encodeURIComponent(id)}/fet`, {
+    method: "PATCH",
+    query: { adf: adfId },
+    body: { feta },
+  });
+}
+
+export function deleteAgendaTask(id: string, adfId: number): Promise<void> {
+  return request<void>(`/api/agenda/tasques/${encodeURIComponent(id)}`, {
     method: "DELETE",
     query: { adf: adfId },
   });

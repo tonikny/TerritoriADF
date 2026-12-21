@@ -35,6 +35,7 @@ import { AgendaEventDetail } from "./AgendaEventDetail";
 import { AgendaEventForm } from "./AgendaEventForm";
 import { AgendaList } from "./AgendaList";
 import { AgendaMonthGrid } from "./AgendaMonthGrid";
+import { AgendaTasks } from "./AgendaTasks";
 import { AgendaWeekGrid } from "./AgendaWeekGrid";
 import { useAgenda, useAgendaMutations } from "./useAgenda";
 
@@ -291,6 +292,8 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
       {!loading && !error && view === "properes" && (
         <AgendaList events={events} emptyText="Cap activitat propera." onSelect={setSelected} />
       )}
+
+      <AgendaTasks adfId={adfId} canManage={canManageAdf} />
     </div>
   );
 }
