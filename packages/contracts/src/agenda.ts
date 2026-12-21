@@ -83,3 +83,51 @@ export const agendaQuerySchema = z.object({
   fins_a: isoUtcSchema,
   tipus: agendaTipusSchema.optional(),
 });
+
+/** Data límit d'una tasca: dia local `YYYY-MM-DD` (sense hora). */
+const dateKeySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Cal una data YYYY-MM-DD")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, "Data invàlida");
+
+/** Tasca d'una ADF dins la pestanya Agenda (privada de l'ADF). */
+export interface AgendaTask {
+  id: string;
+  adf_id: number;
+  titol: string;
+  descripcio: string | null;
+  /** Data límit `YYYY-MM-DD`; `null` si no en té. */
+  data: string | null;
+  feta: boolean;
+  creat_per: string | null;
+  creat_at: string;
+  actualitzat_at: string;
+}
+
+export const agendaTaskCreateSchema = z.object({
+  adf_id: z.coerce.number().int().positive().optional(),
+  titol: z.string().trim().min(1).max(200),
+  descripcio: z.string().max(2000).nullable().optional(),
+  data: dateKeySchema.nullable().optional(),
+});
+export type AgendaTaskCreate = z.infer<typeof agendaTaskCreateSchema>;
+
+export const agendaTaskUpdateSchema = z.object({
+  adf_id: z.coerce.number().int().positive().optional(),
+  titol: z.string().trim().min(1).max(200).optional(),
+  descripcio: z.string().max(2000).nullable().optional(),
+  data: dateKeySchema.nullable().optional(),
+});
+export type AgendaTaskUpdate = z.infer<typeof agendaTaskUpdateSchema>;
+
+export const agendaTaskDoneSchema = z.object({
+  feta: z.boolean(),
+});
+export type AgendaTaskDone = z.infer<typeof agendaTaskDoneSchema>;
+
+export const agendaTasksQuerySchema = z.object({
+  adf: z.coerce.number().int().positive().optional(),
+});

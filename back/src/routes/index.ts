@@ -7,6 +7,7 @@ import { registerAdfBoundaryRoutes } from "./adfBoundaries.js";
 import { registerAdfDetailRoutes } from "./adfDetail.js";
 import { registerAdfRoutes } from "./adfs.js";
 import { registerAgendaRoutes } from "./agenda.js";
+import { registerAgendaTaskRoutes } from "./agendaTasks.js";
 import { registerAppConfigRoutes } from "./appConfig.js";
 import { registerAuthRoutes } from "./auth.js";
 import { registerBoundaryRoutes } from "./boundary.js";
@@ -56,6 +57,7 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerHidrantRoutes(app);
   registerIncidenciaRoutes(app);
   registerAgendaRoutes(app, deps);
+  registerAgendaTaskRoutes(app, deps);
   registerMonitoringRoutes(app, deps);
   // Només amb `E2E_ROUTES=1`: una ruta per provocar un 500 des del navegador.
   registerE2ERoutes(app);

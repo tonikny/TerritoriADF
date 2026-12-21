@@ -256,6 +256,17 @@ export function agendaEventConstraints(
   };
 }
 
+export function agendaTaskConstraints(t: Cols<"adf_id" | "data" | "feta">) {
+  return {
+    adfIdx: index("idx_agenda_tasks_adf").on(t.adf_id),
+    fetaCheck: check("agenda_tasks_feta_check", sql`${t.feta} IN (0, 1)`),
+    dataCheck: check(
+      "agenda_tasks_data_check",
+      sql`${t.data} IS NULL OR ${t.data} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
+    ),
+  };
+}
+
 export function auditLogConstraints(t: Cols<"at" | "entity" | "entity_id" | "adf_id">) {
   return {
     atIdx: index("idx_audit_log_at").on(t.at),

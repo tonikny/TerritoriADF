@@ -6,6 +6,7 @@ import {
   accessTokens,
   adfs,
   agendaEvents,
+  agendaTasks,
   auditLog,
   hidrants,
   incidencia_events,
@@ -55,6 +56,7 @@ export const ADF_279 = 279;
  * de `resetWorld()`.
  */
 function clearTables(): void {
+  db.delete(agendaTasks).run();
   db.delete(agendaEvents).run();
   db.delete(jobs).run();
   db.delete(auditLog).run();

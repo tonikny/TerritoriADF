@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-import type { AgendaEvent } from "@territoriadf/contracts/agenda";
+import type { AgendaEvent, AgendaTask } from "@territoriadf/contracts/agenda";
 import { todayKeyOf } from "@/utils/agenda/calendar";
 
 const state = vi.hoisted(() => ({
@@ -21,6 +21,11 @@ const state = vi.hoisted(() => ({
   events: [] as AgendaEvent[],
   create: vi.fn(),
   update: vi.fn(),
+  tasks: [] as AgendaTask[],
+  createTask: vi.fn(),
+  updateTask: vi.fn(),
+  toggleTask: vi.fn(),
+  removeTask: vi.fn(),
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user }) }));
@@ -33,6 +38,15 @@ vi.mock("./useAgenda", () => ({
     create: state.create,
     update: state.update,
     remove: vi.fn(),
+  }),
+}));
+vi.mock("./useAgendaTasks", () => ({
+  useAgendaTasks: () => ({ tasks: state.tasks, loading: false, error: null }),
+  useAgendaTaskMutations: () => ({
+    create: state.createTask,
+    update: state.updateTask,
+    toggle: state.toggleTask,
+    remove: state.removeTask,
   }),
 }));
 vi.mock("react-toastify", () => ({
@@ -76,7 +90,27 @@ afterEach(() => {
   state.events = [];
   state.create.mockReset();
   state.update.mockReset();
+  state.tasks = [];
+  state.createTask.mockReset();
+  state.updateTask.mockReset();
+  state.toggleTask.mockReset();
+  state.removeTask.mockReset();
 });
+
+function task(overrides: Partial<AgendaTask> = {}): AgendaTask {
+  return {
+    id: "t1",
+    adf_id: 278,
+    titol: "Canviar clau del local",
+    descripcio: null,
+    data: "2026-12-20",
+    feta: false,
+    creat_per: "u1",
+    creat_at: "2026-12-01T00:00:00.000Z",
+    actualitzat_at: "2026-12-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
 
 describe("AgendaTab", () => {
   it("un coordinador amb manage_agenda veu el botó de crear", () => {
@@ -194,6 +228,50 @@ describe("AgendaTab", () => {
     expect(screen.getByText("1 hora abans · Telegram")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Edita/ }));
     expect(screen.getByLabelText("Recordatori")).toBeTruthy();
+  });
+
+  it("un voluntari veu les tasques i les pot marcar fetes sense poder-ne crear", async () => {
+    state.user = {
+      ...state.user,
+      role: "voluntari",
+      permissions: ["view_agenda"],
+    };
+    state.tasks = [task()];
+    state.toggleTask.mockResolvedValue(task({ feta: true }));
+    render(<AgendaTab />);
+
+    expect(screen.queryByRole("button", { name: /Nova tasca/ })).toBeNull();
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Marca «Canviar clau del local» com a feta" }),
+    );
+
+    await waitFor(() => {
+      expect(state.toggleTask).toHaveBeenCalledWith("t1", true);
+    });
+  });
+
+  it("un coordinador crea una tasca amb títol i data límit", async () => {
+    state.createTask.mockResolvedValue(task());
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nova tasca/ }));
+    fireEvent.change(screen.getByLabelText("Títol"), {
+      target: { value: "Revisar extintors" },
+    });
+    fireEvent.change(screen.getByLabelText("Data límit"), {
+      target: { value: "2026-12-20" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Crea la tasca/ }));
+
+    await waitFor(() => {
+      expect(state.createTask).toHaveBeenCalledWith(
+        expect.objectContaining({
+          titol: "Revisar extintors",
+          data: "2026-12-20",
+          descripcio: null,
+        }),
+      );
+    });
   });
 
   it("una activitat compartida per una altra ADF es veu però no s'hi pot editar", () => {

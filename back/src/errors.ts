@@ -43,7 +43,8 @@ export type ErrorCode =
   | "INCIDENCIA_NOT_FOUND"
   | "INCIDENCIA_FORBIDDEN"
   | "AGENDA_NOT_FOUND"
-  | "AGENDA_FORBIDDEN";
+  | "AGENDA_FORBIDDEN"
+  | "AGENDA_TASK_NOT_FOUND";
 
 export class AppError extends Error {
   public readonly statusCode: number;

@@ -345,7 +345,7 @@ export { mapEngineDaily } from "./mapEngineTable.js";
 export { jobs } from "./jobsTable.js";
 
 // Agenda de les ADFs (ADR 0033).
-export { agendaEvents } from "./agendaTable.js";
+export { agendaEvents, agendaTasks } from "./agendaTable.js";
 
 /**
  * Estat del propi monitor: fa idempotents el temporitzador de 60 s, la retenció

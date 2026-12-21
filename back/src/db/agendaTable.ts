@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 
 import { AGENDA_TIPUS, AGENDA_VISIBILITATS } from "@territoriadf/contracts/agenda";
 
-import { agendaEventConstraints } from "./constraints.js";
+import { agendaEventConstraints, agendaTaskConstraints } from "./constraints.js";
 import { adfs, users } from "./schema.js";
 
 /**
@@ -45,4 +45,30 @@ export const agendaEvents = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => agendaEventConstraints(t),
+);
+
+/**
+ * Tasques de l'agenda d'una ADF: una llista de feines amb data límit opcional
+ * i estat fet/pendent. Són privades de l'ADF (no es comparteixen entre ADFs).
+ */
+export const agendaTasks = sqliteTable(
+  "agenda_tasks",
+  {
+    id: text("id").primaryKey(), // UUID
+    adf_id: integer("adf_id")
+      .notNull()
+      .references(() => adfs.id, { onDelete: "cascade" }),
+    titol: text("titol").notNull(),
+    descripcio: text("descripcio"),
+    data: text("data"), // YYYY-MM-DD local; NULL si no té data límit
+    feta: integer("feta", { mode: "boolean" }).notNull().default(false),
+    creat_per: text("creat_per").references(() => users.id, { onDelete: "set null" }),
+    creat_at: text("creat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+    actualitzat_at: text("actualitzat_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => agendaTaskConstraints(t),
 );

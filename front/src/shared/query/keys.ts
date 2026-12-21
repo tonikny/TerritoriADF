@@ -38,6 +38,10 @@ export const queryKeys = {
   agenda: (adfId: number | null, viewer: string, from: string, to: string) =>
     ["agenda", adfId, viewer, from, to] as const,
   agendaPrefix: (adfId: number | null, viewer: string) => ["agenda", adfId, viewer] as const,
+  // Tasques de l'agenda: llista per ADF i visor, amb el seu propi prefix.
+  agendaTasks: (adfId: number | null, viewer: string) => ["agenda-tasks", adfId, viewer] as const,
+  agendaTasksPrefix: (adfId: number | null, viewer: string) =>
+    ["agenda-tasks", adfId, viewer] as const,
   osmPending: (adfId: number | null, viewer: string) => ["osm-pending", adfId, viewer] as const,
   trackingStatus: (viewer: string) => ["tracking-status", viewer] as const,
   trackingPositions: (viewer: string) => ["tracking-positions", viewer] as const,

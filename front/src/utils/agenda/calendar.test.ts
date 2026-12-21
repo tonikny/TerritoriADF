@@ -6,6 +6,7 @@ import {
   addMonths,
   allDayRangeIso,
   eventsOnDay,
+  formatDateKey,
   formatEventWhen,
   formatMonth,
   formatWeek,
@@ -91,6 +92,10 @@ describe("calendar", () => {
   it("formata el mes sense el dia, per al selector de la vista mensual", () => {
     expect(formatMonth("2026-12-01")).toBe("desembre");
     expect(formatMonth("2027-01-15")).toBe("gener");
+  });
+
+  it("formata la data límit d'una tasca en dia local", () => {
+    expect(formatDateKey("2026-12-20")).toBe("20 de desembre");
   });
 
   it("la setmana va de dilluns a diumenge i el seu rang en cobreix tots els dies", () => {

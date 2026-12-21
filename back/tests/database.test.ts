@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(19);
+    expect(tables.map((table) => table.name)).toHaveLength(20);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -227,6 +227,37 @@ describe("claus CHECK (0020)", () => {
         `${withReminder} ('a6', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z', 60)`,
       )
       .run();
+  });
+
+  it("rebutja una tasca amb feta fora de 0/1 o una data no vàlida", () => {
+    const handle = migrated();
+    handle.sqlite
+      .prepare("INSERT INTO adfs (id, nom, osm_relations) VALUES (278, 'ADF 278', '[]')")
+      .run();
+
+    handle.sqlite
+      .prepare("INSERT INTO agenda_tasks (id, adf_id, titol) VALUES ('t-ok', 278, 'Prova')")
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO agenda_tasks (id, adf_id, titol, data) VALUES ('t-data', 278, 'Prova', '2026-12-16')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO agenda_tasks (id, adf_id, titol, feta) VALUES ('t-feta', 278, 'Prova', 2)",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO agenda_tasks (id, adf_id, titol, data) VALUES ('t-mala', 278, 'Prova', '16/12/2026')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
   });
 
   it("rebutja comptadors negatius", () => {
