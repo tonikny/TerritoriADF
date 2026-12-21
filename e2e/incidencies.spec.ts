@@ -176,11 +176,15 @@ test("moure una incidència i canviar-ne el títol queda a la cronologia", async
     throw new Error("No s'ha pogut mesurar el marcador");
   }
 
+  // El centre de l'anell és la punta del pin: per agafar-lo cal prémer una
+  // mica més amunt, dins del cos, no just a la punta.
+  const grab = { x: start.x, y: start.y - 18 };
+
   // Cap a dins de l'ADF: a l'est i al sud del punt original.
-  await page.mouse.move(start.x, start.y);
+  await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();
   for (let step = 1; step <= 8; step += 1) {
-    await page.mouse.move(start.x + step * 15, start.y + step * 10);
+    await page.mouse.move(grab.x + step * 15, grab.y + step * 10);
   }
   await page.mouse.up();
 
