@@ -1,6 +1,10 @@
 import type { MarkerIcon } from "@/map/core/types";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
-import type { IncidenciaFeature, IncidenciaPrioritat } from "@territoriadf/contracts/incidencies";
+import type {
+  IncidenciaFeature,
+  IncidenciaPrecisio,
+  IncidenciaPrioritat,
+} from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 
 export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
@@ -87,41 +91,35 @@ const INCIDENCIA_GLOSS_SVG_STOPS = INCIDENCIA_GLOSS_STOPS.map(
     `<stop offset="${stop.offset}" stop-color="rgb(${stop.rgb})" stop-opacity="${stop.opacity}"/>`,
 ).join("");
 
-function incidenciaColor(prioritat?: string): string {
-  const key = prioritat?.toUpperCase() as IncidenciaPrioritat | undefined;
-  return (key ? INCIDENCIA_PRIORITY_COLORS[key] : undefined) ?? INCIDENCIA_PRIORITY_COLORS.MITJANA;
-}
-
-type IncidenciaGlyph = (background: string) => string;
-
 // Dibuixos en un quadre de 24×24; el pin els escala i els posa al centre del
-// cercle. Les subformes amb `fill-rule="evenodd"` són forats que deixen veure
-// el color del pin.
-const INCIDENCIA_GLYPH_GENERICA: IncidenciaGlyph = () =>
-  '<path d="M12 2.5 L22.5 21 H1.5 Z M10.9 9 H13.1 V15 H10.9 Z M10.9 16.5 H13.1 V18.7 H10.9 Z" fill-rule="evenodd"/>';
+// cercle. `fill-rule="evenodd"` al grup fa els forats de les subformes.
+const INCIDENCIA_GLYPH_GENERICA =
+  '<path d="M12 2.5 L22.5 21 H1.5 Z M10.9 9 H13.1 V15 H10.9 Z M10.9 16.5 H13.1 V18.7 H10.9 Z"/>';
 
-const INCIDENCIA_GLYPHS: Record<string, IncidenciaGlyph> = {
-  FOC: () =>
-    '<path d="M12.5 1.8 C11.8 5.2 10.9 6.7 9.6 7.6 C7.9 9.5 5.5 11.2 5.5 14.6 A7 7 0 0 0 19.5 14.6 C19.5 12.4 18.4 10.4 17.3 8.8 C17 10.7 16 11.8 14.9 12.3 C15.2 8.8 14.2 5 12.5 1.8 Z M12.2 12.6 C10.9 14.2 9.7 15.6 9.7 17.4 A2.6 2.6 0 0 0 14.9 17.4 C14.9 15.6 13.6 14.1 12.2 12.6 Z" fill-rule="evenodd"/>',
-  FUM: () =>
-    '<circle cx="8" cy="8.5" r="4"/><circle cx="13" cy="6.5" r="4.2"/><circle cx="16.5" cy="9.8" r="3.5"/><rect x="5" y="8.8" width="13" height="4.8" rx="2.2"/><rect x="10" y="13" width="4" height="8.5" rx="1.2"/>',
-  ACCIDENT: (background) =>
-    `<path d="M3.5 12.2 L5.7 7 H18.3 L20.5 12.2 V16 H3.5 Z M7.2 9 H11.2 V12 H6.2 Z M12.8 9 H16.8 L18.3 12 H12.8 Z" fill-rule="evenodd"/><circle cx="7.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/><circle cx="16.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/>`,
+const INCIDENCIA_GLYPHS: Record<string, string> = {
+  FOC: '<path d="M12.5 1.8 C11.8 5.2 10.9 6.7 9.6 7.6 C7.9 9.5 5.5 11.2 5.5 14.6 A7 7 0 0 0 19.5 14.6 C19.5 12.4 18.4 10.4 17.3 8.8 C17 10.7 16 11.8 14.9 12.3 C15.2 8.8 14.2 5 12.5 1.8 Z M12.2 12.6 C10.9 14.2 9.7 15.6 9.7 17.4 A2.6 2.6 0 0 0 14.9 17.4 C14.9 15.6 13.6 14.1 12.2 12.6 Z"/>',
+  FUM: '<circle cx="8" cy="8.5" r="4"/><circle cx="13" cy="6.5" r="4.2"/><circle cx="16.5" cy="9.8" r="3.5"/><rect x="5" y="8.8" width="13" height="4.8" rx="2.2"/><rect x="10" y="13" width="4" height="8.5" rx="1.2"/>',
 };
 
-function incidenciaGlyph(tipus: string | undefined, background: string): string {
-  const glyph = INCIDENCIA_GLYPHS[tipus?.toUpperCase() ?? ""] ?? INCIDENCIA_GLYPH_GENERICA;
-  return glyph(background);
+// El cotxe necessita les rodes del color del pin amb contorn blanc.
+function accidentGlyph(background: string): string {
+  return `<path d="M3.5 12.2 L5.7 7 H18.3 L20.5 12.2 V16 H3.5 Z M7.2 9 H11.2 V12 H6.2 Z M12.8 9 H16.8 L18.3 12 H12.8 Z"/><circle cx="7.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/><circle cx="16.5" cy="17.6" r="2.4" fill="${background}" stroke="#ffffff" stroke-width="1.6"/>`;
+}
+
+function incidenciaGlyph(tipus: string, background: string): string {
+  const key = tipus.toUpperCase();
+  if (key === "ACCIDENT") {
+    return accidentGlyph(background);
+  }
+  return INCIDENCIA_GLYPHS[key] ?? INCIDENCIA_GLYPH_GENERICA;
 }
 
 interface IncidenciaMarkerOptions {
-  tipus?: string | undefined;
-  prioritat?: string | undefined;
-  precisio?: string | undefined;
-  /** Color explícit per a la llegenda; si no, surt de la prioritat. */
-  color?: string | undefined;
+  tipus: string;
+  precisio: IncidenciaPrecisio;
+  fill: string;
   /** Nom accessible; si falta, el dibuix queda decoratiu. */
-  label?: string | undefined;
+  label?: string;
 }
 
 interface IncidenciaMarkerSvg {
@@ -132,14 +130,11 @@ interface IncidenciaMarkerSvg {
 
 function incidenciaMarkerParts({
   tipus,
-  prioritat,
   precisio,
-  color,
+  fill,
   label,
 }: IncidenciaMarkerOptions): IncidenciaMarkerSvg {
-  const fill = color ?? incidenciaColor(prioritat);
   const glyph = incidenciaGlyph(tipus, fill);
-  const exacta = (precisio ?? "EXACTA").toUpperCase() === "EXACTA";
   const gradientId = `incidencia-pin-${fill.replace(/[^a-zA-Z0-9]/g, "")}`;
   const accessibility = label
     ? ` role="img" aria-label="${escapeXml(label)}"`
@@ -150,7 +145,7 @@ function incidenciaMarkerParts({
   // pin sense un fitxer d'imatge per color, com el degradat dels hidrants.
   const defs = `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">${INCIDENCIA_GLOSS_SVG_STOPS}</linearGradient></defs>`;
 
-  if (exacta) {
+  if (precisio === "EXACTA") {
     return {
       html: `<svg width="25" height="41" viewBox="0 0 25 41"${accessibility} ${style}>${defs}<path d="${INCIDENCIA_PIN_PATH}" fill="${fill}" stroke="#ffffff" stroke-width="1.5" stroke-linejoin="round"/><path d="${INCIDENCIA_PIN_PATH}" fill="url(#${gradientId})"/><g transform="${INCIDENCIA_PIN_GLYPH_TRANSFORM}" fill="#ffffff" fill-rule="evenodd">${glyph}</g></svg>`,
       size: [25, 41],
@@ -166,8 +161,12 @@ function incidenciaMarkerParts({
 }
 
 /** Dibuix SVG del marcador d'incidència, per pintar-lo també a la llegenda. */
-export function incidenciaMarkerSvg(options: IncidenciaMarkerOptions): string {
-  return incidenciaMarkerParts(options).html;
+export function incidenciaMarkerSvg(
+  tipus: string,
+  precisio: IncidenciaPrecisio,
+  color: string,
+): string {
+  return incidenciaMarkerParts({ tipus, precisio, fill: color }).html;
 }
 
 export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
@@ -176,8 +175,8 @@ export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
   // nom accessible del marcador surt d'aquí.
   const parts = incidenciaMarkerParts({
     tipus: properties.tipus,
-    prioritat: properties.prioritat,
     precisio: properties.precisio,
+    fill: INCIDENCIA_PRIORITY_COLORS[properties.prioritat],
     label: `Incidència ${properties.titol}`,
   });
 
