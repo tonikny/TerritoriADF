@@ -1,7 +1,7 @@
 // Utilitats pures de dates de l'agenda. Tot es desa i es compara en UTC (ISO
 // 8601 amb `Z`), però les graelles, els formularis i els textos es calculen i
 // es mostren en l'hora local d'Europa/Madrid, que és la de totes les ADFs.
-import type { AgendaEvent, AgendaTipus } from "@territoriadf/contracts/agenda";
+import type { AgendaEvent, AgendaTipus, AgendaVisibilitat } from "@territoriadf/contracts/agenda";
 
 const AGENDA_TIME_ZONE = "Europe/Madrid";
 
@@ -256,10 +256,26 @@ export const TIPUS_OPTIONS: { value: AgendaTipus; label: string }[] = (
   Object.keys(TIPUS_LABELS) as AgendaTipus[]
 ).map((value) => ({ value, label: TIPUS_LABELS[value] }));
 
-export const VISIBILITAT_OPTIONS = [
-  { value: "ADF_PRIVADA", label: "Només la meva ADF" },
-  { value: "TOTES_ADFS", label: "Totes les ADFs" },
-] as const;
+export const VISIBILITAT_LABELS: Record<AgendaVisibilitat, string> = {
+  ADF_PRIVADA: "Només la meva ADF",
+  TOTES_ADFS: "Totes les ADFs",
+  FEDERACIO: "Tota la federació",
+};
+
+/** Opcions de visibilitat segons el que pot gestionar qui obre el formulari. */
+export function agendaVisibilityOptions(
+  canManageAdf: boolean,
+  canManageFederation: boolean,
+): { value: AgendaVisibilitat; label: string }[] {
+  const values: AgendaVisibilitat[] = [];
+  if (canManageAdf) {
+    values.push("ADF_PRIVADA", "TOTES_ADFS");
+  }
+  if (canManageFederation) {
+    values.push("FEDERACIO");
+  }
+  return values.map((value) => ({ value, label: VISIBILITAT_LABELS[value] }));
+}
 
 /** Recordatoris disponibles per Telegram, en minuts abans de l'inici. */
 export const RECORDATORI_OPTIONS: { value: number | null; label: string }[] = [

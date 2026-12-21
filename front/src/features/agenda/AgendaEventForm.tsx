@@ -18,7 +18,6 @@ import {
 import {
   RECORDATORI_OPTIONS,
   TIPUS_OPTIONS,
-  VISIBILITAT_OPTIONS,
   allDayRangeIso,
   formatRecordatori,
   localDateTimeToIso,
@@ -48,10 +47,12 @@ function defaultEndFromStart(start: string): string {
 
 export function AgendaEventForm({
   event,
+  visibilitatOptions,
   onSubmit,
   onCancel,
 }: {
   event?: AgendaEvent | undefined;
+  visibilitatOptions: readonly { value: AgendaVisibilitat; label: string }[];
   onSubmit: (input: AgendaEventCreate) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -66,8 +67,11 @@ export function AgendaEventForm({
   );
   const [lloc, setLloc] = useState(event?.lloc ?? "");
   const [descripcio, setDescripcio] = useState(event?.descripcio ?? "");
+  const defaultVisibilitat = event?.visibilitat ?? visibilitatOptions[0]?.value ?? "ADF_PRIVADA";
   const [visibilitat, setVisibilitat] = useState<AgendaVisibilitat>(
-    event?.visibilitat ?? "ADF_PRIVADA",
+    visibilitatOptions.some((option) => option.value === defaultVisibilitat)
+      ? defaultVisibilitat
+      : (visibilitatOptions[0]?.value ?? "ADF_PRIVADA"),
   );
   const [recordatori, setRecordatori] = useState(String(event?.recordatori_minuts ?? ""));
   // Un valor antic o creat per l'API (p. ex. 45 min) tamb\u00e9 s'ha de veure triat.
@@ -269,7 +273,7 @@ export function AgendaEventForm({
           onChange={(e) => setVisibilitat(e.target.value as AgendaVisibilitat)}
           className={`${selectClass} min-w-0 flex-1`}
         >
-          {VISIBILITAT_OPTIONS.map((option) => (
+          {visibilitatOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>

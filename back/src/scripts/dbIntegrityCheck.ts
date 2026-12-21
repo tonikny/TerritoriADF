@@ -272,9 +272,13 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
   },
   {
     table: "agenda_events",
-    columns: "tipus, visibilitat, tot_el_dia, fi, recordatori_minuts",
+    columns: "tipus, visibilitat, federation_id, tot_el_dia, fi, recordatori_minuts",
     where: `tipus NOT IN (${quoted(AGENDA_TIPUS)})
        OR visibilitat NOT IN (${quoted(AGENDA_VISIBILITATS)})
+       OR (visibilitat = 'FEDERACIO' AND (federation_id IS NULL OR NOT EXISTS (
+         SELECT 1 FROM federations WHERE federations.id = agenda_events.federation_id
+       )))
+       OR (visibilitat <> 'FEDERACIO' AND federation_id IS NOT NULL)
        OR tot_el_dia NOT IN (0, 1) OR fi < inici
        OR (recordatori_minuts IS NOT NULL AND (recordatori_minuts < 1 OR recordatori_minuts > ${AGENDA_REMINDER_MAX_MINUTES}))`,
   },
@@ -283,11 +287,27 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
     columns: "kind, status",
     where: `kind NOT IN (${quoted(SYNC_JOB_KINDS)}) OR status NOT IN (${quoted(SYNC_JOB_STATUSES)})`,
   },
+  {
+    table: "federation_members",
+    columns: "role",
+    where: "role NOT IN ('federacio')",
+  },
+  {
+    table: "federation_announcements",
+    columns: "titol, cos, adf_id",
+    where: `length(trim(titol)) = 0 OR length(trim(cos)) = 0
+       OR (adf_id IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM adfs WHERE adfs.id = federation_announcements.adf_id
+           AND adfs.federation_id = federation_announcements.federation_id
+       ))`,
+  },
 ];
 
 for (const rule of checkRules) {
-  if (columnsOf(rule.table).size === 0) {
-    check(`CHECK a ${rule.table}.${rule.columns}`, true, "taula pendent de migrar");
+  const columns = columnsOf(rule.table);
+  const ruleColumns = rule.columns.split(", ");
+  if (columns.size === 0 || !ruleColumns.every((column) => columns.has(column))) {
+    check(`CHECK a ${rule.table}.${rule.columns}`, true, "columnes pendents de migrar");
     continue;
   }
   const bad = sqlite

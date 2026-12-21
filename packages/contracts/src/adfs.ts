@@ -35,6 +35,8 @@ export interface Adf {
   bbox: AdfBbox | null;
   center: AdfCenter | null;
   tracking_shared: boolean | null;
+  /** Federació a la qual pertany l'ADF; `null` si no n'hi ha. */
+  federation_id: number | null;
   created_at: string | null;
   boundary_geojson?: AdfBoundaryFeature | null;
 }

@@ -4,6 +4,7 @@ import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 import {
   addDays,
   addMonths,
+  agendaVisibilityOptions,
   allDayRangeIso,
   eventsOnDay,
   formatEventWhen,
@@ -69,6 +70,7 @@ describe("calendar", () => {
     const event: AgendaEvent = {
       id: "e1",
       adf_id: 278,
+      federation_id: null,
       titol: "Guàrdia",
       descripcio: null,
       tipus: "guardia",
@@ -111,6 +113,21 @@ describe("calendar", () => {
     });
     expect(formatWeek("2026-12-16")).toBe("14 – 20 de desembre");
     expect(formatWeek("2026-12-30")).toBe("28 de des. – 3 de gen.");
+  });
+
+  it("ofereix les visibilitats segons el que pot gestionar qui obre el formulari", () => {
+    expect(agendaVisibilityOptions(true, false).map((option) => option.value)).toEqual([
+      "ADF_PRIVADA",
+      "TOTES_ADFS",
+    ]);
+    expect(agendaVisibilityOptions(false, true)).toEqual([
+      { value: "FEDERACIO", label: "Tota la federació" },
+    ]);
+    expect(agendaVisibilityOptions(true, true).map((option) => option.value)).toEqual([
+      "ADF_PRIVADA",
+      "TOTES_ADFS",
+      "FEDERACIO",
+    ]);
   });
 
   it("formata els esdeveniments de dia complet sense hora", () => {

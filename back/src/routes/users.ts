@@ -6,6 +6,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
+import { FederationRepository } from "../db/repositories/federationsRepository.js";
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { MqttUsersRepository } from "../db/repositories/mqttUsersRepository.js";
 import { UsersRepository, type UserUpdate } from "../db/repositories/usersRepository.js";
@@ -236,6 +237,9 @@ export function registerUserRoutes(app: FastifyInstance): void {
       }
 
       UsersRepository.update(targetId, updates);
+      if (updates.adf_id !== undefined) {
+        FederationRepository.removeMemberIfAdfChanged(targetId);
+      }
       if (username !== undefined && username !== target.username) {
         await propagateMqttRename(targetId, username);
       }

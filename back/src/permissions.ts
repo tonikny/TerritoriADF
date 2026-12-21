@@ -6,6 +6,7 @@
 import {
   ROLE_PERMISSIONS,
   ROLES,
+  effectivePermissions as sharedEffectivePermissions,
   hasPermission,
   permissionsFor as sharedPermissionsFor,
   type Permission,
@@ -28,4 +29,12 @@ export function permissionsFor(role: string): Permission[] {
   }
 
   return sharedPermissionsFor(role);
+}
+
+export function effectivePermissions(role: string, federationRole?: string | null): Permission[] {
+  if (!ROLE_PERMISSIONS[role as Role]) {
+    log.warn({ role }, "Rol desconegut: no té cap permís assignat");
+  }
+
+  return sharedEffectivePermissions(role, federationRole);
 }

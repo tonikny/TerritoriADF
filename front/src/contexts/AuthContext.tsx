@@ -1,9 +1,17 @@
 // Context d'autenticació: gestor de sessió via cookie httpOnly, exposa user/login/logout.
 // Permet a un admin "veure com" un altre rol (coordinador/voluntari) sense canviar la sessió.
+import type { Adf } from "@territoriadf/contracts/adfs";
 import type { SessionResponse, SessionUser } from "@territoriadf/contracts/users";
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import type React from "react";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useAppConfig } from "@/contexts/AppConfigContext";
 import { ApiError, request } from "@/shared/api/client";
@@ -19,6 +27,7 @@ type User = SessionUser;
 export type ViewRole = "admin" | "coordinador" | "voluntari" | "public";
 
 const VIEW_ROLE_KEY = storageKey("view_role");
+const ADFS_QUERY_HASH = hashKey(queryKeys.adfs);
 
 /** Escriu la vista «veure com» a `localStorage`, d'on la llegeix `request`. */
 function persistViewRole(role: ViewRole | null): void {
@@ -27,6 +36,25 @@ function persistViewRole(role: ViewRole | null): void {
   } else {
     localStorage.removeItem(VIEW_ROLE_KEY);
   }
+}
+
+/**
+ * Federació efectiva d'un usuari en vista «veure com»: la de l'ADF efectiva,
+ * com la de qualsevol usuari real d'aquella ADF. Si l'ADF efectiva és la del
+ * mateix admin, n'hi ha prou amb la federació que ja porta la sessió.
+ */
+function federationForViewAs(
+  rawUser: User,
+  adfId: number | null,
+  adfs: readonly Pick<Adf, "id" | "federation_id">[] | undefined,
+): number | null {
+  if (adfId === null) {
+    return null;
+  }
+  if (adfId === rawUser.adf_id) {
+    return rawUser.federation_id;
+  }
+  return adfs?.find((adf) => adf.id === adfId)?.federation_id ?? null;
 }
 
 /**
@@ -88,6 +116,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     queryFn: fetchSession,
     retry: false,
   });
+  // El catàleg d'ADFs el carrega `AdfProvider`; aquí se n'observa la caché
+  // perquè la vista «veure com» pugui derivar la federació de l'ADF efectiva
+  // sense fer una segona petició ni esperar que el provider hagi acabat.
+  const queryClient = useQueryClient();
+  const subscribeAdfs = useCallback(
+    (onStoreChange: () => void) =>
+      queryClient.getQueryCache().subscribe((event) => {
+        if (event.query.queryHash === ADFS_QUERY_HASH) {
+          onStoreChange();
+        }
+      }),
+    [queryClient],
+  );
+  const adfs = useSyncExternalStore(subscribeAdfs, () =>
+    queryClient.getQueryData<Adf[]>(queryKeys.adfs),
+  );
   const rawUser = sessionQuery.data?.user ?? null;
 
   const [viewRole, setViewRoleState] = useState<ViewRole | null>(() => {
@@ -162,9 +206,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Usuari efectiu: si l'admin "veu com" un altre rol, s'apliquen el rol i permisos d'aquell rol
-  // i l'ADF activa passa a ser la seva (com a membre d'aquesta ADF). La vista «públic»
-  // deixa l'usuari efectiu sense sessió, com un visitant.
+  // i l'ADF activa passa a ser la seva (com a membre d'aquesta ADF), amb la federació
+  // d'aquella ADF però sense el rol additiu de federació. La vista «públic» deixa
+  // l'usuari efectiu sense sessió, com un visitant.
   const viewAsRole = viewRole === "coordinador" || viewRole === "voluntari" ? viewRole : null;
+  const viewAsAdfId = rawUser ? (activeAdfId ?? rawUser.adf_id ?? null) : null;
   const user =
     viewRole === "public"
       ? null
@@ -173,7 +219,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             ...rawUser,
             role: viewAsRole,
             permissions: [...(rolePermissions?.[viewAsRole] ?? [])],
-            adf_id: rawUser.adf_id ?? activeAdfId ?? null,
+            adf_id: viewAsAdfId,
+            federation_id: federationForViewAs(rawUser, viewAsAdfId, adfs),
+            federation_role: null,
           }
         : rawUser;
 

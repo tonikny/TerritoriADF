@@ -27,7 +27,7 @@ No cal iniciar sessió. La pestanya **Seguiment** et demanarà un compte; no el 
 - **Ordinador:** el mapa ocupa l'esquerra i el panell la dreta. Els botons de les pestanyes són a dalt del panell.
 - **Mòbil:** el panell és una fulla a baix. Toca la barra per obrir-la i veuràs les pestanyes a baix de tot.
 
-Pestanyes: **ADF**, **Agenda**, **Seguiment**, **Informes** i **Més**. Dins **Més** hi tens **Usuaris**, **Ajustos** i **Ajuda**. Sense sessió, **Agenda** no surt i **Seguiment** et demanarà un compte.
+Pestanyes: **ADF**, **Agenda**, **Seguiment**, **Informes** i **Més**. Dins **Més** hi tens **Usuaris**, **Federació** (si en formes part o ets qui la gestiona), **Ajustos** i **Ajuda**. Sense sessió, **Agenda** no surt i **Seguiment** et demanarà un compte.
 
 Quan obres un hidrant o una incidència, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
 
@@ -107,11 +107,35 @@ La pestanya **Informes** té dues llistes plegables: **Hidrants** i **Incidènci
 
 <!-- min: voluntari -->
 
-Amb sessió, la pestanya **Agenda** mostra les activitats de l'ADF en un calendari mensual, una vista setmanal i una llista de **Properes**. Tria una activitat per obrir-ne la fitxa. Qui gestiona la teva ADF pot crear-ne, editar-les i esborrar-les amb **Nou esdeveniment**; la resta de persones només les consulten. Una activitat compartida amb **Totes les ADFs** també surt a les altres ADFs, però només la pot modificar qui l'ha creada.
+Amb sessió, la pestanya **Agenda** mostra les activitats de l'ADF en un calendari mensual, una vista setmanal i una llista de **Properes**. Tria una activitat per obrir-ne la fitxa. Qui gestiona la teva ADF pot crear-ne, editar-les i esborrar-les amb **Nou esdeveniment**; la resta de persones només les consulten. Una activitat compartida amb **Totes les ADFs** també surt a les altres ADFs, però només la pot modificar qui l'ha creada. Si la teva ADF és en una federació, una activitat amb visibilitat **Tota la federació** surt a l'agenda de totes les ADFs de la federació i la gestiona qui porta la federació.
 
-Al formulari, els camps de data i hora són els del navegador o del telèfon: toca el camp sencer per obrir el calendari o el selector d'hora i escriu-hi els números si cal. Marca **Tot el dia** si l'activitat no té hora; pots triar la visibilitat (**Només la meva ADF** o **Totes les ADFs**) i un **Recordatori** (des de 10 minuts fins a 1 setmana abans). El dia que toca, l'aplicació l'envia al grup de Telegram de la teva ADF. Si l'activitat és per a **Totes les ADFs**, l'avís arriba a tots els grups de Telegram que tinguin el bot configurat. En les activitats de tot el dia, el recordatori compta des de les 09:00 del matí.
+Al formulari, els camps de data i hora són els del navegador o del telèfon: toca el camp sencer per obrir el calendari o el selector d'hora i escriu-hi els números si cal. Marca **Tot el dia** si l'activitat no té hora; pots triar la visibilitat (**Només la meva ADF** o **Totes les ADFs**, i **Tota la federació** si formes part de la gestió de la federació) i un **Recordatori** (des de 10 minuts fins a 1 setmana abans). El dia que toca, l'aplicació l'envia al grup de Telegram de la teva ADF. Si l'activitat és per a **Totes les ADFs**, l'avís arriba a tots els grups de Telegram que tinguin el bot configurat; si és **Tota la federació**, només als grups de les ADFs de la federació. En les activitats de tot el dia, el recordatori compta des de les 09:00 del matí.
 
 ---
+
+## Federació i comunicats {#federacio}
+
+<!-- min: voluntari -->
+
+Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació. Aquesta pestanya no té cap llista d'ADFs: les ADFs de la federació es trien a la fitxa de la federació, en crear-la o en editar-la.
+
+- Els comunicats generals els veu tothom qui és en una ADF de la federació. Si un comunicat és per a una ADF concreta, només el veuen els usuaris d'aquella ADF; qui gestiona la federació els veu tots.
+- Els esdeveniments d'agenda amb visibilitat **Tota la federació** surten a l'agenda de totes les ADFs de la federació. Els veu tothom que és en una ADF de la federació; els gestiona qui porta la federació.
+- Si canvies a una altra ADF de la federació des del selector d'ADF de l'app, només en veuràs les activitats compartides (**Totes les ADFs** i **Tota la federació**), mai les privades, i no les podràs modificar des d'allà.
+- Les incidències públiques i les compartides amb totes les ADFs també es veuen, però no les privades d'una altra ADF.
+- Qui gestiona la federació també pot crear esdeveniments de federació des de l'**Agenda** de la seva ADF: a **Visibilitat** hi tria **Tota la federació**.
+- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat. Al formulari pot triar si el comunicat és per a totes les ADFs de la federació o només per a una ADF concreta.
+
+## Gestionar federacions (admin) {#gestionar-federacions}
+
+<!-- min: admin -->
+
+A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera. En crear o editar un comunicat pots triar l'**ADF destinatària** (o totes les ADFs de la federació).
+
+1. Crea una federació escrivint-ne el nom i prem **Crea**. La fitxa nova s'obre en edició: prem **Afegir ADFs**, marca les ADFs (una ADF només pot ser en una federació) i prem **Desa**.
+2. A la fitxa de la federació, prem el llapis per canviar-ne el nom. Per canviar les ADFs, prem **Canvia les ADFs**, marca o desmarca les que calgui i desa.
+3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació i els comunicats destinats només a aquella ADF s'esborren.
+4. La paperera esborra la federació; les ADFs es queden sense federació i els comunicats i els esdeveniments d'agenda de federació s'esborren.
 
 ## 8. Ajustos {#ajustos}
 
@@ -565,6 +589,7 @@ A la targeta de dalt de **Més → Usuaris** tens el selector **Veure com**. Ser
 - **Públic (sense sessió)** mostra el mapa tal com el veu qui no ha entrat: només dades públiques i cap acció d'edició.
 - Torna a **Administrador** per recuperar els teus permisos. Amb la vista pública, el formulari d'entrada queda desactivat i el selector és a **Més → Usuaris**.
 - Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
+- Si l'ADF activa és en una federació, la vista de coordinador o voluntari també en veu els comunicats i els esdeveniments d'agenda de federació, però no els pot gestionar.
 
 ---
 

@@ -3,7 +3,12 @@ import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 
 import { Glyph } from "@/shared/ui/Glyphs";
 import { dangerButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
-import { TIPUS_LABELS, formatEventWhen, formatRecordatori } from "@/utils/agenda/calendar";
+import {
+  TIPUS_LABELS,
+  VISIBILITAT_LABELS,
+  formatEventWhen,
+  formatRecordatori,
+} from "@/utils/agenda/calendar";
 
 export function AgendaEventDetail({
   event,
@@ -56,9 +61,7 @@ export function AgendaEventDetail({
           </>
         )}
         <dt className="text-muted">Visibilitat</dt>
-        <dd className="m-0 text-ink">
-          {event.visibilitat === "TOTES_ADFS" ? "Totes les ADFs" : "Només la meva ADF"}
-        </dd>
+        <dd className="m-0 text-ink">{VISIBILITAT_LABELS[event.visibilitat]}</dd>
         {event.recordatori_minuts !== null && (
           <>
             <dt className="text-muted">Recordatori</dt>

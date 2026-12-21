@@ -1,6 +1,13 @@
 import { lazy, Suspense, useEffect, useRef } from "react";
+import { can } from "@territoriadf/contracts/permissions";
 
-import { loadAjudaTab, loadConfigTab, loadUsuarisTab } from "@/components/panel/tabModules";
+import {
+  loadAjudaTab,
+  loadConfigTab,
+  loadFederacioTab,
+  loadUsuarisTab,
+} from "@/components/panel/tabModules";
+import { useAuth } from "@/contexts/AuthContext";
 import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
@@ -9,10 +16,11 @@ import { iconButtonClass } from "@/styles/uiStyles";
 import { storageKey } from "@/utils/storageKeys";
 
 const UsuarisTab = lazy(() => loadUsuarisTab().then((m) => ({ default: m.UsuarisTab })));
+const FederacioTab = lazy(() => loadFederacioTab().then((m) => ({ default: m.FederacioTab })));
 const ConfigTab = lazy(() => loadConfigTab().then((m) => ({ default: m.ConfigTab })));
 const AjudaTab = lazy(() => loadAjudaTab().then((m) => ({ default: m.AjudaTab })));
 
-type SubId = "usuaris" | "config" | "ajuda";
+type SubId = "usuaris" | "federacio" | "config" | "ajuda";
 
 const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }[] = [
   {
@@ -20,6 +28,12 @@ const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }
     label: "Usuaris",
     description: "Sessió, compte i gestió d'usuaris",
     glyph: "users",
+  },
+  {
+    id: "federacio",
+    label: "Federació",
+    description: "Comunicats i gestió de federacions",
+    glyph: "megaphone",
   },
   {
     id: "config",
@@ -51,8 +65,15 @@ export function MesTab({
   engineChoice?: EngineChoice | undefined;
   onEngineChange?: ((choice: EngineChoice) => void) | undefined;
 } = {}) {
+  const { user } = useAuth();
+  const items = ITEMS.filter(
+    (item) =>
+      item.id !== "federacio" ||
+      (user !== null &&
+        (user.federation_id !== null || can(user.permissions, "manage_federations"))),
+  );
   const [storedOpen, setOpen] = useLocalStorage<SubId | null>(storageKey("mes_subtab"), null);
-  const open = ITEMS.some((item) => item.id === storedOpen) ? storedOpen : null;
+  const open = items.some((item) => item.id === storedOpen) ? storedOpen : null;
   const containerRef = useRef<HTMLDivElement>(null);
   /** Subpanell que ha d'endur-se el focus en tornar a la llista. */
   const returnFocusRef = useRef<SubId | null>(null);
@@ -98,7 +119,7 @@ export function MesTab({
     return () => document.removeEventListener("keydown", onKeyDown, true);
   }, [open, setOpen]);
 
-  const activeItem = ITEMS.find((item) => item.id === open);
+  const activeItem = items.find((item) => item.id === open);
 
   return (
     <div className="p-4" ref={containerRef}>
@@ -118,6 +139,7 @@ export function MesTab({
           </div>
           <Suspense fallback={<p className="text-sm text-muted">Carregant…</p>}>
             {open === "usuaris" && <UsuarisTab />}
+            {open === "federacio" && <FederacioTab />}
             {open === "config" && (
               <ConfigTab
                 engine={engine}
@@ -132,7 +154,7 @@ export function MesTab({
         <>
           <h3 className="panel-title mb-3">Més</h3>
           <div className="flex flex-col gap-2">
-            {ITEMS.map((item) => (
+            {items.map((item) => (
               <button
                 key={item.id}
                 type="button"

@@ -10,91 +10,33 @@ import {
   type AgendaEventUpdate,
 } from "@territoriadf/contracts/agenda";
 
-import { AgendaRepository } from "../db/repositories/agendaRepository.js";
-import { BadRequestError, ForbiddenError, NotFoundError } from "../errors.js";
+import { AdfsRepository } from "../db/repositories/adfsRepository.js";
+import {
+  AgendaRepository,
+  type AgendaEventInternalUpdate,
+} from "../db/repositories/agendaRepository.js";
+import { BadRequestError, NotFoundError } from "../errors.js";
 import {
   ADF_FROM_QUERY,
   ADF_FROM_QUERY_OR_BODY,
   requireAdfScope,
+  requireAnyPermission,
   requireAuth,
+  requireComputedPermission,
+  requireFederationAdfScope,
   requirePermission,
 } from "../plugins/authorize.js";
+import {
+  assertManageable,
+  assertRange,
+  assertVisibilityChange,
+  changesBetween,
+  findAgendaOrThrow,
+} from "../services/agendaPolicy.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 
 const idParamsSchema = z.object({ id: z.string().min(1) });
-
-type Requester = { id: string; role: string; adf_id: number | null };
-
-const AUDITED_FIELDS = [
-  "titol",
-  "descripcio",
-  "tipus",
-  "inici",
-  "fi",
-  "tot_el_dia",
-  "lloc",
-  "visibilitat",
-  "recordatori_minuts",
-] as const;
-
-function assertRange(inici: string, fi: string): void {
-  if (Date.parse(fi) < Date.parse(inici)) {
-    throw new BadRequestError(
-      "La data de fi ha de ser igual o posterior a la d'inici",
-      "BAD_REQUEST",
-    );
-  }
-}
-
-/** Només l'ADF creadora o l'admin poden editar o esborrar un esdeveniment. */
-function assertManageable(event: AgendaEvent, requester: Requester): void {
-  if (requester.role === "admin") {
-    return;
-  }
-  if (requester.adf_id !== null && event.adf_id === requester.adf_id) {
-    return;
-  }
-  if (event.visibilitat === "TOTES_ADFS") {
-    throw new ForbiddenError(
-      "Només l'ADF creadora o l'admin poden modificar aquest esdeveniment",
-      "AGENDA_FORBIDDEN",
-    );
-  }
-  // Privat d'una altra ADF: no se'n revela l'existència.
-  throw new NotFoundError("Esdeveniment no trobat", "AGENDA_NOT_FOUND");
-}
-
-function textOrNull(value: unknown): string | null {
-  return value === null || value === undefined ? null : String(value);
-}
-
-function changesBetween(
-  before: AgendaEvent | null,
-  after: AgendaEvent,
-): Array<{
-  field: string;
-  from: string | null;
-  to: string | null;
-}> {
-  const changes: Array<{ field: string; from: string | null; to: string | null }> = [];
-  for (const field of AUDITED_FIELDS) {
-    const from = before ? textOrNull(before[field]) : null;
-    const to = textOrNull(after[field]);
-    if (from !== to) {
-      changes.push({ field, from, to });
-    }
-  }
-  return changes;
-}
-
-function findOrThrow(id: string): AgendaEvent {
-  const event = AgendaRepository.findById(id);
-  if (!event) {
-    throw new NotFoundError("Esdeveniment no trobat", "AGENDA_NOT_FOUND");
-  }
-  return event;
-}
 
 export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = defaultDeps): void {
   const typed = app.withTypeProvider<ZodTypeProvider>();
@@ -105,7 +47,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
       preHandler: [
         requireAuth,
         requirePermission("view_agenda"),
-        requireAdfScope(ADF_FROM_QUERY, { required: true }),
+        requireFederationAdfScope(ADF_FROM_QUERY, { required: true }),
       ],
       schema: {
         tags: ["agenda"],
@@ -119,11 +61,17 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         throw new BadRequestError("No s'ha pogut identificar l'ADF", "ADF_NOT_IDENTIFIED");
       }
       assertRange(request.query.des_de, request.query.fins_a);
+      const user = request.authUser!;
       const events = AgendaRepository.findInRange({
         adfId,
+        federationId: AdfsRepository.findFederationId(adfId),
         from: request.query.des_de,
         to: request.query.fins_a,
         tipus: request.query.tipus,
+        // El rol de federació llegeix una altra ADF de la seva federació, però
+        // només els esdeveniments compartits (`TOTES_ADFS` i `FEDERACIO`),
+        // mai els privats.
+        includePrivate: user.role === "admin" || user.adf_id === adfId,
       });
       return reply.send(events);
     },
@@ -134,7 +82,11 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
     {
       preHandler: [
         requireAuth,
-        requirePermission("manage_agenda"),
+        requireComputedPermission((request) =>
+          (request.body as { visibilitat?: unknown } | undefined)?.visibilitat === "FEDERACIO"
+            ? "manage_federation_agenda"
+            : "manage_agenda",
+        ),
         requireAdfScope(ADF_FROM_QUERY_OR_BODY, { required: true }),
       ],
       schema: {
@@ -151,10 +103,22 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         throw new BadRequestError("No s'ha pogut identificar l'ADF", "ADF_NOT_IDENTIFIED");
       }
       assertRange(request.body.inici, request.body.fi);
+      const visibilitat = request.body.visibilitat ?? "ADF_PRIVADA";
+      let federationId: number | null = null;
+      if (visibilitat === "FEDERACIO") {
+        federationId = AdfsRepository.findFederationId(adfId);
+        if (federationId === null) {
+          throw new BadRequestError(
+            "L'ADF no pertany a cap federació",
+            "AGENDA_FEDERATION_REQUIRED",
+          );
+        }
+      }
       const timestamp = deps.clock.nowIso();
       const event: AgendaEvent = {
         id: randomUUID(),
         adf_id: adfId,
+        federation_id: federationId,
         titol: request.body.titol,
         descripcio: request.body.descripcio ?? null,
         tipus: request.body.tipus,
@@ -162,7 +126,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         fi: request.body.fi,
         tot_el_dia: request.body.tot_el_dia ?? false,
         lloc: request.body.lloc ?? null,
-        visibilitat: request.body.visibilitat ?? "ADF_PRIVADA",
+        visibilitat,
         recordatori_minuts: request.body.recordatori_minuts ?? null,
         creat_per: user.id,
         creat_at: timestamp,
@@ -186,7 +150,12 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
     {
       preHandler: [
         requireAuth,
-        requirePermission("manage_agenda"),
+        requireComputedPermission((request) =>
+          (request.body as { visibilitat?: unknown } | undefined)?.visibilitat === "FEDERACIO"
+            ? "manage_federation_agenda"
+            : null,
+        ),
+        requireAnyPermission(["manage_agenda", "manage_federation_agenda"]),
         requireAdfScope(ADF_FROM_QUERY_OR_BODY),
       ],
       schema: {
@@ -199,9 +168,27 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
     },
     async (request, reply) => {
       const user = request.authUser!;
-      const existing = findOrThrow(request.params.id);
+      const existing = findAgendaOrThrow(request.params.id);
       assertManageable(existing, user);
       const body: Partial<AgendaEventUpdate> = request.body;
+      assertVisibilityChange(existing, body.visibilitat ?? existing.visibilitat, user);
+      const update: AgendaEventInternalUpdate = { ...body };
+      if (body.visibilitat === "FEDERACIO" && existing.visibilitat !== "FEDERACIO") {
+        const federationId = AdfsRepository.findFederationId(existing.adf_id);
+        if (federationId === null) {
+          throw new BadRequestError(
+            "L'ADF de l'esdeveniment no pertany a cap federació",
+            "AGENDA_FEDERATION_REQUIRED",
+          );
+        }
+        update.federation_id = federationId;
+      } else if (
+        body.visibilitat !== undefined &&
+        body.visibilitat !== "FEDERACIO" &&
+        existing.visibilitat === "FEDERACIO"
+      ) {
+        update.federation_id = null;
+      }
       const nextInici = body.inici ?? existing.inici;
       const nextFi = body.fi ?? existing.fi;
       assertRange(nextInici, nextFi);
@@ -210,7 +197,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         (body.inici !== undefined && body.inici !== existing.inici) ||
         (body.recordatori_minuts !== undefined &&
           body.recordatori_minuts !== existing.recordatori_minuts);
-      const updated = AgendaRepository.update(existing.id, body, deps.clock.nowIso(), {
+      const updated = AgendaRepository.update(existing.id, update, deps.clock.nowIso(), {
         resetReminder,
       });
       if (!updated) {
@@ -233,7 +220,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
     {
       preHandler: [
         requireAuth,
-        requirePermission("manage_agenda"),
+        requireAnyPermission(["manage_agenda", "manage_federation_agenda"]),
         requireAdfScope(ADF_FROM_QUERY_OR_BODY),
       ],
       schema: {
@@ -245,7 +232,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
     },
     async (request, reply) => {
       const user = request.authUser!;
-      const existing = findOrThrow(request.params.id);
+      const existing = findAgendaOrThrow(request.params.id);
       assertManageable(existing, user);
       AgendaRepository.delete(existing.id);
       audit(request, {

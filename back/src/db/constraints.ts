@@ -14,6 +14,7 @@ import {
   AGENDA_VISIBILITATS,
 } from "@territoriadf/contracts/agenda";
 import { AUDIT_ENTITIES } from "@territoriadf/contracts/audit";
+import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 /**
@@ -34,6 +35,12 @@ type Cols<TKeys extends string> = Record<TKeys, SQLiteColumn>;
 
 const inList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(", "));
+
+export function adfConstraints(t: Cols<"federation_id">) {
+  return {
+    federationIdx: index("idx_adfs_federation").on(t.federation_id),
+  };
+}
 
 export function hidrantConstraints(t: Cols<"adf_id" | "osm_id" | "sync_status" | "lat" | "lon">) {
   return {
@@ -236,15 +243,28 @@ export function jobConstraints(t: Cols<"kind" | "status" | "idempotency_key" | "
 
 export function agendaEventConstraints(
   t: Cols<
-    "adf_id" | "tipus" | "visibilitat" | "tot_el_dia" | "inici" | "fi" | "recordatori_minuts"
+    | "adf_id"
+    | "federation_id"
+    | "tipus"
+    | "visibilitat"
+    | "tot_el_dia"
+    | "inici"
+    | "fi"
+    | "recordatori_minuts"
   >,
 ) {
   return {
     adfIniciIdx: index("idx_agenda_events_adf_inici").on(t.adf_id, t.inici),
+    federationIniciIdx: index("idx_agenda_events_federation_inici").on(t.federation_id, t.inici),
     tipusCheck: check("agenda_events_tipus_check", sql`${t.tipus} IN (${inList(AGENDA_TIPUS)})`),
     visibilitatCheck: check(
       "agenda_events_visibilitat_check",
       sql`${t.visibilitat} IN (${inList(AGENDA_VISIBILITATS)})`,
+    ),
+    // Un esdeveniment de federació necessita federació, i només ells en porten.
+    federacioCheck: check(
+      "agenda_events_federacio_check",
+      sql`(${t.visibilitat} = 'FEDERACIO' AND ${t.federation_id} IS NOT NULL) OR (${t.visibilitat} <> 'FEDERACIO' AND ${t.federation_id} IS NULL)`,
     ),
     totElDiaCheck: check("agenda_events_tot_el_dia_check", sql`${t.tot_el_dia} IN (0, 1)`),
     // El text ISO UTC en compara bé: una activitat no pot acabar abans de començar.
@@ -253,6 +273,30 @@ export function agendaEventConstraints(
       "agenda_events_recordatori_check",
       sql`${t.recordatori_minuts} IS NULL OR (${t.recordatori_minuts} >= 1 AND ${t.recordatori_minuts} <= ${sql.raw(String(AGENDA_REMINDER_MAX_MINUTES))})`,
     ),
+  };
+}
+
+export function federationMemberConstraints(t: Cols<"federation_id" | "role">) {
+  return {
+    federationIdx: index("idx_federation_members_federation").on(t.federation_id),
+    roleCheck: check(
+      "federation_members_role_check",
+      sql`${t.role} IN (${inList(FEDERATION_ROLES)})`,
+    ),
+  };
+}
+
+export function federationAnnouncementConstraints(
+  t: Cols<"federation_id" | "adf_id" | "creat_at" | "titol" | "cos">,
+) {
+  return {
+    federationCreatedIdx: index("idx_federation_announcements_federation_created").on(
+      t.federation_id,
+      t.creat_at,
+    ),
+    adfIdx: index("idx_federation_announcements_adf").on(t.adf_id),
+    titolCheck: check("federation_announcements_titol_check", sql`length(trim(${t.titol})) > 0`),
+    cosCheck: check("federation_announcements_cos_check", sql`length(trim(${t.cos})) > 0`),
   };
 }
 
