@@ -119,7 +119,7 @@ A sota del calendari hi ha la llista **Tasques**: cada tasca té títol, descrip
 
 <!-- min: voluntari -->
 
-Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació. Aquesta pestanya no té cap llista d'ADFs: les ADFs de la federació es trien a la fitxa de la federació, en crear-la o en editar-la.
+Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació. Aquesta pestanya no té cap llista d'ADFs: les ADFs de la federació es trien a la fitxa de la federació, en crear-la o en editar-la. A la llista, cada comunicat mostra només les primeres línies del text; si és llarg, prem **Més…** per llegir-lo sencer i **Menys** per plegar-lo.
 
 - Els comunicats generals els veu tothom qui és en una ADF de la federació. Si un comunicat és per a una ADF concreta, només el veuen els usuaris d'aquella ADF; qui gestiona la federació els veu tots.
 - Els esdeveniments d'agenda amb visibilitat **Tota la federació** surten a l'agenda de totes les ADFs de la federació. Els veu tothom que és en una ADF de la federació; els gestiona qui porta la federació.
@@ -132,7 +132,7 @@ Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobar�
 
 <!-- min: admin -->
 
-A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera. En crear o editar un comunicat pots triar l'**ADF destinatària** (o totes les ADFs de la federació).
+A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**; la targeta del subpanell ho indica només per a l'admin. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera. En crear o editar un comunicat pots triar l'**ADF destinatària** (o totes les ADFs de la federació).
 
 1. Crea una federació escrivint-ne el nom i prem **Crea**. La fitxa nova s'obre en edició: prem **Afegir ADFs**, marca les ADFs (una ADF només pot ser en una federació) i prem **Desa**.
 2. A la fitxa de la federació, prem el llapis per canviar-ne el nom. Per canviar les ADFs, prem **Canvia les ADFs**, marca o desmarca les que calgui i desa.

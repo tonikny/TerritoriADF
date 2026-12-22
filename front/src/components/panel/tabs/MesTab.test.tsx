@@ -31,11 +31,14 @@ describe("MesTab", () => {
     expect(screen.getByRole("button", { name: /Ajuda/ })).toBeTruthy();
   });
 
-  it("mostra Federació si l'usuari hi pertany o és admin", async () => {
+  it("mostra Federació si l'usuari hi pertany, sense esmentar la gestió", async () => {
     auth.user = { federation_id: 1, permissions: ["manage_federation_announcements"] };
     render(<MesTab />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Federació/ }));
+    const button = screen.getByRole("button", { name: /Federació/ });
+    expect(button.textContent).toContain("Comunicats de la federació");
+    expect(button.textContent).not.toContain("gestió de federacions");
+    fireEvent.click(button);
     expect(await screen.findByText("Contingut federació")).toBeTruthy();
   });
 
@@ -43,7 +46,8 @@ describe("MesTab", () => {
     auth.user = { federation_id: null, permissions: ["manage_federations"] };
     render(<MesTab />);
 
-    expect(screen.getByRole("button", { name: /Federació/ })).toBeTruthy();
+    const button = screen.getByRole("button", { name: /Federació/ });
+    expect(button.textContent).toContain("Comunicats i gestió de federacions");
   });
 
   it("amaga Federació si l'usuari no té federació ni pot gestionar-ne", () => {

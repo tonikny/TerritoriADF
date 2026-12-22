@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
@@ -14,6 +14,48 @@ function formatDate(iso: string): string {
     return iso;
   }
   return date.toLocaleString("ca-ES", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/** Text del comunicat: tres línies amb un botó per desplegar-lo si és llarg. */
+function AnnouncementBody({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [clamped, setClamped] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || expanded) {
+      return;
+    }
+    const check = () => setClamped(element.scrollHeight > element.clientHeight + 1);
+    check();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(check);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+
+  return (
+    <>
+      <p
+        ref={ref}
+        className={`m-0 mt-2 text-sm text-ink whitespace-pre-wrap ${expanded ? "" : "line-clamp-3"}`}
+      >
+        {text}
+      </p>
+      {clamped && (
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          className="m-0 mt-1 p-0 bg-transparent border-0 text-xs font-semibold text-primary cursor-pointer hover:underline"
+        >
+          {expanded ? "Menys" : "Més…"}
+        </button>
+      )}
+    </>
+  );
 }
 
 /** Comunicats de la federació de l'usuari (o de la federació triada per l'admin). */
@@ -110,9 +152,12 @@ export function FederationAnnouncements({
       )}
 
       {announcements.map((announcement) => (
-        <article key={announcement.id} className="border border-border rounded-lg p-3 bg-white">
-          <div className="flex items-start justify-between gap-2">
-            <h5 className="m-0 text-sm font-semibold text-ink">{announcement.titol}</h5>
+        <article
+          key={announcement.id}
+          className="border border-border border-l-2 border-l-primary rounded-xl bg-white overflow-hidden"
+        >
+          <div className="flex items-start justify-between gap-2 bg-primary/20 px-4 py-2.5">
+            <h5 className="m-0 text-base font-bold text-ink">{announcement.titol}</h5>
             {canManage && (
               <div className="flex shrink-0 gap-1.5">
                 <button
@@ -136,18 +181,20 @@ export function FederationAnnouncements({
               </div>
             )}
           </div>
-          <p className="m-0 mt-1 text-xs text-muted">
-            {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
-            {announcement.adf_id !== null && (
-              <>
-                {" · "}
-                {announcement.adf_nom
-                  ? `Per a ${adfLabel(announcement.adf_id, announcement.adf_nom)}`
-                  : `Per a l'ADF ${announcement.adf_id}`}
-              </>
-            )}
-          </p>
-          <p className="m-0 mt-2 text-sm text-ink whitespace-pre-wrap">{announcement.cos}</p>
+          <div className="px-4 py-3">
+            <p className="m-0 text-xs text-muted">
+              {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
+              {announcement.adf_id !== null && (
+                <>
+                  {" · "}
+                  {announcement.adf_nom
+                    ? `Per a ${adfLabel(announcement.adf_id, announcement.adf_nom)}`
+                    : `Per a l'ADF ${announcement.adf_id}`}
+                </>
+              )}
+            </p>
+            <AnnouncementBody text={announcement.cos} />
+          </div>
         </article>
       ))}
     </section>

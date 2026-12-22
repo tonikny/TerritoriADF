@@ -77,13 +77,31 @@ describe("FederationAnnouncements", () => {
     expect(screen.getByText("Comunicats")).toBeTruthy();
     expect(screen.getByText("Federació del Berguedà")).toBeTruthy();
     expect(screen.getByText("Assemblea comarcal")).toBeTruthy();
-    expect(screen.getByText("Diumenge a les deu al local de l'ADF.")).toBeTruthy();
+    expect(screen.getByText("Diumenge a les deu al local de l'ADF.").className).toContain(
+      "line-clamp-3",
+    );
     expect(screen.getByText(/278\/001/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Nou comunicat" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Editar el comunicat/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Esborrar el comunicat/ })).toBeNull();
     // La pestanya no té cap llista d'ADFs per canviar d'ADF activa.
     expect(screen.queryByText("ADFs federades")).toBeNull();
+  });
+
+  it("desplega i plega el text llarg amb Més i Menys", () => {
+    state.announcements = [ROW];
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    const body = screen.getByText(ROW.cos);
+    expect(body.className).toContain("line-clamp-3");
+    fireEvent.click(screen.getByRole("button", { name: "Més…" }));
+    expect(body.className).not.toContain("line-clamp-3");
+
+    fireEvent.click(screen.getByRole("button", { name: "Menys" }));
+    expect(body.className).toContain("line-clamp-3");
+    expect(screen.queryByRole("button", { name: "Menys" })).toBeNull();
   });
 
   it("mostra l'ADF destinatària quan el comunicat és per a una ADF concreta", () => {
