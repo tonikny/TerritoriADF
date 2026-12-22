@@ -6,7 +6,17 @@ import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { iconButtonClass, primaryButtonClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
+import { announcementAttachmentUrl } from "./api";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
+
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("No s'ha pogut llegir el fitxer"));
+    reader.readAsDataURL(file);
+  });
+}
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
@@ -81,18 +91,52 @@ export function FederationAnnouncements({
   const submit = async (input: AnnouncementInput) => {
     setSubmitting(true);
     try {
+      const { attachment: file, ...payload } = input;
+      let saved: FederationAnnouncement;
       if (form === "new") {
-        await mutations.create.mutateAsync(input);
+        saved = await mutations.create.mutateAsync(payload);
         toast.success("Comunicat creat.");
       } else if (form) {
-        await mutations.update.mutateAsync({ id: form.id, input });
+        saved = await mutations.update.mutateAsync({ id: form.id, input: payload });
         toast.success("Comunicat actualitzat.");
+      } else {
+        return;
+      }
+      if (file) {
+        await mutations.uploadAttachment.mutateAsync({
+          id: saved.id,
+          input: {
+            filename: file.name,
+            mime_type: file.type,
+            data_base64: await fileToBase64(file),
+          },
+        });
       }
       setForm(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No s'ha pogut desar el comunicat.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const markRead = async (announcement: FederationAnnouncement) => {
+    try {
+      await mutations.markRead.mutateAsync(announcement.id);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No s'ha pogut marcar com a llegit.");
+    }
+  };
+
+  const removeAttachment = async (announcement: FederationAnnouncement) => {
+    if (!window.confirm(`Treure l'adjunt del comunicat «${announcement.titol}»?`)) {
+      return;
+    }
+    try {
+      await mutations.removeAttachment.mutateAsync(announcement.id);
+      toast.success("Adjunt esborrat.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No s'ha pogut esborrar l'adjunt.");
     }
   };
 
@@ -116,7 +160,14 @@ export function FederationAnnouncements({
         </h4>
         <AnnouncementForm
           initial={
-            form === "new" ? undefined : { titol: form.titol, cos: form.cos, adf_id: form.adf_id }
+            form === "new"
+              ? undefined
+              : {
+                  titol: form.titol,
+                  cos: form.cos,
+                  adf_id: form.adf_id,
+                  attachment: form.attachment,
+                }
           }
           adfs={federation?.adfs ?? []}
           submitting={submitting}
@@ -157,7 +208,14 @@ export function FederationAnnouncements({
           className="border border-border border-l-2 border-l-primary rounded-xl bg-white overflow-hidden"
         >
           <div className="flex items-start justify-between gap-2 bg-primary/20 px-4 py-2.5">
-            <h5 className="m-0 text-base font-bold text-ink">{announcement.titol}</h5>
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <h5 className="m-0 text-base font-bold text-ink">{announcement.titol}</h5>
+              {announcement.read_at === null && (
+                <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
+                  Nou
+                </span>
+              )}
+            </div>
             {canManage && (
               <div className="flex shrink-0 gap-1.5">
                 <button
@@ -192,7 +250,40 @@ export function FederationAnnouncements({
                     : `Per a l'ADF ${announcement.adf_id}`}
                 </>
               )}
+              {canManage && ` · Llegit per ${announcement.read_count}`}
             </p>
+            {(announcement.attachment !== null || announcement.read_at === null) && (
+              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                {announcement.attachment !== null && (
+                  <a
+                    href={announcementAttachmentUrl(federationId, announcement.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-primary hover:underline"
+                  >
+                    📎 {announcement.attachment.filename}
+                  </a>
+                )}
+                {canManage && announcement.attachment !== null && (
+                  <button
+                    type="button"
+                    onClick={() => void removeAttachment(announcement)}
+                    className="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-alert hover:underline"
+                  >
+                    Treu l'adjunt
+                  </button>
+                )}
+                {announcement.read_at === null && (
+                  <button
+                    type="button"
+                    onClick={() => void markRead(announcement)}
+                    className="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-primary hover:underline"
+                  >
+                    Marca com a llegit
+                  </button>
+                )}
+              </div>
+            )}
             <AnnouncementBody text={announcement.cos} />
           </div>
         </article>

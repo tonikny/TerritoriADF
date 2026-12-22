@@ -6,7 +6,14 @@ const auth = vi.hoisted(() => ({
   user: null as { federation_id: number | null; permissions: string[] } | null,
 }));
 
+const federationState = vi.hoisted(() => ({ unread: 0 }));
+
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: auth.user }) }));
+vi.mock("@/features/federations/useFederations", () => ({
+  useMyFederation: () => ({
+    data: { federation: null, unread_announcements: federationState.unread },
+  }),
+}));
 vi.mock("@/components/panel/tabModules", () => ({
   loadUsuarisTab: () => Promise.resolve({ UsuarisTab: () => <div>Contingut usuaris</div> }),
   loadFederacioTab: () => Promise.resolve({ FederacioTab: () => <div>Contingut federació</div> }),
@@ -20,6 +27,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   auth.user = null;
+  federationState.unread = 0;
 });
 
 describe("MesTab", () => {
@@ -40,6 +48,14 @@ describe("MesTab", () => {
     expect(button.textContent).not.toContain("gestió de federacions");
     fireEvent.click(button);
     expect(await screen.findByText("Contingut federació")).toBeTruthy();
+  });
+
+  it("mostra el comptador de comunicats nous a la targeta Federació", () => {
+    federationState.unread = 3;
+    auth.user = { federation_id: 1, permissions: [] };
+    render(<MesTab />);
+
+    expect(screen.getByLabelText("3 comunicats nous")).toBeTruthy();
   });
 
   it("mostra Federació a l'admin encara que no tingui federació pròpia", () => {

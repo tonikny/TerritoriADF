@@ -7,13 +7,16 @@ import {
   createAnnouncement,
   createFederation,
   deleteAnnouncement,
+  deleteAnnouncementAttachment,
   deleteFederation,
   getAnnouncements,
   getFederations,
   getMyFederation,
+  markAnnouncementRead,
   removeFederationMember,
   updateAnnouncement,
   updateFederation,
+  uploadAnnouncementAttachment,
 } from "./api";
 
 export function useMyFederation(enabled = true) {
@@ -40,15 +43,24 @@ export function useAnnouncementMutations(federationId: number | null) {
   const queryClient = useQueryClient();
   const key = queryKeys.federationAnnouncements(federationId, viewerKey(user));
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: key });
+  // També refresca la federació de la sessió: el comptador de comunicats nous
+  // de la targeta de «Més» en surt.
+  const invalidate = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: ["federation"] }),
+    ]);
+  };
+  const requireFederationId = () => {
+    if (federationId === null) {
+      throw new Error("No hi ha cap federació");
+    }
+    return federationId;
+  };
 
   const create = useMutation({
-    mutationFn: (input: { titol: string; cos: string; adf_id?: number | null }) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return createAnnouncement(federationId, input);
-    },
+    mutationFn: (input: { titol: string; cos: string; adf_id?: number | null }) =>
+      createAnnouncement(requireFederationId(), input),
     onSuccess: invalidate,
   });
 
@@ -59,26 +71,37 @@ export function useAnnouncementMutations(federationId: number | null) {
     }: {
       id: string;
       input: { titol?: string; cos?: string; adf_id?: number | null };
-    }) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return updateAnnouncement(federationId, id, input);
-    },
+    }) => updateAnnouncement(requireFederationId(), id, input),
     onSuccess: invalidate,
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return deleteAnnouncement(federationId, id);
-    },
+    mutationFn: (id: string) => deleteAnnouncement(requireFederationId(), id),
     onSuccess: invalidate,
   });
 
-  return { create, update, remove };
+  const markRead = useMutation({
+    mutationFn: (id: string) => markAnnouncementRead(requireFederationId(), id),
+    onSuccess: invalidate,
+  });
+
+  const uploadAttachment = useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: { filename: string; mime_type: string; data_base64: string };
+    }) => uploadAnnouncementAttachment(requireFederationId(), id, input),
+    onSuccess: invalidate,
+  });
+
+  const removeAttachment = useMutation({
+    mutationFn: (id: string) => deleteAnnouncementAttachment(requireFederationId(), id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, remove, markRead, uploadAttachment, removeAttachment };
 }
 
 export function useFederationsAdmin(enabled: boolean) {

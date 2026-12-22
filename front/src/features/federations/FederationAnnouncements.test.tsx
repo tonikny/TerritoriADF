@@ -18,6 +18,9 @@ const mutations = vi.hoisted(() => ({
   create: { mutateAsync: vi.fn() },
   update: { mutateAsync: vi.fn() },
   remove: { mutateAsync: vi.fn() },
+  markRead: { mutateAsync: vi.fn() },
+  uploadAttachment: { mutateAsync: vi.fn() },
+  removeAttachment: { mutateAsync: vi.fn() },
 }));
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -58,6 +61,9 @@ const ROW: FederationAnnouncement = {
   autor: "278/001",
   creat_at: "2026-12-19T10:00:00.000Z",
   actualitzat_at: "2026-12-19T10:00:00.000Z",
+  read_at: null,
+  read_count: 1,
+  attachment: null,
 };
 
 afterEach(() => {
@@ -102,6 +108,83 @@ describe("FederationAnnouncements", () => {
     fireEvent.click(screen.getByRole("button", { name: "Menys" }));
     expect(body.className).toContain("line-clamp-3");
     expect(screen.queryByRole("button", { name: "Menys" })).toBeNull();
+  });
+
+  it("marca un comunicat com a llegit i mostra el comptador de llegits a qui gestiona", async () => {
+    state.announcements = [{ ...ROW, read_count: 3 }];
+    mutations.markRead.mutateAsync.mockResolvedValue(undefined);
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    expect(screen.getByText("Nou")).toBeTruthy();
+    expect(screen.getByText(/Llegit per 3/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Marca com a llegit" }));
+    await waitFor(() => expect(mutations.markRead.mutateAsync).toHaveBeenCalledWith("a1"));
+  });
+
+  it("un comunicat ja llegit no surt com a nou ni es pot marcar", () => {
+    state.announcements = [{ ...ROW, read_at: "2026-12-19T11:00:00.000Z", read_count: 3 }];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    expect(screen.queryByText("Nou")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Marca com a llegit" })).toBeNull();
+    expect(screen.queryByText(/Llegit per/)).toBeNull();
+  });
+
+  it("mostra l'enllaç de l'adjunt i el deixa esborrar a qui gestiona", async () => {
+    state.announcements = [
+      {
+        ...ROW,
+        attachment: { filename: "cartell.pdf", mime_type: "application/pdf", size: 1234 },
+      },
+    ];
+    mutations.removeAttachment.mutateAsync.mockResolvedValue(undefined);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    const link = screen.getByRole("link", { name: /cartell\.pdf/ });
+    expect(link.getAttribute("href")).toBe("/api/federations/1/announcements/a1/attachment");
+    fireEvent.click(screen.getByRole("button", { name: "Treu l'adjunt" }));
+    await waitFor(() => expect(mutations.removeAttachment.mutateAsync).toHaveBeenCalledWith("a1"));
+    expect(confirm).toHaveBeenCalled();
+  });
+
+  it("puja un adjunt en crear un comunicat", async () => {
+    mutations.create.mutateAsync.mockResolvedValue(ROW);
+    mutations.uploadAttachment.mutateAsync.mockResolvedValue(ROW);
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
+    fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Cartell" } });
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Adjunt el cartell." } });
+    const file = new File(["%PDF-1.4"], "cartell.pdf", { type: "application/pdf" });
+    fireEvent.change(screen.getByLabelText(/Adjunt/), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));
+
+    await waitFor(() => expect(mutations.uploadAttachment.mutateAsync).toHaveBeenCalled());
+    const call = mutations.uploadAttachment.mutateAsync.mock.calls[0]?.[0] as {
+      id: string;
+      input: { filename: string; mime_type: string; data_base64: string };
+    };
+    expect(call.id).toBe("a1");
+    expect(call.input.filename).toBe("cartell.pdf");
+    expect(call.input.mime_type).toBe("application/pdf");
+    expect(call.input.data_base64).toContain("data:application/pdf;base64,");
+  });
+
+  it("rebutja un adjunt que no és PDF ni imatge admesa", () => {
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
+    fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Títol" } });
+    fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Text" } });
+    const file = new File(["hola"], "notes.txt", { type: "text/plain" });
+    fireEvent.change(screen.getByLabelText(/Adjunt/), { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "L'adjunt ha de ser un PDF o una imatge (JPG, PNG o WebP).",
+    );
+    expect(mutations.create.mutateAsync).not.toHaveBeenCalled();
   });
 
   it("mostra l'ADF destinatària quan el comunicat és per a una ADF concreta", () => {

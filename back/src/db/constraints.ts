@@ -14,6 +14,7 @@ import {
   AGENDA_VISIBILITATS,
 } from "@territoriadf/contracts/agenda";
 import { AUDIT_ENTITIES } from "@territoriadf/contracts/audit";
+import { FEDERATION_ATTACHMENT_TYPES } from "@territoriadf/contracts/federations";
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
@@ -297,6 +298,23 @@ export function federationAnnouncementConstraints(
     adfIdx: index("idx_federation_announcements_adf").on(t.adf_id),
     titolCheck: check("federation_announcements_titol_check", sql`length(trim(${t.titol})) > 0`),
     cosCheck: check("federation_announcements_cos_check", sql`length(trim(${t.cos})) > 0`),
+  };
+}
+
+export function federationAnnouncementReadConstraints(t: Cols<"announcement_id" | "user_id">) {
+  return {
+    pk: primaryKey({ columns: [t.announcement_id, t.user_id] }),
+    userIdx: index("idx_federation_announcement_reads_user").on(t.user_id),
+  };
+}
+
+export function federationAnnouncementAttachmentConstraints(t: Cols<"mime_type" | "size">) {
+  return {
+    mimeCheck: check(
+      "federation_announcement_attachments_mime_check",
+      sql`${t.mime_type} IN (${inList(FEDERATION_ATTACHMENT_TYPES)})`,
+    ),
+    sizeCheck: check("federation_announcement_attachments_size_check", sql`${t.size} > 0`),
   };
 }
 

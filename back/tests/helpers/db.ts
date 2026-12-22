@@ -8,6 +8,8 @@ import {
   agendaEvents,
   agendaTasks,
   auditLog,
+  federationAnnouncementAttachments,
+  federationAnnouncementReads,
   federationAnnouncements,
   federationMembers,
   federations,
@@ -60,6 +62,8 @@ export const COORD_279_ID = "user-coord-279";
  */
 function clearTables(): void {
   db.delete(agendaTasks).run();
+  db.delete(federationAnnouncementReads).run();
+  db.delete(federationAnnouncementAttachments).run();
   db.delete(federationAnnouncements).run();
   db.delete(federationMembers).run();
   db.delete(federations).run();

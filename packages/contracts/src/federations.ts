@@ -35,9 +35,33 @@ export interface MyFederation {
   adfs: FederationAdf[];
 }
 
-/** Resposta de `GET /api/federation`. */
+/** Resposta de `GET /api/federation`.
+ * `unread_announcements` compta els comunicats visibles que l'usuari no ha marcat
+ * com a llegits (0 si no té federació).
+ */
 export interface MyFederationResponse {
   federation: MyFederation | null;
+  unread_announcements: number;
+}
+
+/** Tipus de fitxer admesos com a adjunt d'un comunicat. */
+export const FEDERATION_ATTACHMENT_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+
+export type FederationAttachmentMime = (typeof FEDERATION_ATTACHMENT_TYPES)[number];
+
+/** Mida màxima d'un adjunt, en bytes, abans de codificar-lo en base64. */
+export const FEDERATION_ATTACHMENT_MAX_BYTES = 2 * 1024 * 1024;
+
+/** Metadades de l'adjunt d'un comunicat (el contingut es demana a part). */
+export interface FederationAnnouncementAttachment {
+  filename: string;
+  mime_type: string;
+  size: number;
 }
 
 /**
@@ -56,6 +80,12 @@ export interface FederationAnnouncement {
   autor: string | null;
   creat_at: string;
   actualitzat_at: string;
+  /** Quan l'usuari de la sessió l'ha marcat com a llegit; `null` si no. */
+  read_at: string | null;
+  /** Quantes persones l'han marcat com a llegit. */
+  read_count: number;
+  /** Adjunt opcional (PDF o imatge). */
+  attachment: FederationAnnouncementAttachment | null;
 }
 
 export const federationInputSchema = z.object({
@@ -82,4 +112,14 @@ export const federationAnnouncementUpdateSchema = z.object({
   titol: z.string().trim().min(1).max(200).optional(),
   cos: z.string().trim().min(1).max(4000).optional(),
   adf_id: z.number().int().positive().nullable().optional(),
+});
+
+export const federationAnnouncementAttachmentSchema = z.object({
+  filename: z.string().trim().min(1).max(200),
+  mime_type: z.enum(FEDERATION_ATTACHMENT_TYPES),
+  // Base64 amb marge: el handler comprova la mida real després de descodificar.
+  data_base64: z
+    .string()
+    .min(1)
+    .max(Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 4),
 });

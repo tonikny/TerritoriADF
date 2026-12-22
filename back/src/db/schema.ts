@@ -356,7 +356,13 @@ export { jobs } from "./jobsTable.js";
 export { agendaEvents, agendaTasks } from "./agendaTable.js";
 
 // Federacions d'ADFs (ADR 0037).
-export { federations, federationMembers, federationAnnouncements } from "./federationTable.js";
+export {
+  federations,
+  federationMembers,
+  federationAnnouncements,
+  federationAnnouncementReads,
+  federationAnnouncementAttachments,
+} from "./federationTable.js";
 
 // Auditoria de les accions (ADR 0022): la taula viu fora per no créixer de mida.
 export { auditLog } from "./auditTable.js";

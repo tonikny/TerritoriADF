@@ -8,6 +8,7 @@ import {
   loadUsuarisTab,
 } from "@/components/panel/tabModules";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMyFederation } from "@/features/federations/useFederations";
 import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
@@ -67,6 +68,7 @@ export function MesTab({
 } = {}) {
   const { user } = useAuth();
   const isAdmin = user !== null && can(user.permissions, "manage_federations");
+  const unreadAnnouncements = useMyFederation().data?.unread_announcements ?? 0;
   const items = ITEMS.filter(
     (item) =>
       item.id !== "federacio" || (user !== null && (user.federation_id !== null || isAdmin)),
@@ -172,6 +174,14 @@ export function MesTab({
                       : item.description}
                   </span>
                 </span>
+                {item.id === "federacio" && unreadAnnouncements > 0 && (
+                  <span
+                    aria-label={`${unreadAnnouncements} comunicats nous`}
+                    className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white"
+                  >
+                    {unreadAnnouncements}
+                  </span>
+                )}
                 <Glyph name="chevron" size={16} />
               </button>
             ))}

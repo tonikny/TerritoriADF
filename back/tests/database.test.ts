@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(23);
+    expect(tables.map((table) => table.name)).toHaveLength(25);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -380,6 +380,40 @@ describe("claus CHECK (0020)", () => {
       .prepare("SELECT id FROM federation_announcements ORDER BY id")
       .all() as Array<{ id: string }>;
     expect(rows.map((row) => row.id)).toEqual(["general"]);
+  });
+
+  it("esborrar un comunicat esborra les seves lectures i el seu adjunt", () => {
+    const handle = migrated();
+    handle.sqlite.prepare("INSERT INTO federations (id, nom) VALUES (1, 'Comarcal')").run();
+    handle.sqlite
+      .prepare("INSERT INTO users (id, username, password_hash) VALUES ('u1', 'u1', 'x')")
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcements (id, federation_id, titol, cos) VALUES ('a1', 1, 'Títol', 'Text')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcement_reads (announcement_id, user_id, read_at) VALUES ('a1', 'u1', '2026-12-20T10:00:00.000Z')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcement_attachments (announcement_id, filename, mime_type, size, data) VALUES ('a1', 'cartell.pdf', 'application/pdf', 4, X'00')",
+      )
+      .run();
+
+    handle.sqlite.prepare("DELETE FROM federation_announcements WHERE id = 'a1'").run();
+
+    const reads = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM federation_announcement_reads")
+      .get() as { c: number };
+    const attachments = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM federation_announcement_attachments")
+      .get() as { c: number };
+    expect(reads.c).toBe(0);
+    expect(attachments.c).toBe(0);
   });
 
   it("rebutja el motiu retirat `preference` a map_engine_daily", () => {

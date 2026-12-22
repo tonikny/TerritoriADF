@@ -46,6 +46,39 @@ export async function deleteAnnouncement(federationId: number, id: string): Prom
   });
 }
 
+export async function markAnnouncementRead(federationId: number, id: string): Promise<void> {
+  await request<void>(
+    `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/read`,
+    { method: "POST" },
+  );
+}
+
+export function uploadAnnouncementAttachment(
+  federationId: number,
+  id: string,
+  input: { filename: string; mime_type: string; data_base64: string },
+): Promise<FederationAnnouncement> {
+  return request<FederationAnnouncement>(
+    `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`,
+    { method: "PUT", body: input },
+  );
+}
+
+export async function deleteAnnouncementAttachment(
+  federationId: number,
+  id: string,
+): Promise<void> {
+  await request<void>(
+    `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`,
+    { method: "DELETE" },
+  );
+}
+
+/** URL directa de descàrrega de l'adjunt (la sessió viatja en cookie). */
+export function announcementAttachmentUrl(federationId: number, id: string): string {
+  return `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`;
+}
+
 export function getFederations(signal?: AbortSignal): Promise<FederationWithMembers[]> {
   return request<FederationWithMembers[]>("/api/federations", { signal });
 }

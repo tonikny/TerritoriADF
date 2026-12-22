@@ -1,9 +1,14 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, blob } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 
-import { federationAnnouncementConstraints, federationMemberConstraints } from "./constraints.js";
+import {
+  federationAnnouncementAttachmentConstraints,
+  federationAnnouncementConstraints,
+  federationAnnouncementReadConstraints,
+  federationMemberConstraints,
+} from "./constraints.js";
 import { adfs, users } from "./schema.js";
 
 /**
@@ -67,4 +72,40 @@ export const federationAnnouncements = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => federationAnnouncementConstraints(t),
+);
+
+/** Qui ha marcat cada comunicat com a llegit (una fila per persona i comunicat). */
+export const federationAnnouncementReads = sqliteTable(
+  "federation_announcement_reads",
+  {
+    announcement_id: text("announcement_id")
+      .notNull()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    read_at: text("read_at").notNull(),
+  },
+  (t) => federationAnnouncementReadConstraints(t),
+);
+
+/**
+ * Adjunt d'un comunicat (com a molt un): PDF o imatge. El contingut viu a la
+ * mateixa BD perquè es faci còpia i esborrat amb la resta de dades del comunicat.
+ */
+export const federationAnnouncementAttachments = sqliteTable(
+  "federation_announcement_attachments",
+  {
+    announcement_id: text("announcement_id")
+      .primaryKey()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    mime_type: text("mime_type").notNull(),
+    size: integer("size").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+    uploaded_at: text("uploaded_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => federationAnnouncementAttachmentConstraints(t),
 );

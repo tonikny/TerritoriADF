@@ -9,6 +9,7 @@ import {
 } from "@territoriadf/contracts/federations";
 
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
+import { FederationAnnouncementsRepository } from "../db/repositories/federationAnnouncementsRepository.js";
 import { FederationRepository } from "../db/repositories/federationsRepository.js";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../errors.js";
@@ -58,18 +59,26 @@ export function registerFederationRoutes(app: FastifyInstance): void {
     async (request, reply) => {
       const user = request.authUser!;
       if (user.federation_id === null) {
-        const body: MyFederationResponse = { federation: null };
+        const body: MyFederationResponse = { federation: null, unread_announcements: 0 };
         return reply.send(body);
       }
       const federation = FederationRepository.findById(user.federation_id);
+      if (!federation) {
+        const body: MyFederationResponse = { federation: null, unread_announcements: 0 };
+        return reply.send(body);
+      }
+      const seesAll = user.role === "admin" || user.federation_role === "federacio";
       const body: MyFederationResponse = {
-        federation: federation
-          ? {
-              id: federation.id,
-              nom: federation.nom,
-              adfs: FederationRepository.findAdfs(federation.id),
-            }
-          : null,
+        federation: {
+          id: federation.id,
+          nom: federation.nom,
+          adfs: FederationRepository.findAdfs(federation.id),
+        },
+        unread_announcements: FederationAnnouncementsRepository.countUnreadAnnouncements(
+          federation.id,
+          seesAll ? undefined : { adfId: user.adf_id },
+          user.id,
+        ),
       };
       return reply.send(body);
     },
