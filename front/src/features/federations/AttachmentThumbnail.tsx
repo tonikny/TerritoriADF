@@ -18,19 +18,16 @@ export function AttachmentThumbnail({
     );
   }
   if (mimeType === "application/pdf") {
+    // `<object>` queda bloquejat per la CSP de producció (`object-src 'none'`);
+    // un iframe del mateix origen sí que hi passa i el navegador hi pinta el PDF.
     return (
       <span className="block h-16 w-24 shrink-0 overflow-hidden rounded border border-border bg-soft">
-        <object
-          data={url}
-          type="application/pdf"
+        <iframe
+          src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
           title={filename}
           aria-label={filename}
-          className="pointer-events-none block h-16 w-24"
-        >
-          <span className="flex h-full w-full items-center justify-center text-xs font-semibold text-muted">
-            PDF
-          </span>
-        </object>
+          className="pointer-events-none block h-16 w-24 border-0"
+        />
       </span>
     );
   }

@@ -14,6 +14,30 @@ const PNG = Buffer.from(
 
 const FEDERATION_NAME = "Federació E2E comunicats";
 
+/** PDF mínim vàlid amb una pàgina i un requadre per comprovar que es pot pintar. */
+function makePdf(): Buffer {
+  const content = "0 0 1 rg 20 20 160 160 re f";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>",
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+  ];
+  let body = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  objects.forEach((object, index) => {
+    offsets.push(body.length);
+    body += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+  const xrefOffset = body.length;
+  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) {
+    body += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  }
+  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+  return Buffer.from(body, "latin1");
+}
+
 test.describe("comunicats de federació i adjunts", () => {
   test("miniatura, edició, substitució i treure l'adjunt", async ({ page, engine }) => {
     // La BD e2e és compartida: treu qualsevol federació prèvia d'aquesta ADF
@@ -118,6 +142,29 @@ test.describe("comunicats de federació i adjunts", () => {
       await form.getByRole("button", { name: "Desa els canvis" }).click();
       await expect(article.getByRole("button", { name: /^Obre l'adjunt/ })).toHaveCount(0);
       await expect(article.getByRole("img")).toHaveCount(0);
+
+      // També admet un PDF: el formulari en preveu la miniatura i, en publicar,
+      // la publicació en mostra el botó amb la vista incrustada.
+      await panel.getByRole("button", { name: "Nou comunicat" }).click();
+      await form.getByLabel("Títol").fill("Circular en PDF");
+      await form.getByLabel("Text").fill("Adjuntem la circular en PDF.");
+      await form
+        .getByLabel("Adjunt (PDF o imatge, màxim 2 MB)", { exact: true })
+        .setInputFiles({ name: "circular.pdf", mimeType: "application/pdf", buffer: makePdf() });
+      await expect(form.getByText("circular.pdf", { exact: true })).toBeVisible();
+      await form.getByRole("button", { name: "Publica el comunicat" }).click();
+
+      const pdfArticle = panel.locator("article").filter({ hasText: "Circular en PDF" });
+      await expect(pdfArticle).toBeVisible();
+      await expect(
+        pdfArticle.getByRole("button", { name: "Obre l'adjunt circular.pdf" }),
+      ).toBeVisible();
+      const pdfFrame = pdfArticle.locator('iframe[title="circular.pdf"]');
+      await expect(pdfFrame).toBeVisible();
+      const box = await pdfFrame.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.width).toBeGreaterThan(0);
+      expect(box!.height).toBeGreaterThan(0);
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
     }
