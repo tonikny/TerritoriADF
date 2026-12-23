@@ -7,7 +7,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const auth = vi.hoisted(() => ({
-  user: null as { federation_id: number | null; permissions: string[] } | null,
+  user: null as {
+    federation_id: number | null;
+    permissions: string[];
+    role?: string;
+  } | null,
 }));
 
 const state = vi.hoisted(() => ({
@@ -22,12 +26,17 @@ vi.mock("./FederationAnnouncements", () => ({
   FederationAnnouncements: ({
     federationId,
     canManage,
+    tone,
   }: {
     federationId: number;
     canManage: boolean;
+    tone?: string;
   }) => (
     <div>
-      Comunicats {federationId} {String(canManage)}
+      <div>
+        Comunicats {federationId} {String(canManage)}
+      </div>
+      <span data-testid="tone">{tone ?? "cap"}</span>
     </div>
   ),
 }));
@@ -50,6 +59,7 @@ describe("FederacioTab", () => {
 
     expect(screen.getByText("Comunicats 1 true")).toBeTruthy();
     expect(screen.queryByText("Gestió de federacions")).toBeNull();
+    expect(screen.queryByLabelText("Federació dels comunicats")).toBeNull();
   });
 
   it("un membre sense rol de federació veu els comunicats només en lectura", () => {
@@ -105,6 +115,35 @@ describe("FederacioTab", () => {
     expect(screen.getByText("Gestió de federacions")).toBeTruthy();
     expect(screen.queryByLabelText("Federació dels comunicats")).toBeNull();
     expect(screen.queryByText(/Comunicats/)).toBeNull();
+  });
+
+  it("el color de l'apartat segueix el rol propi i no el rol de federació", () => {
+    auth.user = {
+      federation_id: 1,
+      role: "voluntari",
+      permissions: ["manage_federation_announcements"],
+    };
+    render(<FederacioTab />);
+    expect(screen.getByTestId("tone").textContent).toBe("cap");
+    cleanup();
+
+    auth.user = {
+      federation_id: 1,
+      role: "coordinador",
+      permissions: ["manage_federation_announcements"],
+    };
+    render(<FederacioTab />);
+    expect(screen.getByTestId("tone").textContent).toBe("coord");
+    cleanup();
+
+    state.federations = [{ id: 1, nom: "Federació del Berguedà" }];
+    auth.user = {
+      federation_id: null,
+      role: "admin",
+      permissions: ["manage_federations", "manage_federation_announcements"],
+    };
+    render(<FederacioTab />);
+    expect(screen.getByTestId("tone").textContent).toBe("admin");
   });
 
   it("qui no pertany a cap federació i no és admin rep un avís", () => {

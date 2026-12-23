@@ -45,6 +45,7 @@ function makeUser(overrides: Partial<SessionUser> = {}): SessionUser {
     adf_id: 278,
     role: "coordinador",
     federation_id: null,
+    federation_nom: null,
     federation_role: null,
     permissions: ["manage_own_adf_sharing"],
     mqtt_enabled: false,

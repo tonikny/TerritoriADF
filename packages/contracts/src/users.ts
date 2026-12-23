@@ -13,6 +13,8 @@ export interface SessionUser {
   role: string;
   /** Federació de l'ADF o de la pertinença pròpia; `null` si no n'hi ha. */
   federation_id: number | null;
+  /** Nom de la federació; `null` si no en té cap. */
+  federation_nom: string | null;
   /** Rol additiu de federació; `null` si l'usuari no en té. */
   federation_role: FederationRole | null;
   mqtt_enabled: boolean;
@@ -30,6 +32,8 @@ export interface ManagedUser {
   username: string;
   adf_id: number | null;
   role: string | null;
+  /** Nom de la federació de la seva ADF; `null` si no en té cap. */
+  federation_nom: string | null;
   created_at: string | null;
 }
 

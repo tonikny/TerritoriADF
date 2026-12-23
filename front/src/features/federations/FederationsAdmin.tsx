@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useUsers } from "@/features/users/useUsers";
-import { inputClass, primaryButtonClass } from "@/styles/uiStyles";
+import { inputClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
 import { FederationCard } from "./FederationCard";
 import { useFederationAdminMutations, useFederationsAdmin } from "./useFederations";
 
@@ -40,7 +40,7 @@ export function FederationsAdmin() {
   };
 
   return (
-    <section className="space-y-3">
+    <section className={`space-y-3 p-3 ${roleSurfaceClass("admin")}`}>
       <h4 className="m-0 text-sm font-semibold">Gestió de federacions</h4>
       <form onSubmit={(event) => void create(event)} className="flex gap-2">
         <input

@@ -65,6 +65,7 @@ function withAnnouncementExtras(
       filename: federationAnnouncementAttachments.filename,
       mime_type: federationAnnouncementAttachments.mime_type,
       size: federationAnnouncementAttachments.size,
+      uploaded_at: federationAnnouncementAttachments.uploaded_at,
     })
     .from(federationAnnouncementAttachments)
     .where(inArray(federationAnnouncementAttachments.announcement_id, ids))
@@ -73,6 +74,7 @@ function withAnnouncementExtras(
       filename: row.filename,
       mime_type: row.mime_type,
       size: row.size,
+      uploaded_at: row.uploaded_at,
     });
   }
   return rows.map((row) => ({

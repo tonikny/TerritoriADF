@@ -70,10 +70,38 @@ const OSONA: FederationWithMembers = {
 };
 
 const USERS: ManagedUser[] = [
-  { id: "u1", username: "278/001", adf_id: 278, role: "voluntari", created_at: null },
-  { id: "u3", username: "278/002", adf_id: 278, role: "voluntari", created_at: null },
-  { id: "u2", username: "279/001", adf_id: 279, role: "voluntari", created_at: null },
-  { id: "u4", username: "280/001", adf_id: 280, role: "voluntari", created_at: null },
+  {
+    id: "u1",
+    username: "278/001",
+    adf_id: 278,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
+  {
+    id: "u3",
+    username: "278/002",
+    adf_id: 278,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
+  {
+    id: "u2",
+    username: "279/001",
+    adf_id: 279,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
+  {
+    id: "u4",
+    username: "280/001",
+    adf_id: 280,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
 ];
 
 afterEach(() => {

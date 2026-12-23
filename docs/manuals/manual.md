@@ -591,7 +591,7 @@ A la targeta de dalt de **Més → Usuaris** tens el selector **Veure com**. Ser
 - **Públic (sense sessió)** mostra el mapa tal com el veu qui no ha entrat: només dades públiques i cap acció d'edició.
 - Torna a **Administrador** per recuperar els teus permisos. Amb la vista pública, el formulari d'entrada queda desactivat i el selector és a **Més → Usuaris**.
 - Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
-- Si l'ADF activa és en una federació, la vista de coordinador o voluntari també en veu els comunicats i els esdeveniments d'agenda de federació, però no els pot gestionar.
+- Si l'ADF activa és en una federació, la vista de coordinador o voluntari també en veu els comunicats i els esdeveniments d'agenda de federació. Si l'admin té rol de federació i l'ADF efectiva és de la mateixa federació, els pot gestionar.
 
 ---
 

@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "../index.js";
-import { mqttUsers, users } from "../schema.js";
+import { adfs, federations, mqttUsers, users } from "../schema.js";
 
 export type UserRow = typeof users.$inferSelect;
 export type UserInsert = typeof users.$inferInsert;
@@ -12,6 +12,7 @@ const PUBLIC_FIELDS = {
   username: users.username,
   adf_id: users.adf_id,
   role: users.role,
+  federation_nom: federations.nom,
   created_at: users.created_at,
 };
 
@@ -20,8 +21,18 @@ export type PublicUserRow = {
   username: string;
   adf_id: number | null;
   role: UserRow["role"];
+  federation_nom: string | null;
   created_at: string | null;
 };
+
+/** Consulta base dels usuaris públics amb el nom de la federació de la seva ADF. */
+function publicUsersQuery() {
+  return db
+    .select(PUBLIC_FIELDS)
+    .from(users)
+    .leftJoin(adfs, eq(users.adf_id, adfs.id))
+    .leftJoin(federations, eq(adfs.federation_id, federations.id));
+}
 
 /**
  * Accés a la taula `users`. Inclou la lectura de l'usuari de sessió que fa
@@ -37,18 +48,15 @@ export const UsersRepository = {
   },
 
   findPublicById(id: string): PublicUserRow | undefined {
-    return db.select(PUBLIC_FIELDS).from(users).where(eq(users.id, id)).get() as
-      PublicUserRow | undefined;
+    return publicUsersQuery().where(eq(users.id, id)).get() as PublicUserRow | undefined;
   },
 
   findAllPublic(): PublicUserRow[] {
-    return db.select(PUBLIC_FIELDS).from(users).orderBy(users.username).all() as PublicUserRow[];
+    return publicUsersQuery().orderBy(users.username).all() as PublicUserRow[];
   },
 
   findPublicByAdf(adfId: number): PublicUserRow[] {
-    return db
-      .select(PUBLIC_FIELDS)
-      .from(users)
+    return publicUsersQuery()
       .where(eq(users.adf_id, adfId))
       .orderBy(users.username)
       .all() as PublicUserRow[];

@@ -1,6 +1,7 @@
 // Context d'autenticació: gestor de sessió via cookie httpOnly, exposa user/login/logout.
 // Permet a un admin "veure com" un altre rol (coordinador/voluntari) sense canviar la sessió.
 import type { Adf } from "@territoriadf/contracts/adfs";
+import { federationPermissionsFor } from "@territoriadf/contracts/permissions";
 import type { SessionResponse, SessionUser } from "@territoriadf/contracts/users";
 import { hashKey, useQuery, useQueryClient } from "@tanstack/react-query";
 import type React from "react";
@@ -207,10 +208,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Usuari efectiu: si l'admin "veu com" un altre rol, s'apliquen el rol i permisos d'aquell rol
   // i l'ADF activa passa a ser la seva (com a membre d'aquesta ADF), amb la federació
-  // d'aquella ADF però sense el rol additiu de federació. La vista «públic» deixa
-  // l'usuari efectiu sense sessió, com un visitant.
+  // d'aquella ADF. El rol additiu de federació es conserva si l'ADF efectiva és de la
+  // mateixa federació; la vista «públic» deixa l'usuari efectiu sense sessió, com un visitant.
   const viewAsRole = viewRole === "coordinador" || viewRole === "voluntari" ? viewRole : null;
   const viewAsAdfId = rawUser ? (activeAdfId ?? rawUser.adf_id ?? null) : null;
+  const viewAsFederationId = rawUser ? federationForViewAs(rawUser, viewAsAdfId, adfs) : null;
+  const viewAsFederationRole =
+    rawUser && viewAsFederationId === rawUser.federation_id ? rawUser.federation_role : null;
   const user =
     viewRole === "public"
       ? null
@@ -218,10 +222,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ? {
             ...rawUser,
             role: viewAsRole,
-            permissions: [...(rolePermissions?.[viewAsRole] ?? [])],
+            permissions: [
+              ...new Set([
+                ...(rolePermissions?.[viewAsRole] ?? []),
+                ...federationPermissionsFor(viewAsFederationRole),
+              ]),
+            ],
             adf_id: viewAsAdfId,
-            federation_id: federationForViewAs(rawUser, viewAsAdfId, adfs),
-            federation_role: null,
+            federation_id: viewAsFederationId,
+            federation_role: viewAsFederationRole,
           }
         : rawUser;
 

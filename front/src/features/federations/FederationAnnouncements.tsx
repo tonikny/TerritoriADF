@@ -3,8 +3,9 @@ import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
 import { ActionGlyph } from "@/shared/ui/Glyphs";
-import { iconButtonClass, primaryButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
+import { AnnouncementAttachment } from "./AnnouncementAttachment";
 import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { announcementAttachmentUrl } from "./api";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
@@ -72,12 +73,16 @@ function AnnouncementBody({ text }: { text: string }) {
 export function FederationAnnouncements({
   federationId,
   canManage,
+  tone,
   federation: federationProp,
 }: {
   federationId: number;
   canManage: boolean;
+  /** Color de l'apartat: blau per a coordinació, vermell per a administració. */
+  tone?: "coord" | "admin" | undefined;
   federation?: { nom: string; adfs: FederationAdf[] } | null;
 }) {
+  const sectionClass = tone ? `space-y-3 p-3 ${roleSurfaceClass(tone)}` : "space-y-3";
   const myFederation = useMyFederation(federationProp === undefined);
   const announcementsQuery = useAnnouncements(federationId);
   const mutations = useAnnouncementMutations(federationId);
@@ -128,12 +133,13 @@ export function FederationAnnouncements({
     }
   };
 
-  const removeAttachment = async (announcement: FederationAnnouncement) => {
+  const removeFormAttachment = async (announcement: FederationAnnouncement) => {
     if (!window.confirm(`Treure l'adjunt del comunicat «${announcement.titol}»?`)) {
       return;
     }
     try {
       await mutations.removeAttachment.mutateAsync(announcement.id);
+      setForm({ ...announcement, attachment: null });
       toast.success("Adjunt esborrat.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No s'ha pogut esborrar l'adjunt.");
@@ -154,7 +160,7 @@ export function FederationAnnouncements({
 
   if (form !== null) {
     return (
-      <section className="space-y-3">
+      <section className={sectionClass}>
         <h4 className="m-0 text-sm font-semibold">
           {form === "new" ? "Nou comunicat" : "Edita el comunicat"}
         </h4>
@@ -169,17 +175,29 @@ export function FederationAnnouncements({
                   attachment: form.attachment,
                 }
           }
+          attachmentUrl={
+            form === "new"
+              ? null
+              : form.attachment
+                ? announcementAttachmentUrl(federationId, form.id, form.attachment.uploaded_at)
+                : null
+          }
           adfs={federation?.adfs ?? []}
           submitting={submitting}
           onSubmit={submit}
           onCancel={() => setForm(null)}
+          onRemoveAttachment={
+            form === "new" || form.attachment === null
+              ? undefined
+              : () => void removeFormAttachment(form)
+          }
         />
       </section>
     );
   }
 
   return (
-    <section className="space-y-3">
+    <section className={sectionClass}>
       <div className="flex items-start justify-between gap-2">
         <div>
           <h4 className="m-0 text-sm font-semibold">Comunicats</h4>
@@ -255,23 +273,14 @@ export function FederationAnnouncements({
             {(announcement.attachment !== null || announcement.read_at === null) && (
               <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
                 {announcement.attachment !== null && (
-                  <a
-                    href={announcementAttachmentUrl(federationId, announcement.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    📎 {announcement.attachment.filename}
-                  </a>
-                )}
-                {canManage && announcement.attachment !== null && (
-                  <button
-                    type="button"
-                    onClick={() => void removeAttachment(announcement)}
-                    className="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-alert hover:underline"
-                  >
-                    Treu l'adjunt
-                  </button>
+                  <AnnouncementAttachment
+                    url={announcementAttachmentUrl(
+                      federationId,
+                      announcement.id,
+                      announcement.attachment.uploaded_at,
+                    )}
+                    attachment={announcement.attachment}
+                  />
                 )}
                 {announcement.read_at === null && (
                   <button

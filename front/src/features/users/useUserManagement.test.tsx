@@ -68,6 +68,7 @@ function makeUser(overrides: Partial<SessionUser> = {}): SessionUser {
     adf_id: 278,
     role: "coordinador",
     federation_id: null,
+    federation_nom: null,
     federation_role: null,
     permissions: [],
     mqtt_enabled: false,
@@ -87,6 +88,7 @@ const ROW: ManagedUser = {
   username: "278/001",
   adf_id: 278,
   role: "voluntari",
+  federation_nom: null,
   created_at: null,
 };
 
@@ -95,6 +97,7 @@ const ROW_279: ManagedUser = {
   username: "279/001",
   adf_id: 279,
   role: "voluntari",
+  federation_nom: null,
   created_at: null,
 };
 

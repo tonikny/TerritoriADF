@@ -288,6 +288,16 @@ describe("rol de federació additiu", () => {
     expect(user.permissions).toContain("manage_federation_announcements");
     expect(user.permissions).toContain("manage_agenda");
 
+    const users = await app.inject({
+      method: "GET",
+      url: "/api/users",
+      headers: { cookie: adminCookie },
+    });
+    expect(users.statusCode).toBe(200);
+    expect(users.json<Array<{ username: string; federation_nom: string | null }>>()).toContainEqual(
+      expect.objectContaining({ username: "278/001", federation_nom: "Comarcal" }),
+    );
+
     const peer = await me(coord279Cookie);
     expect(peer.federation_id).toBe(federation.id);
     expect(peer.federation_role).toBeNull();
@@ -763,11 +773,13 @@ describe("comunicats de federació", () => {
       },
     });
     expect(upload.statusCode).toBe(200);
-    expect(upload.json<FederationAnnouncement>().attachment).toEqual({
+    const uploaded = upload.json<FederationAnnouncement>().attachment;
+    expect(uploaded).toMatchObject({
       filename: "cartell.pdf",
       mime_type: "application/pdf",
       size: pdf.length,
     });
+    expect(typeof uploaded?.uploaded_at).toBe("string");
 
     const download = await app.inject({ method: "GET", url, headers: { cookie: voluntariCookie } });
     expect(download.statusCode).toBe(200);
@@ -912,7 +924,7 @@ describe("comunicats de federació", () => {
 });
 
 describe("«veure com» i federacions", () => {
-  it("la vista de coordinador veu els comunicats de la federació de l'ADF efectiva, sense rol de federació", async () => {
+  it("un admin amb rol de federació el conserva i pot crear comunicats com a coordinador o voluntari", async () => {
     const federation = await createFederation("Comarcal", [ADF_278, ADF_279]);
     await addMember(federation.id, COORD_278_ID);
     const general = await createAnnouncement(federation.id, coord278Cookie, "General");
@@ -943,18 +955,9 @@ describe("«veure com» i federacions", () => {
         .json<FederationAnnouncement[]>()
         .map((item) => item.id)
         .sort(),
-    ).toEqual([general.id, for278.id].sort());
+    ).toEqual([general.id, for278.id, for279.id].sort());
 
-    // La vista no hereta el rol de federació: no pot crear comunicats.
-    const create = await app.inject({
-      method: "POST",
-      url: `/api/federations/${federation.id}/announcements`,
-      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
-      payload: { titol: "No permès", cos: "Text" },
-    });
-    expect(create.statusCode).toBe(403);
-
-    // Si l'ADF efectiva és una altra de la federació, veu la part d'aquella ADF.
+    // Si l'ADF efectiva és de la mateixa federació, conserva el rol i ho veu tot.
     const as279 = await app.inject({
       method: "GET",
       url: `/api/federations/${federation.id}/announcements`,
@@ -970,7 +973,18 @@ describe("«veure com» i federacions", () => {
         .json<FederationAnnouncement[]>()
         .map((item) => item.id)
         .sort(),
-    ).toEqual([general.id, for279.id].sort());
+    ).toEqual([general.id, for278.id, for279.id].sort());
+
+    // La vista conserva el rol de federació: pot crear comunicats.
+    for (const viewRole of ["coordinador", "voluntari"] as const) {
+      const create = await app.inject({
+        method: "POST",
+        url: `/api/federations/${federation.id}/announcements`,
+        headers: { cookie: admin278Cookie, "x-view-role": viewRole },
+        payload: { titol: `Nou com a ${viewRole}`, cos: "Text" },
+      });
+      expect(create.statusCode).toBe(201);
+    }
 
     // Una ADF fora de la federació no veu els comunicats ni la federació.
     addUser280();
@@ -998,6 +1012,38 @@ describe("«veure com» i federacions", () => {
       federation: null,
       unread_announcements: 0,
     });
+  });
+
+  it("sense rol de federació la vista de coordinador només veu la seva ADF i no pot crear comunicats", async () => {
+    const federation = await createFederation("Comarcal", [ADF_278, ADF_279]);
+    await addMember(federation.id, COORD_278_ID);
+    const general = await createAnnouncement(federation.id, coord278Cookie, "General");
+    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", ADF_278);
+    await createAnnouncement(federation.id, coord278Cookie, "Per a 279", ADF_279);
+
+    createUser({ id: "user-admin-278", username: "278/admin", role: "admin", adfId: ADF_278 });
+    const admin278Cookie = await loginCookie(app, "278/admin");
+
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(
+      list
+        .json<FederationAnnouncement[]>()
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual([general.id, for278.id].sort());
+
+    const create = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
+      payload: { titol: "No permès", cos: "Text" },
+    });
+    expect(create.statusCode).toBe(403);
   });
 });
 

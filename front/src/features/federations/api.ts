@@ -74,9 +74,14 @@ export async function deleteAnnouncementAttachment(
   );
 }
 
-/** URL directa de descàrrega de l'adjunt (la sessió viatja en cookie). */
-export function announcementAttachmentUrl(federationId: number, id: string): string {
-  return `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`;
+/** URL directa de l'adjunt (la sessió viatja en cookie). `version` evita la caché en substituir-lo. */
+export function announcementAttachmentUrl(
+  federationId: number,
+  id: string,
+  version?: string,
+): string {
+  const url = `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`;
+  return version ? `${url}?v=${encodeURIComponent(version)}` : url;
 }
 
 export function getFederations(signal?: AbortSignal): Promise<FederationWithMembers[]> {

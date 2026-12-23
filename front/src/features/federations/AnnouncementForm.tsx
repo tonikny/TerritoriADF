@@ -1,17 +1,20 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   FEDERATION_ATTACHMENT_MAX_BYTES,
   FEDERATION_ATTACHMENT_TYPES,
   type FederationAdf,
 } from "@territoriadf/contracts/federations";
 
+import { ActionGlyph } from "@/shared/ui/Glyphs";
 import {
+  iconButtonClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
+import { AttachmentThumbnail } from "./AttachmentThumbnail";
 
 export type AnnouncementInput = {
   titol: string;
@@ -23,29 +26,53 @@ export type AnnouncementInput = {
 /** Formulari d'alta i edició d'un comunicat de federació. */
 export function AnnouncementForm({
   initial,
+  attachmentUrl,
   adfs,
   submitting,
   onSubmit,
   onCancel,
+  onRemoveAttachment,
 }: {
   initial?:
     | {
         titol: string;
         cos: string;
         adf_id: number | null;
-        attachment?: { filename: string } | null;
+        attachment?: { filename: string; mime_type: string } | null;
       }
     | undefined;
+  attachmentUrl?: string | null;
   adfs: FederationAdf[];
   submitting: boolean;
   onSubmit: (input: AnnouncementInput) => Promise<void>;
   onCancel: () => void;
+  /** Només quan s'edita un comunicat amb adjunt: la X el treu del servidor. */
+  onRemoveAttachment?: (() => void) | undefined;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [titol, setTitol] = useState(initial?.titol ?? "");
   const [cos, setCos] = useState(initial?.cos ?? "");
   const [adfId, setAdfId] = useState<number | null>(initial?.adf_id ?? null);
   const [attachment, setAttachment] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const url = previewUrl;
+    return () => {
+      if (url && typeof URL.revokeObjectURL === "function") {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [previewUrl]);
+
+  const chooseAttachment = (file: File | null) => {
+    setAttachment(file);
+    setPreviewUrl(
+      file && typeof URL.createObjectURL === "function" ? URL.createObjectURL(file) : null,
+    );
+    setError(null);
+  };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -115,23 +142,62 @@ export function AnnouncementForm({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted">
-        Adjunt (PDF o imatge, màxim 2 MB)
+      <div className="flex flex-col gap-1 text-sm text-muted">
+        <span>Adjunt (PDF o imatge, màxim 2 MB)</span>
         <input
+          ref={inputRef}
           type="file"
+          aria-label="Adjunt (PDF o imatge, màxim 2 MB)"
           accept={FEDERATION_ATTACHMENT_TYPES.join(",")}
           onChange={(event) => {
-            setAttachment(event.target.files?.[0] ?? null);
-            setError(null);
+            chooseAttachment(event.target.files?.[0] ?? null);
+            event.target.value = "";
           }}
-          className="text-sm text-ink"
+          className="sr-only"
         />
-        {initial?.attachment && !attachment && (
-          <span className="text-xs text-muted">
-            Adjunt actual: {initial.attachment.filename}. Tria'n un per substituir-lo.
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className={`${secondaryButtonClass} self-start`}
+        >
+          {attachment || initial?.attachment ? "Canviar el fitxer" : "Tria un fitxer"}
+        </button>
+        {attachment && previewUrl && (
+          <span className="mt-1 flex items-center gap-2">
+            <AttachmentThumbnail
+              url={previewUrl}
+              mimeType={attachment.type}
+              filename={attachment.name}
+            />
+            <span className="min-w-0 break-all text-xs text-muted">{attachment.name}</span>
           </span>
         )}
-      </label>
+        {initial?.attachment && !attachment && (
+          <span className="mt-1 flex items-start gap-2">
+            <span className="flex flex-col gap-1">
+              {attachmentUrl && (
+                <AttachmentThumbnail
+                  url={attachmentUrl}
+                  mimeType={initial.attachment.mime_type}
+                  filename={initial.attachment.filename}
+                />
+              )}
+              <span className="break-all text-xs text-muted">{initial.attachment.filename}</span>
+            </span>
+            {onRemoveAttachment && (
+              <button
+                type="button"
+                onClick={onRemoveAttachment}
+                aria-label="Treu l'adjunt"
+                title="Treu l'adjunt"
+                className={`${iconButtonClass} border-alert/40 text-alert`}
+              >
+                <ActionGlyph name="close" />
+              </button>
+            )}
+          </span>
+        )}
+      </div>
       {error && (
         <p role="alert" className="m-0 text-sm text-alert">
           {error}

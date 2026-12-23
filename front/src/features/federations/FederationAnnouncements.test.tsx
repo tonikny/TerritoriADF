@@ -74,7 +74,6 @@ afterEach(() => {
   state.pending = false;
   state.error = null;
 });
-
 describe("FederationAnnouncements", () => {
   it("mostra els comunicats sense botons de gestió si l'usuari no pot gestionar", () => {
     state.announcements = [ROW];
@@ -130,22 +129,49 @@ describe("FederationAnnouncements", () => {
     expect(screen.queryByText(/Llegit per/)).toBeNull();
   });
 
-  it("mostra l'enllaç de l'adjunt i el deixa esborrar a qui gestiona", async () => {
+  it("obre l'adjunt amb un botó i no mostra la X a la publicació", () => {
     state.announcements = [
       {
         ...ROW,
-        attachment: { filename: "cartell.pdf", mime_type: "application/pdf", size: 1234 },
+        attachment: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          size: 1234,
+          uploaded_at: "v1",
+        },
       },
     ];
-    mutations.removeAttachment.mutateAsync.mockResolvedValue(undefined);
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<FederationAnnouncements federationId={1} canManage />);
 
-    const link = screen.getByRole("link", { name: /cartell\.pdf/ });
-    expect(link.getAttribute("href")).toBe("/api/federations/1/announcements/a1/attachment");
-    fireEvent.click(screen.getByRole("button", { name: "Treu l'adjunt" }));
-    await waitFor(() => expect(mutations.removeAttachment.mutateAsync).toHaveBeenCalledWith("a1"));
-    expect(confirm).toHaveBeenCalled();
+    const button = screen.getByRole("button", { name: /Obre l'adjunt cartell\.pdf/ });
+    fireEvent.click(button);
+    expect(open).toHaveBeenCalledWith(
+      "/api/federations/1/announcements/a1/attachment?v=v1",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    expect(document.querySelector('object[type="application/pdf"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Treu l'adjunt" })).toBeNull();
+  });
+
+  it("mostra una miniatura de la imatge adjunta a la publicació", () => {
+    state.announcements = [
+      {
+        ...ROW,
+        attachment: {
+          filename: "cartell.png",
+          mime_type: "image/png",
+          size: 1234,
+          uploaded_at: "v1",
+        },
+      },
+    ];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    const image = screen.getByRole("img", { name: "cartell.png" });
+    expect(image.getAttribute("src")).toBe("/api/federations/1/announcements/a1/attachment?v=v1");
+    expect(screen.queryByText(/cartell\.png/)).toBeNull();
   });
 
   it("puja un adjunt en crear un comunicat", async () => {
@@ -169,6 +195,29 @@ describe("FederationAnnouncements", () => {
     expect(call.input.filename).toBe("cartell.pdf");
     expect(call.input.mime_type).toBe("application/pdf");
     expect(call.input.data_base64).toContain("data:application/pdf;base64,");
+  });
+
+  it("en editar, la X treu l'adjunt del comunicat", async () => {
+    state.announcements = [
+      {
+        ...ROW,
+        attachment: {
+          filename: "cartell.png",
+          mime_type: "image/png",
+          size: 1234,
+          uploaded_at: "v1",
+        },
+      },
+    ];
+    mutations.removeAttachment.mutateAsync.mockResolvedValue(undefined);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<FederationAnnouncements federationId={1} canManage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar el comunicat Assemblea comarcal" }));
+    fireEvent.click(screen.getByRole("button", { name: "Treu l'adjunt" }));
+
+    await waitFor(() => expect(mutations.removeAttachment.mutateAsync).toHaveBeenCalledWith("a1"));
+    await waitFor(() => expect(screen.queryByRole("img", { name: "cartell.png" })).toBeNull());
   });
 
   it("rebutja un adjunt que no és PDF ni imatge admesa", () => {

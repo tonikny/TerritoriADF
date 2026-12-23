@@ -179,17 +179,21 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
           ? Number(rawViewAdf.trim())
           : null;
       // La federació es deriva de l'ADF efectiva (com la d'un usuari real
-      // d'aquella ADF); el rol de federació no se sosté perquè la vista ha de
-      // veure el que veu un coordinador o voluntari sense rol additiu.
+      // d'aquella ADF). El rol de federació additiu es conserva si l'ADF
+      // efectiva continua sent de la mateixa federació: un admin amb rol de
+      // federació que mira com a coordinador o voluntari encara pot gestionar
+      // els comunicats i l'agenda de la seva federació.
       const effectiveAdfId = viewAdfId ?? user.adf_id;
       const viewFederationId =
         effectiveAdfId !== null ? AdfsRepository.findFederationId(effectiveAdfId) : null;
+      const viewFederationRole =
+        viewFederationId === user.federation_id ? user.federation_role : null;
       user = {
         ...user,
         role: viewRole,
         adf_id: effectiveAdfId,
         federation_id: viewFederationId,
-        federation_role: null,
+        federation_role: viewFederationRole,
       };
       request.viewAs = true;
       request.log.info(

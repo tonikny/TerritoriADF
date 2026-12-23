@@ -62,6 +62,8 @@ export interface FederationAnnouncementAttachment {
   filename: string;
   mime_type: string;
   size: number;
+  /** Instant de l'última pujada; serveix perquè la miniatura no quedi en caché. */
+  uploaded_at: string;
 }
 
 /**

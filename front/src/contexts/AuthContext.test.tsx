@@ -29,6 +29,7 @@ const USER: SessionUser = {
   adf_id: 278,
   role: "admin",
   federation_id: null,
+  federation_nom: null,
   federation_role: null,
   mqtt_enabled: false,
   permissions: [],
@@ -60,6 +61,7 @@ function Probe() {
           ? `${user.adf_id ?? "cap"}:${user.federation_id ?? "cap"}:${user.federation_role ?? "cap"}`
           : "cap"}
       </span>
+      <span data-testid="perms">{user ? user.permissions.join(",") : "cap"}</span>
       <button onClick={() => login(USER)}>entra</button>
       <button onClick={logout}>surt</button>
       <button onClick={() => setViewRole("coordinador")}>coordinador</button>
@@ -255,6 +257,62 @@ describe("AuthProvider", () => {
       expect(screen.getByTestId("user").textContent).toBe("278/GI/001:coordinador"),
     );
     expect(screen.getByTestId("scope").textContent).toBe("278:7:cap");
+  });
+
+  it("«veure com» conserva el rol de federació si l'ADF efectiva és de la mateixa federació", async () => {
+    sessionUser = {
+      ...USER,
+      adf_id: 278,
+      federation_id: 7,
+      federation_nom: "Federació de prova",
+      federation_role: "federacio",
+    };
+    localStorage.setItem("active_adf_id", "279");
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId("user").textContent).toBe("278/GI/001:admin"));
+    fireEvent.click(screen.getByText("coordinador"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("user").textContent).toBe("278/GI/001:coordinador"),
+    );
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.adfs, [
+        { id: 278, federation_id: 7 },
+        { id: 279, federation_id: 7 },
+      ]);
+    });
+    expect(screen.getByTestId("scope").textContent).toBe("279:7:federacio");
+    expect(screen.getByTestId("perms").textContent).toContain("manage_federation_announcements");
+  });
+
+  it("«veure com» no conserva el rol de federació en una altra federació", async () => {
+    sessionUser = {
+      ...USER,
+      adf_id: 278,
+      federation_id: 7,
+      federation_nom: "Federació de prova",
+      federation_role: "federacio",
+    };
+    localStorage.setItem("active_adf_id", "279");
+    renderAuth();
+
+    await waitFor(() => expect(screen.getByTestId("user").textContent).toBe("278/GI/001:admin"));
+    fireEvent.click(screen.getByText("coordinador"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("user").textContent).toBe("278/GI/001:coordinador"),
+    );
+    await act(async () => {
+      queryClient.setQueryData(queryKeys.adfs, [
+        { id: 278, federation_id: 7 },
+        { id: 279, federation_id: 8 },
+      ]);
+    });
+    expect(screen.getByTestId("scope").textContent).toBe("279:8:cap");
+    expect(screen.getByTestId("perms").textContent).not.toContain(
+      "manage_federation_announcements",
+    );
   });
 
   it("«veure com» públic deixa l'usuari efectiu sense sessió i envia la capçalera", async () => {

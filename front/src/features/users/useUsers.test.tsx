@@ -24,7 +24,14 @@ vi.mock("@/contexts/AuthContext", () => ({
 }));
 
 const rows: ManagedUser[] = [
-  { id: "x", username: "278/001", adf_id: 278, role: "voluntari", created_at: null },
+  {
+    id: "x",
+    username: "278/001",
+    adf_id: 278,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
 ];
 
 function createWrapper() {
