@@ -1,0 +1,125 @@
+import { ADF_PRIMARY } from "./fixtures/accounts";
+import { openMesSubtab } from "./fixtures/navigation";
+import { expect, test } from "./fixtures/test";
+
+/**
+ * Recorregut de comunicats i adjunts amb el backend de debò: alta amb imatge,
+ * miniatura pública, substitució en editar, X per treure l'adjunt i estat
+ * actualitzat en tornar a la llista sense recarregar la pàgina.
+ */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+  "base64",
+);
+
+const FEDERATION_NAME = "Federació E2E comunicats";
+
+test.describe("comunicats de federació i adjunts", () => {
+  test("miniatura, edició, substitució i treure l'adjunt", async ({ page, engine }) => {
+    // La BD e2e és compartida: treu qualsevol federació prèvia d'aquesta ADF
+    // perquè una execució interrompuda no deixe el test bloquejat.
+    const existing = await page.request.get("/api/federations");
+    expect(existing.status()).toBe(200);
+    for (const federation of await existing.json()) {
+      if (
+        federation.nom === FEDERATION_NAME ||
+        federation.adfs.some((adf: { id: number }) => adf.id === ADF_PRIMARY)
+      ) {
+        await page.request.delete(`/api/federations/${federation.id}`);
+      }
+    }
+
+    const created = await page.request.post("/api/federations", {
+      data: { nom: FEDERATION_NAME, adf_ids: [ADF_PRIMARY] },
+    });
+    expect(created.status()).toBe(201);
+    const federationId = (await created.json()).id as number;
+
+    try {
+      await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
+      await openMesSubtab(page, "Federació");
+
+      const panel = page.locator("aside");
+      await expect(panel.getByRole("heading", { name: "Comunicats", exact: true })).toBeVisible();
+      await panel.getByRole("button", { name: "Nou comunicat" }).click();
+
+      const form = panel.locator("form");
+      await form.getByLabel("Títol").fill("Cartell de la trobada");
+      await form.getByLabel("Text").fill("Adjuntem el cartell de la trobada comarcal.");
+      await form
+        .getByLabel("Adjunt (PDF o imatge, màxim 2 MB)", { exact: true })
+        .setInputFiles({ name: "cartell.png", mimeType: "image/png", buffer: PNG });
+
+      await expect(form.getByRole("img", { name: "cartell.png" })).toBeVisible();
+      await expect(form.getByText("cartell.png", { exact: true })).toBeVisible();
+      await expect(form.getByRole("button", { name: "Canviar el fitxer" })).toBeVisible();
+      await expect(form.getByRole("button", { name: "Treu l'adjunt" })).toHaveCount(0);
+
+      await form.getByRole("button", { name: "Publica el comunicat" }).click();
+
+      const article = panel.locator("article").filter({ hasText: "Cartell de la trobada" });
+      await expect(article).toBeVisible();
+      const attachmentButton = article.getByRole("button", {
+        name: "Obre l'adjunt cartell.png",
+      });
+      await expect(attachmentButton).toBeVisible();
+      const image = article.getByRole("img", { name: "cartell.png" });
+      await expect(image).toBeVisible();
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(article.getByText("cartell.png", { exact: true })).toHaveCount(0);
+      await expect(article.getByRole("button", { name: "Treu l'adjunt" })).toHaveCount(0);
+      const firstUrl = await image.getAttribute("src");
+      expect(firstUrl).toContain(`/api/federations/${federationId}/announcements/`);
+      expect(firstUrl).toContain("?v=");
+
+      // Edició: nom sota la miniatura i X per treure l'adjunt existent.
+      await article
+        .getByRole("button", { name: "Editar el comunicat Cartell de la trobada" })
+        .click();
+      await expect(form.getByRole("img", { name: "cartell.png" })).toBeVisible();
+      await expect(form.getByText("cartell.png", { exact: true })).toBeVisible();
+      await expect(form.getByRole("button", { name: "Treu l'adjunt" })).toBeVisible();
+
+      // Substitueix la imatge i torna a la publicació sense recarregar.
+      await form
+        .getByLabel("Adjunt (PDF o imatge, màxim 2 MB)", { exact: true })
+        .setInputFiles({ name: "cartell-nou.png", mimeType: "image/png", buffer: PNG });
+      await expect(form.getByRole("img", { name: "cartell-nou.png" })).toBeVisible();
+      await expect(form.getByText("cartell-nou.png", { exact: true })).toBeVisible();
+      await form.getByRole("button", { name: "Desa els canvis" }).click();
+
+      const updatedButton = article.getByRole("button", {
+        name: "Obre l'adjunt cartell-nou.png",
+      });
+      await expect(updatedButton).toBeVisible();
+      const updatedImage = article.getByRole("img", { name: "cartell-nou.png" });
+      await expect(updatedImage).toBeVisible();
+      await expect
+        .poll(() => updatedImage.evaluate((element: HTMLImageElement) => element.naturalWidth))
+        .toBeGreaterThan(0);
+      const secondUrl = await updatedImage.getAttribute("src");
+      expect(secondUrl).not.toBe(firstUrl);
+
+      // Edició: la X treu l'adjunt del servidor i la publicació queda sense miniatura.
+      await article
+        .getByRole("button", { name: "Editar el comunicat Cartell de la trobada" })
+        .click();
+      await expect(form.getByRole("img", { name: "cartell-nou.png" })).toBeVisible();
+      await expect(form.getByText("cartell-nou.png", { exact: true })).toBeVisible();
+      page.once("dialog", (dialog) => void dialog.accept());
+      await form.getByRole("button", { name: "Treu l'adjunt" }).click();
+
+      await expect(form.getByRole("img", { name: "cartell-nou.png" })).toHaveCount(0);
+      await expect(form.getByRole("button", { name: "Canviar el fitxer" })).toHaveCount(0);
+      await expect(form.getByRole("button", { name: "Tria un fitxer" })).toBeVisible();
+
+      await form.getByRole("button", { name: "Desa els canvis" }).click();
+      await expect(article.getByRole("button", { name: /^Obre l'adjunt/ })).toHaveCount(0);
+      await expect(article.getByRole("img")).toHaveCount(0);
+    } finally {
+      await page.request.delete(`/api/federations/${federationId}`);
+    }
+  });
+});
