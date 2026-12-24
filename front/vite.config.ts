@@ -166,6 +166,9 @@ export default defineConfig(({ command, mode }) => {
             // té el chunk a la caché HTTP, en surt un avís i no es genera el PDF.
             "**/jspdf*.js",
             "**/html2canvas*.js",
+            // PDF.js (~450 KB) també es carrega amb import() dinàmic per pintar
+            // les miniatures de PDF: fora del precache, com jspdf.
+            "**/pdf-*.js",
           ],
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [/^\/api\//, /^\/tiles\//],
@@ -300,10 +303,11 @@ export default defineConfig(({ command, mode }) => {
      * els descobreix a mig vol, re-optimitza les dependències i la petició del
      * `import()` acaba en un 504: el navegador diu «error loading dynamically
      * imported module» i el mapa no es carrega. Declarats, arriben pre-bundlats
-     * des de l'arrencada del servidor de dev.
+     * des de l'arrencada del servidor de dev. PDF.js també es carrega amb
+     * `import()` dinàmic per a les miniatures de PDF.
      */
     optimizeDeps: {
-      include: ["maplibre-gl", "@vis.gl/react-maplibre", "leaflet", "react-leaflet"],
+      include: ["maplibre-gl", "@vis.gl/react-maplibre", "leaflet", "react-leaflet", "pdfjs-dist"],
     },
     resolve: {
       // Àlies de `src` (vegeu `tsconfig.json`). Regex i no la cadena `@` perquè

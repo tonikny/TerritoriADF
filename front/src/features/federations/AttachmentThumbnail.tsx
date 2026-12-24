@@ -1,4 +1,6 @@
-/** Miniatura d'un adjunt: imatge si ho és i vista incrustada per als PDF. */
+import { PdfThumbnail } from "./PdfThumbnail";
+
+/** Miniatura d'un adjunt: imatge si ho és i primera pàgina si és un PDF. */
 export function AttachmentThumbnail({
   url,
   mimeType,
@@ -17,15 +19,8 @@ export function AttachmentThumbnail({
       />
     );
   }
-  // La CSP de producció (`object-src 'none'`) bloqueja `<object>`; un iframe del mateix origen hi passa.
   if (mimeType === "application/pdf") {
-    return (
-      <iframe
-        src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-        title={filename}
-        className="pointer-events-none block h-16 w-24 shrink-0 rounded border border-border bg-soft"
-      />
-    );
+    return <PdfThumbnail url={url} filename={filename} />;
   }
   return null;
 }

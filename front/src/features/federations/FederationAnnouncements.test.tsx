@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 //
-// Comunicats de la federació: lectura per a tots els membres, alta, edició i
-// esborrat només per al rol de federació, i destinatari opcional (una ADF o
-// tota la federació).
+// Comunicats de la federació: lectura, alta, edició, esborrat i adjunts.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -48,7 +46,14 @@ vi.mock("./useFederations", () => ({
 
 vi.mock("react-toastify", () => ({ toast }));
 
+vi.mock("pdfjs-dist", () => ({
+  GlobalWorkerOptions: { workerSrc: "" },
+  getDocument: () => ({ promise: new Promise(() => {}), destroy: () => Promise.resolve() }),
+}));
+
 import { FederationAnnouncements } from "./FederationAnnouncements";
+
+URL.createObjectURL = () => "blob:adjunt";
 
 const ROW: FederationAnnouncement = {
   id: "a1",
@@ -151,11 +156,8 @@ describe("FederationAnnouncements", () => {
       "_blank",
       "noopener,noreferrer",
     );
-    const frame = screen.getByTitle("cartell.pdf");
-    expect(frame.tagName).toBe("IFRAME");
-    expect(frame.getAttribute("src")).toBe(
-      "/api/federations/1/announcements/a1/attachment?v=v1#toolbar=0&navpanes=0&scrollbar=0&view=FitH",
-    );
+    const thumbnail = screen.getByRole("img", { name: "cartell.pdf" });
+    expect(thumbnail.tagName).toBe("CANVAS");
     expect(screen.queryByRole("button", { name: "Treu l'adjunt" })).toBeNull();
   });
 
@@ -350,10 +352,7 @@ describe("FederationAnnouncements", () => {
       <FederationAnnouncements
         federationId={2}
         canManage
-        federation={{
-          nom: "Federació d'Osona",
-          adfs: [{ id: 279, nom: "Osona" }],
-        }}
+        federation={{ nom: "Federació d'Osona", adfs: [{ id: 279, nom: "Osona" }] }}
       />,
     );
 

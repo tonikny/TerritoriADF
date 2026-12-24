@@ -159,12 +159,18 @@ test.describe("comunicats de federació i adjunts", () => {
       await expect(
         pdfArticle.getByRole("button", { name: "Obre l'adjunt circular.pdf" }),
       ).toBeVisible();
-      const pdfFrame = pdfArticle.locator('iframe[title="circular.pdf"]');
-      await expect(pdfFrame).toBeVisible();
-      const box = await pdfFrame.boundingBox();
-      expect(box).not.toBeNull();
-      expect(box!.width).toBeGreaterThan(0);
-      expect(box!.height).toBeGreaterThan(0);
+      const pdfThumbnail = pdfArticle.getByRole("img", { name: "circular.pdf" });
+      await expect(pdfThumbnail).toBeVisible();
+      // El requadre del PDF és blau: comprova que la pàgina s'ha pintat al canvas.
+      await expect
+        .poll(() =>
+          pdfThumbnail.evaluate(
+            (element: HTMLCanvasElement) =>
+              element.getContext("2d")?.getImageData(element.width / 2, element.height / 2, 1, 1)
+                .data[2] ?? 0,
+          ),
+        )
+        .toBeGreaterThan(200);
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
     }
