@@ -151,8 +151,9 @@ describe("FederationAnnouncements", () => {
       "_blank",
       "noopener,noreferrer",
     );
-    const frame = document.querySelector('iframe[title="cartell.pdf"]');
-    expect(frame?.getAttribute("src")).toBe(
+    const frame = screen.getByTitle("cartell.pdf");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame.getAttribute("src")).toBe(
       "/api/federations/1/announcements/a1/attachment?v=v1#toolbar=0&navpanes=0&scrollbar=0&view=FitH",
     );
     expect(screen.queryByRole("button", { name: "Treu l'adjunt" })).toBeNull();

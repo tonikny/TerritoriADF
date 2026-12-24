@@ -17,18 +17,14 @@ export function AttachmentThumbnail({
       />
     );
   }
+  // La CSP de producció (`object-src 'none'`) bloqueja `<object>`; un iframe del mateix origen hi passa.
   if (mimeType === "application/pdf") {
-    // `<object>` queda bloquejat per la CSP de producció (`object-src 'none'`);
-    // un iframe del mateix origen sí que hi passa i el navegador hi pinta el PDF.
     return (
-      <span className="block h-16 w-24 shrink-0 overflow-hidden rounded border border-border bg-soft">
-        <iframe
-          src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
-          title={filename}
-          aria-label={filename}
-          className="pointer-events-none block h-16 w-24 border-0"
-        />
-      </span>
+      <iframe
+        src={`${url}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+        title={filename}
+        className="pointer-events-none block h-16 w-24 shrink-0 rounded border border-border bg-soft"
+      />
     );
   }
   return null;
