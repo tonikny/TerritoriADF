@@ -22,6 +22,7 @@ import {
   decodedAttachment,
   findAnnouncementOrThrow,
   sameAdfIds,
+  seesAllAnnouncements,
   targetAdfIds,
 } from "./federationAnnouncementShared.js";
 
@@ -64,11 +65,10 @@ export function registerFederationAnnouncementRoutes(
     async (request, reply) => {
       assertFederationExists(request.params.id);
       const user = request.authUser!;
-      const seesAll = user.role === "admin" || user.federation_role === "federacio";
       return reply.send(
         FederationAnnouncementsRepository.findAnnouncements(
           request.params.id,
-          seesAll ? undefined : { adfId: user.adf_id },
+          seesAllAnnouncements(user) ? undefined : { adfId: user.adf_id },
           user.id,
         ),
       );
@@ -270,10 +270,9 @@ export function registerFederationAnnouncementRoutes(
     async (request, reply) => {
       assertFederationExists(request.params.id);
       const user = request.authUser!;
-      const seesAll = user.role === "admin" || user.federation_role === "federacio";
       FederationAnnouncementsRepository.markAllAnnouncementsRead(
         request.params.id,
-        seesAll ? undefined : { adfId: user.adf_id },
+        seesAllAnnouncements(user) ? undefined : { adfId: user.adf_id },
         user.id,
         deps.clock.nowIso(),
       );

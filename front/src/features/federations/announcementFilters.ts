@@ -5,6 +5,11 @@ export const ANNOUNCEMENTS_PAGE_SIZE = 10;
 
 export type AnnouncementFilter = "all" | "unread";
 
+/** Comprova un valor desat o rebut perquè només admeti filtres coneguts. */
+export function isAnnouncementFilter(value: unknown): value is AnnouncementFilter {
+  return value === "all" || value === "unread";
+}
+
 /** Minúscules i sense accents: «reunio» troba «Reunió». */
 function normalizeText(text: string): string {
   return text

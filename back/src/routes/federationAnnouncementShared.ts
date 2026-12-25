@@ -18,8 +18,8 @@ export const announcementParamsSchema = z.object({
 export const ATTACHMENT_BODY_LIMIT = Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 1024;
 
 /**
- * Valida les ADFs destinatàries d'un comunicat: n'hi ha d'haver com a mínim una
- * i totes han de ser de la federació.
+ * Valida que totes les ADFs destinatàries siguin de la federació (la llista no
+ * pot ser buida: ho assegura l'esquema).
  */
 export function targetAdfIds(federationId: number, raw: number[]): number[] {
   const unique = [...new Set(raw)];
@@ -58,13 +58,20 @@ export function findAnnouncementOrThrow(federationId: number, announcementId: st
   return existing;
 }
 
+/** Cert per a l'admin i el rol de federació: veuen tots els comunicats. */
+export function seesAllAnnouncements(user: {
+  role: string;
+  federation_role: string | null;
+}): boolean {
+  return user.role === "admin" || user.federation_role === "federacio";
+}
+
 /** Es llança 404 també quan el comunicat existeix però no és per a cap ADF de l'usuari. */
 export function assertAnnouncementVisible(
   user: { role: string; federation_role: string | null; adf_id: number | null },
   announcement: FederationAnnouncementRow,
 ): void {
-  const seesAll = user.role === "admin" || user.federation_role === "federacio";
-  if (seesAll || announcement.all_adfs) {
+  if (seesAllAnnouncements(user) || announcement.all_adfs) {
     return;
   }
   const targets = FederationAnnouncementsRepository.findAnnouncementAdfIds(announcement.id);

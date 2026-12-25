@@ -68,6 +68,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  localStorage.clear();
   state.announcements = [];
   state.pending = false;
   state.error = null;
@@ -161,6 +162,37 @@ describe("FederationAnnouncements", () => {
     fireEvent.click(screen.getByRole("button", { name: "Marca-ho tot com a llegit" }));
 
     await waitFor(() => expect(mutations.markAllRead.mutateAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it("recorda el filtre de comunicats triat encara que es torni a muntar", () => {
+    state.announcements = [
+      ROW,
+      { ...ROW, id: "a2", titol: "Cartell", read_at: "2026-12-19T11:00:00.000Z" },
+    ];
+    const { unmount } = render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    fireEvent.change(screen.getByLabelText("Filtre de comunicats"), {
+      target: { value: "unread" },
+    });
+    expect(localStorage.getItem("territoriadf_announcements_filter")).toBe(
+      JSON.stringify("unread"),
+    );
+    expect(screen.queryByText("Cartell")).toBeNull();
+    unmount();
+
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+    expect((screen.getByLabelText("Filtre de comunicats") as HTMLSelectElement).value).toBe(
+      "unread",
+    );
+    expect(screen.queryByText("Cartell")).toBeNull();
+  });
+
+  it("cau a tots els comunicats si el filtre desat no és vàlid", () => {
+    localStorage.setItem("territoriadf_announcements_filter", JSON.stringify("inventat"));
+    state.announcements = [ROW];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    expect((screen.getByLabelText("Filtre de comunicats") as HTMLSelectElement).value).toBe("all");
   });
 
   it("filtra els no llegits i cerca per títol o text sense accents", () => {

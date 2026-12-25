@@ -79,26 +79,12 @@ export function AnnouncementCard({
       <div className="px-4 py-3">
         <p className="m-0 text-xs text-muted">
           {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
-          {announcement.actualitzat_at !== announcement.creat_at && (
-            <>
-              {" · Actualitzat "}
-              {formatDate(announcement.actualitzat_at)}
-            </>
-          )}
-          {announcement.all_adfs ? (
-            <>
-              {" · "}
-              {"Per a totes les ADFs"}
-            </>
-          ) : (
-            announcement.adfs.length > 0 && (
-              <>
-                {" · "}
-                {"Per a "}
-                {announcement.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ")}
-              </>
-            )
-          )}
+          {announcement.actualitzat_at !== announcement.creat_at &&
+            ` · Actualitzat ${formatDate(announcement.actualitzat_at)}`}
+          {announcement.all_adfs
+            ? " · Per a totes les ADFs"
+            : announcement.adfs.length > 0 &&
+              ` · Per a ${announcement.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ")}`}
           {canManage && ` · Llegit per ${announcement.read_count}`}
         </p>
         {(announcement.attachment !== null || announcement.read_at === null) && (

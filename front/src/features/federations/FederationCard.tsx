@@ -12,6 +12,7 @@ import {
   secondaryButtonClass,
   selectClass,
 } from "@/styles/uiStyles";
+import { errorMessage } from "./errorMessage";
 import { FederationAdfPicker } from "./FederationAdfPicker";
 import type { FederationAdminMutations } from "./useFederations";
 
@@ -34,9 +35,10 @@ export function FederationCard({
   onEditingDone?: () => void;
 }) {
   const [editing, setEditing] = useState(startEditing);
-  const [autoStarted, setAutoStarted] = useState(startEditing);
-  if (startEditing && !autoStarted) {
-    setAutoStarted(true);
+  const [startHandled, setStartHandled] = useState(startEditing);
+  // Ajusta l'estat quan el pare marca la federació acabada de crear per editar.
+  if (startEditing && !startHandled) {
+    setStartHandled(true);
     setEditing(true);
   }
   const [showAdfPicker, setShowAdfPicker] = useState(false);
@@ -59,17 +61,19 @@ export function FederationCard({
       !memberIds.has(user.id),
   );
 
-  const startEdit = () => {
+  const resetForm = () => {
     setNom(federation.nom);
     setSelectedAdfs(federationAdfIds);
     setShowAdfPicker(false);
+  };
+
+  const startEdit = () => {
+    resetForm();
     setEditing(true);
   };
 
   const cancelEdit = () => {
-    setNom(federation.nom);
-    setSelectedAdfs(federationAdfIds);
-    setShowAdfPicker(false);
+    resetForm();
     setEditing(false);
     onEditingDone?.();
   };
@@ -80,25 +84,42 @@ export function FederationCard({
     );
   };
 
+  const run = async (
+    action: () => Promise<unknown>,
+    success: string,
+    failure: string,
+  ): Promise<boolean> => {
+    setPending(true);
+    try {
+      await action();
+      toast.success(success);
+      return true;
+    } catch (error) {
+      toast.error(errorMessage(error, failure));
+      return false;
+    } finally {
+      setPending(false);
+    }
+  };
+
   const save = async () => {
     if (!nom.trim()) {
       toast.error("El nom no pot estar buit.");
       return;
     }
-    setPending(true);
-    try {
-      await mutations.update.mutateAsync({
-        id: federation.id,
-        input: { nom: nom.trim(), adf_ids: selectedAdfs },
-      });
-      toast.success("Federació actualitzada.");
+    const saved = await run(
+      () =>
+        mutations.update.mutateAsync({
+          id: federation.id,
+          input: { nom: nom.trim(), adf_ids: selectedAdfs },
+        }),
+      "Federació actualitzada.",
+      "No s'ha pogut desar la federació.",
+    );
+    if (saved) {
       setShowAdfPicker(false);
       setEditing(false);
       onEditingDone?.();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut desar la federació.");
-    } finally {
-      setPending(false);
     }
   };
 
@@ -106,42 +127,33 @@ export function FederationCard({
     if (!window.confirm(`Esborrar la federació «${federation.nom}»?`)) {
       return;
     }
-    setPending(true);
-    try {
-      await mutations.remove.mutateAsync(federation.id);
-      toast.success("Federació esborrada.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut esborrar la federació.");
-      setPending(false);
-    }
+    await run(
+      () => mutations.remove.mutateAsync(federation.id),
+      "Federació esborrada.",
+      "No s'ha pogut esborrar la federació.",
+    );
   };
 
   const addMember = async () => {
     if (!memberToAdd) {
       return;
     }
-    setPending(true);
-    try {
-      await mutations.addMember.mutateAsync({ id: federation.id, userId: memberToAdd });
+    const added = await run(
+      () => mutations.addMember.mutateAsync({ id: federation.id, userId: memberToAdd }),
+      "Rol de federació assignat.",
+      "No s'ha pogut assignar el rol.",
+    );
+    if (added) {
       setMemberToAdd("");
-      toast.success("Rol de federació assignat.");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut assignar el rol.");
-    } finally {
-      setPending(false);
     }
   };
 
   const removeMember = async (userId: string, username: string) => {
-    setPending(true);
-    try {
-      await mutations.removeMember.mutateAsync({ id: federation.id, userId });
-      toast.success(`Rol de federació retirat a ${username}.`);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut retirar el rol.");
-    } finally {
-      setPending(false);
-    }
+    await run(
+      () => mutations.removeMember.mutateAsync({ id: federation.id, userId }),
+      `Rol de federació retirat a ${username}.`,
+      "No s'ha pogut retirar el rol.",
+    );
   };
 
   return (

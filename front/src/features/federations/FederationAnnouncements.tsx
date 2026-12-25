@@ -2,17 +2,21 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
+import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { primaryButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { storageKey } from "@/utils/storageKeys";
 import { AnnouncementCard } from "./AnnouncementCard";
 import { AnnouncementFilters } from "./AnnouncementFilters";
 import {
   ANNOUNCEMENTS_PAGE_SIZE,
   filterAnnouncements,
+  isAnnouncementFilter,
   type AnnouncementFilter,
 } from "./announcementFilters";
 import { linkedAnnouncementId } from "./announcementLink";
 import { announcementAttachmentUrl } from "./api";
 import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
+import { errorMessage } from "./errorMessage";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
 
 function fileToBase64(file: File): Promise<string> {
@@ -43,7 +47,8 @@ export function FederationAnnouncements({
   const mutations = useAnnouncementMutations(federationId);
   const [form, setForm] = useState<"new" | FederationAnnouncement | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [filter, setFilter] = useState<AnnouncementFilter>("all");
+  const [storedFilter, setFilter] = useLocalStorage(storageKey("announcements_filter"), "all");
+  const filter = isAnnouncementFilter(storedFilter) ? storedFilter : "all";
   const [search, setSearch] = useState("");
   const [visibleCount, setVisibleCount] = useState(ANNOUNCEMENTS_PAGE_SIZE);
 
@@ -65,6 +70,9 @@ export function FederationAnnouncements({
   }, [linkedId, announcementsQuery.isPending, announcementsQuery.data]);
 
   const submit = async (input: AnnouncementInput) => {
+    if (form === null) {
+      return;
+    }
     setSubmitting(true);
     try {
       const { attachment: file, ...payload } = input;
@@ -83,15 +91,13 @@ export function FederationAnnouncements({
       if (form === "new") {
         await mutations.create.mutateAsync(body);
         toast.success("Comunicat creat.");
-      } else if (form) {
+      } else {
         await mutations.update.mutateAsync({ id: form.id, input: body });
         toast.success("Comunicat actualitzat.");
-      } else {
-        return;
       }
       setForm(null);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut desar el comunicat.");
+      toast.error(errorMessage(error, "No s'ha pogut desar el comunicat."));
     } finally {
       setSubmitting(false);
     }
@@ -101,7 +107,7 @@ export function FederationAnnouncements({
     try {
       await mutations.markRead.mutateAsync(announcement.id);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut marcar com a llegit.");
+      toast.error(errorMessage(error, "No s'ha pogut marcar com a llegit."));
     }
   };
   const changeFilter = (value: AnnouncementFilter) => {
@@ -116,7 +122,7 @@ export function FederationAnnouncements({
     try {
       await mutations.markAllRead.mutateAsync();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'han pogut marcar com a llegits.");
+      toast.error(errorMessage(error, "No s'han pogut marcar com a llegits."));
     }
   };
 
@@ -129,7 +135,7 @@ export function FederationAnnouncements({
       setForm({ ...announcement, attachment: null });
       toast.success("Adjunt esborrat.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut esborrar l'adjunt.");
+      toast.error(errorMessage(error, "No s'ha pogut esborrar l'adjunt."));
     }
   };
 
@@ -141,9 +147,11 @@ export function FederationAnnouncements({
       await mutations.remove.mutateAsync(announcement.id);
       toast.success("Comunicat esborrat.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut esborrar el comunicat.");
+      toast.error(errorMessage(error, "No s'ha pogut esborrar el comunicat."));
     }
   };
+
+  const loaded = !announcementsQuery.isPending && !announcementsQuery.error;
 
   if (form !== null) {
     return (
@@ -223,15 +231,12 @@ export function FederationAnnouncements({
           No s'han pogut carregar els comunicats.
         </p>
       )}
-      {!announcementsQuery.isPending && !announcementsQuery.error && announcements.length === 0 && (
+      {loaded && announcements.length === 0 && (
         <p className="text-sm text-muted">Encara no hi ha comunicats.</p>
       )}
-      {!announcementsQuery.isPending &&
-        !announcementsQuery.error &&
-        announcements.length > 0 &&
-        shown.length === 0 && (
-          <p className="text-sm text-muted">Cap comunicat coincideix amb el filtre.</p>
-        )}
+      {loaded && announcements.length > 0 && shown.length === 0 && (
+        <p className="text-sm text-muted">Cap comunicat coincideix amb el filtre.</p>
+      )}
 
       {shown.map((announcement) => (
         <AnnouncementCard

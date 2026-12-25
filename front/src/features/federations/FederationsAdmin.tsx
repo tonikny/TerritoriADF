@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { useAdf } from "@/contexts/AdfContext";
 import { useUsers } from "@/features/users/useUsers";
 import { inputClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
+import { errorMessage } from "./errorMessage";
 import { FederationCard } from "./FederationCard";
 import { useFederationAdminMutations, useFederationsAdmin } from "./useFederations";
 
@@ -33,7 +34,7 @@ export function FederationsAdmin() {
       setJustCreatedId(created.id);
       toast.success("Federació creada.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No s'ha pogut crear la federació.");
+      toast.error(errorMessage(error, "No s'ha pogut crear la federació."));
     } finally {
       setCreating(false);
     }

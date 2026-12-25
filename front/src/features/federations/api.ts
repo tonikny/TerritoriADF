@@ -7,7 +7,7 @@ import type {
 import { request } from "@/shared/api/client";
 
 /** Adjunt que viatja dins de l'alta o l'edició d'un comunicat. */
-export type AnnouncementAttachmentInput = {
+type AnnouncementAttachmentInput = {
   filename: string;
   mime_type: string;
   data_base64: string;
@@ -26,14 +26,25 @@ export function getAnnouncements(
   });
 }
 
+/** Cos d'alta d'un comunicat. */
+export type AnnouncementCreateInput = {
+  titol: string;
+  cos: string;
+  adf_ids: number[] | null;
+  attachment?: AnnouncementAttachmentInput;
+};
+
+/** Cos d'edició d'un comunicat. */
+export type AnnouncementUpdateInput = {
+  titol?: string;
+  cos?: string;
+  adf_ids?: number[] | null;
+  attachment?: AnnouncementAttachmentInput;
+};
+
 export function createAnnouncement(
   federationId: number,
-  input: {
-    titol: string;
-    cos: string;
-    adf_ids: number[] | null;
-    attachment?: AnnouncementAttachmentInput;
-  },
+  input: AnnouncementCreateInput,
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(`/api/federations/${federationId}/announcements`, {
     method: "POST",
@@ -44,12 +55,7 @@ export function createAnnouncement(
 export function updateAnnouncement(
   federationId: number,
   id: string,
-  input: {
-    titol?: string;
-    cos?: string;
-    adf_ids?: number[] | null;
-    attachment?: AnnouncementAttachmentInput;
-  },
+  input: AnnouncementUpdateInput,
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(
     `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}`,

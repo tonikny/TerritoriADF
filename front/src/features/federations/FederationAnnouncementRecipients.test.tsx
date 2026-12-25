@@ -67,6 +67,7 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  localStorage.clear();
   state.announcements = [];
 });
 
