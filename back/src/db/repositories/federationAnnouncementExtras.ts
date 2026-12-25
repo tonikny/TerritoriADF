@@ -47,8 +47,8 @@ export function announcementVisibility(visible?: { adfId: number | null }) {
 
 /**
  * Afegeix a cada comunicat les ADFs destinatàries, si l'usuari l'ha llegit,
- * quants l'han llegit i les metadades del seu adjunt. Són consultes petites per
- * a tota la llista.
+ * quants usuaris de cada ADF l'han llegit, quants l'han llegit en total i les
+ * metadades del seu adjunt. Són consultes petites per a tota la llista.
  */
 export function withAnnouncementExtras(
   rows: AnnouncementBase[],
@@ -115,12 +115,9 @@ export function withAnnouncementExtras(
     list.push({ id: row.id, nom: row.nom });
     adfsByAnnouncement.set(row.announcement_id, list);
   }
-  const recipientAdfIds = new Set<number>();
-  for (const list of [...adfsByFederation.values(), ...adfsByAnnouncement.values()]) {
-    for (const adf of list) {
-      recipientAdfIds.add(adf.id);
-    }
-  }
+  const recipientAdfIds = new Set(
+    [...adfsByFederation.values(), ...adfsByAnnouncement.values()].flat().map((adf) => adf.id),
+  );
   const userCountByAdf = new Map<number, number>();
   if (recipientAdfIds.size > 0) {
     for (const row of db

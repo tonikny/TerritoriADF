@@ -66,12 +66,6 @@ export interface FederationAnnouncementAttachment {
   uploaded_at: string;
 }
 
-/**
- * Comunicat d'una federació. Si `all_adfs` és cert, va adreçat a totes les
- * ADFs de la federació i `adfs` les llista totes; si no, `adfs` són les ADFs
- * destinatàries triades (sempre una o més, de la mateixa federació). El veuen
- * els usuaris de les ADFs destinatàries i qui gestiona la federació.
- */
 /** Lectura d'un comunicat pels usuaris d'una ADF destinatària. */
 export interface FederationAnnouncementAdfRead {
   adf_id: number;
@@ -81,6 +75,12 @@ export interface FederationAnnouncementAdfRead {
   user_count: number;
 }
 
+/**
+ * Comunicat d'una federació. Si `all_adfs` és cert, va adreçat a totes les
+ * ADFs de la federació i `adfs` les llista totes; si no, `adfs` són les ADFs
+ * destinatàries triades (sempre una o més, de la mateixa federació). El veuen
+ * els usuaris de les ADFs destinatàries i qui gestiona la federació.
+ */
 export interface FederationAnnouncement {
   id: string;
   federation_id: number;
