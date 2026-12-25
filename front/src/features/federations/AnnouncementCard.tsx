@@ -81,12 +81,22 @@ export function AnnouncementCard({
           {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
           {announcement.actualitzat_at !== announcement.creat_at &&
             ` · Actualitzat ${formatDate(announcement.actualitzat_at)}`}
-          {announcement.all_adfs
-            ? " · Per a totes les ADFs"
-            : announcement.adfs.length > 0 &&
-              ` · Per a ${announcement.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ")}`}
           {canManage && ` · Llegit per ${announcement.read_count}`}
         </p>
+        {(announcement.all_adfs || announcement.adfs.length > 0) && (
+          <details className="mt-1 text-xs text-muted">
+            <summary className="cursor-pointer select-none">Destinataris</summary>
+            {announcement.all_adfs ? (
+              <p className="m-0 mt-1">Totes les ADFs de la federació</p>
+            ) : (
+              <ul className="m-0 mt-1 list-none p-0">
+                {announcement.adfs.map((adf) => (
+                  <li key={adf.id}>{adfLabel(adf.id, adf.nom)}</li>
+                ))}
+              </ul>
+            )}
+          </details>
+        )}
         {(announcement.attachment !== null || announcement.read_at === null) && (
           <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
             {announcement.attachment !== null && (

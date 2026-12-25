@@ -2,7 +2,7 @@
 //
 // Comunicats de la federació: lectura, alta, edició, esborrat i adjunts.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
 
@@ -262,7 +262,7 @@ describe("FederationAnnouncements", () => {
     expect(screen.getByRole("article").textContent).not.toMatch(/Actualitzat/);
   });
 
-  it("mostra les ADFs destinatàries del comunicat", () => {
+  it("mostra els destinataris plegats amb títol Destinataris", () => {
     state.announcements = [
       {
         ...ROW,
@@ -274,7 +274,10 @@ describe("FederationAnnouncements", () => {
     ];
     render(<FederationAnnouncements federationId={1} canManage={false} />);
 
-    expect(screen.getByText(/Per a ADF 278 Berguedà, ADF 279 Osona/)).toBeTruthy();
+    const details = screen.getByText("Destinataris").closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText("ADF 278 Berguedà")).toBeTruthy();
+    expect(within(details).getByText("ADF 279 Osona")).toBeTruthy();
   });
 
   it("esborra un comunicat només després de confirmar", async () => {

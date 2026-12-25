@@ -3,7 +3,7 @@
 // Destinataris dels comunicats: per defecte tota la federació i, si es
 // desmarca, una o més ADFs concretes de la federació.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
 
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe("FederationAnnouncements (destinataris)", () => {
-  it("mostra «Per a totes les ADFs» quan el comunicat va a tota la federació", () => {
+  it("mostra els destinataris a tota la federació plegats sota Destinataris", () => {
     state.announcements = [
       {
         ...ROW,
@@ -85,8 +85,10 @@ describe("FederationAnnouncements (destinataris)", () => {
     ];
     render(<FederationAnnouncements federationId={1} canManage={false} />);
 
-    expect(screen.getByText(/Per a totes les ADFs/)).toBeTruthy();
-    expect(screen.queryByText(/ADF 279 Osona/)).toBeNull();
+    const details = screen.getByText("Destinataris").closest("details") as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(within(details).getByText("Totes les ADFs de la federació")).toBeTruthy();
+    expect(within(details).queryByText(/ADF 279 Osona/)).toBeNull();
   });
 
   it("per defecte envia a totes les ADFs de la federació i amaga la llista", async () => {
