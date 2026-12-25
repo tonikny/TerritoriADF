@@ -16,6 +16,7 @@ import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { decodeAttachment } from "../services/federationAttachments.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
+import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
@@ -162,7 +163,11 @@ export function registerFederationAnnouncementRoutes(
       });
       const created = FederationAnnouncementsRepository.findAnnouncementById(id, user.id);
       if (created) {
-        await notifyFederationAnnouncement(created, federation.nom, deps);
+        await notifyFederationAnnouncement(
+          created,
+          { federationName: federation.nom, clientBaseUrl: appBaseUrl(request) },
+          deps,
+        );
       }
       return reply.code(201).send(created);
     },
@@ -226,6 +231,19 @@ export function registerFederationAnnouncementRoutes(
         updated.id,
         request.authUser!.id,
       );
+      const changed =
+        (changes.titol !== undefined && changes.titol !== existing.titol) ||
+        (changes.cos !== undefined && changes.cos !== existing.cos) ||
+        (changes.adf_id !== undefined && changes.adf_id !== existing.adf_id) ||
+        attachment !== undefined;
+      const federation = changed ? FederationRepository.findById(request.params.id) : null;
+      if (changed && federation && saved) {
+        await notifyFederationAnnouncement(
+          saved,
+          { federationName: federation.nom, clientBaseUrl: appBaseUrl(request), updated: true },
+          deps,
+        );
+      }
       return reply.send(saved ?? updated);
     },
   );

@@ -3,11 +3,14 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { federationAnnouncementAttachmentSchema } from "@territoriadf/contracts/federations";
 
 import { FederationAnnouncementsRepository } from "../db/repositories/federationAnnouncementsRepository.js";
+import { FederationRepository } from "../db/repositories/federationsRepository.js";
 import { BadRequestError, NotFoundError } from "../errors.js";
 import { requireAuth, requireFederationScope, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
 import { decodeAttachment } from "../services/federationAttachments.js";
+import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
@@ -60,9 +63,19 @@ export function registerFederationAnnouncementAttachmentRoutes(
         adfId: existing.adf_id ?? null,
         summary: `Adjunt «${request.body.filename}» afegit al comunicat «${existing.titol}»`,
       });
-      return reply.send(
-        FederationAnnouncementsRepository.findAnnouncementById(existing.id, request.authUser!.id),
+      const updated = FederationAnnouncementsRepository.findAnnouncementById(
+        existing.id,
+        request.authUser!.id,
       );
+      const federation = FederationRepository.findById(existing.federation_id);
+      if (updated && federation) {
+        await notifyFederationAnnouncement(
+          updated,
+          { federationName: federation.nom, clientBaseUrl: appBaseUrl(request), updated: true },
+          deps,
+        );
+      }
+      return reply.send(updated);
     },
   );
 
@@ -116,6 +129,18 @@ export function registerFederationAnnouncementAttachmentRoutes(
         adfId: existing.adf_id ?? null,
         summary: `Adjunt del comunicat «${existing.titol}» esborrat`,
       });
+      const updated = FederationAnnouncementsRepository.findAnnouncementById(
+        existing.id,
+        request.authUser!.id,
+      );
+      const federation = FederationRepository.findById(existing.federation_id);
+      if (updated && federation) {
+        await notifyFederationAnnouncement(
+          updated,
+          { federationName: federation.nom, clientBaseUrl: appBaseUrl(request), updated: true },
+          deps,
+        );
+      }
       return reply.code(204).send();
     },
   );

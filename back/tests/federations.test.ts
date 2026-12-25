@@ -957,17 +957,80 @@ describe("comunicats de federació", () => {
       webhook_secret: "secret-2",
     });
 
-    await createAnnouncement(federation.id, coord278Cookie, "Assemblea <important>");
+    const created = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Assemblea <important>",
+    );
     expect(notifyAdf.mock.calls.map(([adfId]) => adfId).sort()).toEqual([ADF_278, ADF_279]);
     const text = notifyAdf.mock.calls[0]?.[1] ?? "";
     expect(text).toContain("Comunicat de federació");
     expect(text).toContain("Assemblea &lt;important&gt;");
     expect(text).toContain("Comarcal");
+    // Cada grup rep un enllaç amb la seva ADF per obrir el comunicat.
+    expect(text).toContain(`adf=${ADF_278}&amp;comunicat=${created.id}`);
+    expect(text).toContain('<a href="');
+    const textFor279 = notifyAdf.mock.calls.find(([adfId]) => adfId === ADF_279)?.[1] ?? "";
+    expect(textFor279).toContain(`adf=${ADF_279}&amp;comunicat=${created.id}`);
 
     notifyAdf.mockClear();
-    await createAnnouncement(federation.id, coord278Cookie, "Només 279", ADF_279);
+    const targeted = await createAnnouncement(federation.id, coord278Cookie, "Només 279", ADF_279);
     expect(notifyAdf.mock.calls.map(([adfId]) => adfId)).toEqual([ADF_279]);
     expect(notifyAdf.mock.calls[0]?.[1]).toContain("Per a ADF Prova 279");
+
+    // L'adjunt surt a l'avís i editar-lo o canviar el text torna a avisar.
+    notifyAdf.mockClear();
+    const withAttachment = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb cartell",
+        cos: "Text",
+        attachment: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("%PDF-1.4\ntext").toString("base64"),
+        },
+      },
+    });
+    expect(withAttachment.statusCode).toBe(201);
+    const attached = withAttachment.json<FederationAnnouncement>();
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Adjunt: cartell.pdf");
+
+    notifyAdf.mockClear();
+    await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Amb cartell", cos: "Text", adf_id: null },
+    });
+    expect(notifyAdf).not.toHaveBeenCalled();
+
+    const edited = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Cartell corregit" },
+    });
+    expect(edited.statusCode).toBe(200);
+    expect(notifyAdf.mock.calls.length).toBeGreaterThan(0);
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Comunicat de federació actualitzat");
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Cartell corregit");
+
+    notifyAdf.mockClear();
+    await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}/announcements/${targeted.id}/attachment`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(notifyAdf).not.toHaveBeenCalled();
+    await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}/attachment`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Comunicat de federació actualitzat");
   });
 
   it("audita les mutacions de federació i comunicats", async () => {

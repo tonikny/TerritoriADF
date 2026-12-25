@@ -4,8 +4,9 @@ import { expect, test } from "./fixtures/test";
 
 /**
  * Recorregut de comunicats i adjunts amb el backend de debò: alta amb imatge,
- * miniatura pública, substitució en editar, X per treure l'adjunt i estat
- * actualitzat en tornar a la llista sense recarregar la pàgina.
+ * miniatura pública, substitució en editar, X per treure l'adjunt, estat
+ * actualitzat en tornar a la llista sense recarregar la pàgina i enllaç directe
+ * a un comunicat.
  */
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -171,6 +172,16 @@ test.describe("comunicats de federació i adjunts", () => {
           ),
         )
         .toBeGreaterThan(200);
+
+      // L'enllaç de Telegram obre Més > Federació i destaca el comunicat.
+      const list = await page.request.get(`/api/federations/${federationId}/announcements`);
+      const linked = (await list.json()).find(
+        (item: { titol: string; id: string }) => item.titol === "Circular en PDF",
+      ) as { id: string };
+      await page.goto(`/?adf=${ADF_PRIMARY}&comunicat=${linked.id}&engine=${engine}`);
+      const linkedArticle = page.locator("article").filter({ hasText: "Circular en PDF" });
+      await expect(linkedArticle).toBeVisible();
+      await expect(linkedArticle).toHaveClass(/ring-primary/);
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
     }

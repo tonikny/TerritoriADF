@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
@@ -6,6 +6,7 @@ import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { iconButtonClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 import { AnnouncementAttachment } from "./AnnouncementAttachment";
+import { linkedAnnouncementId } from "./announcementLink";
 import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { announcementAttachmentUrl } from "./api";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
@@ -92,6 +93,15 @@ export function FederationAnnouncements({
   const federation =
     federationProp !== undefined ? federationProp : (myFederation.data?.federation ?? null);
   const announcements = announcementsQuery.data ?? [];
+  const linkedId = linkedAnnouncementId();
+
+  // Enllaç des de Telegram: quan la llista és a punt, porta el comunicat a la vista.
+  useEffect(() => {
+    if (linkedId === null || announcementsQuery.isPending) {
+      return;
+    }
+    document.getElementById(`comunicat-${linkedId}`)?.scrollIntoView?.({ block: "center" });
+  }, [linkedId, announcementsQuery.isPending, announcementsQuery.data]);
 
   const submit = async (input: AnnouncementInput) => {
     setSubmitting(true);
@@ -224,7 +234,10 @@ export function FederationAnnouncements({
       {announcements.map((announcement) => (
         <article
           key={announcement.id}
-          className="border border-border border-l-2 border-l-primary rounded-xl bg-white overflow-hidden"
+          id={`comunicat-${announcement.id}`}
+          className={`border border-border border-l-2 border-l-primary rounded-xl bg-white overflow-hidden ${
+            announcement.id === linkedId ? "ring-2 ring-primary" : ""
+          }`}
         >
           <div className="flex items-start justify-between gap-2 bg-primary/20 px-4 py-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
