@@ -16,7 +16,7 @@ import {
   removeFederationMember,
   updateAnnouncement,
   updateFederation,
-  uploadAnnouncementAttachment,
+  type AnnouncementAttachmentInput,
 } from "./api";
 
 export function useMyFederation(enabled = true) {
@@ -59,8 +59,12 @@ export function useAnnouncementMutations(federationId: number | null) {
   };
 
   const create = useMutation({
-    mutationFn: (input: { titol: string; cos: string; adf_id?: number | null }) =>
-      createAnnouncement(requireFederationId(), input),
+    mutationFn: (input: {
+      titol: string;
+      cos: string;
+      adf_id?: number | null;
+      attachment?: AnnouncementAttachmentInput;
+    }) => createAnnouncement(requireFederationId(), input),
     onSuccess: invalidate,
   });
 
@@ -70,7 +74,12 @@ export function useAnnouncementMutations(federationId: number | null) {
       input,
     }: {
       id: string;
-      input: { titol?: string; cos?: string; adf_id?: number | null };
+      input: {
+        titol?: string;
+        cos?: string;
+        adf_id?: number | null;
+        attachment?: AnnouncementAttachmentInput;
+      };
     }) => updateAnnouncement(requireFederationId(), id, input),
     onSuccess: invalidate,
   });
@@ -85,23 +94,12 @@ export function useAnnouncementMutations(federationId: number | null) {
     onSuccess: invalidate,
   });
 
-  const uploadAttachment = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: { filename: string; mime_type: string; data_base64: string };
-    }) => uploadAnnouncementAttachment(requireFederationId(), id, input),
-    onSuccess: invalidate,
-  });
-
   const removeAttachment = useMutation({
     mutationFn: (id: string) => deleteAnnouncementAttachment(requireFederationId(), id),
     onSuccess: invalidate,
   });
 
-  return { create, update, remove, markRead, uploadAttachment, removeAttachment };
+  return { create, update, remove, markRead, removeAttachment };
 }
 
 export function useFederationsAdmin(enabled: boolean) {

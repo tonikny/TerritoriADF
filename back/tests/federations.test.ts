@@ -755,6 +755,98 @@ describe("comunicats de federació", () => {
     expect(await unread(coord279Cookie)).toBe(2);
   });
 
+  it("crea i edita un comunicat amb l'adjunt a la mateixa petició", async () => {
+    const federation = await setup();
+    const pdf = Buffer.from("%PDF-1.4\ncontingut del cartell");
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb adjunt",
+        cos: "Text del comunicat",
+        attachment: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          data_base64: pdf.toString("base64"),
+        },
+      },
+    });
+    expect(response.statusCode).toBe(201);
+    const created = response.json<FederationAnnouncement>();
+    expect(created.attachment).toMatchObject({
+      filename: "cartell.pdf",
+      mime_type: "application/pdf",
+      size: pdf.length,
+    });
+
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+    const updated = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${created.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb adjunt nou",
+        attachment: {
+          filename: "imatge.png",
+          mime_type: "image/png",
+          data_base64: png.toString("base64"),
+        },
+      },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json<FederationAnnouncement>()).toMatchObject({
+      titol: "Amb adjunt nou",
+      attachment: { filename: "imatge.png", mime_type: "image/png", size: png.length },
+    });
+
+    // Un adjunt invàlid no crea ni modifica el comunicat.
+    const invalid = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "No ha de quedar",
+        cos: "Text",
+        attachment: {
+          filename: "fals.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("aixo no es un pdf").toString("base64"),
+        },
+      },
+    });
+    expect(invalid.statusCode).toBe(400);
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(list.json<FederationAnnouncement[]>().map((item) => item.titol)).toEqual([
+      "Amb adjunt nou",
+    ]);
+
+    const invalidPatch = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${created.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Tampoc no ha de quedar",
+        attachment: {
+          filename: "fals.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("aixo no es un pdf").toString("base64"),
+        },
+      },
+    });
+    expect(invalidPatch.statusCode).toBe(400);
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(after.json<FederationAnnouncement[]>()[0]?.titol).toBe("Amb adjunt nou");
+  });
+
   it("puja, descarrega, substitueix i esborra l'adjunt d'un comunicat", async () => {
     const federation = await setup();
     const announcement = await createAnnouncement(federation.id, coord278Cookie);

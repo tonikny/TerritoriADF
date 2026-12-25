@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FEDERATION_ATTACHMENT_MAX_BYTES } from "@territoriadf/contracts/federations";
 
 import {
   FederationAnnouncementsRepository,
@@ -10,6 +11,9 @@ export const announcementParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
   announcementId: z.string().min(1),
 });
+
+/** Marge sobre la mida base64 màxima perquè el límit de cos no tallem un fitxer vàlid. */
+export const ATTACHMENT_BODY_LIMIT = Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 1024;
 
 export function findAnnouncementOrThrow(federationId: number, announcementId: string) {
   const existing = FederationAnnouncementsRepository.findRowById(announcementId);

@@ -1,9 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import {
-  FEDERATION_ATTACHMENT_MAX_BYTES,
-  federationAnnouncementAttachmentSchema,
-} from "@territoriadf/contracts/federations";
+import { federationAnnouncementAttachmentSchema } from "@territoriadf/contracts/federations";
 
 import { FederationAnnouncementsRepository } from "../db/repositories/federationAnnouncementsRepository.js";
 import { BadRequestError, NotFoundError } from "../errors.js";
@@ -12,13 +9,11 @@ import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { decodeAttachment } from "../services/federationAttachments.js";
 import {
+  ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
   assertAnnouncementVisible,
   findAnnouncementOrThrow,
 } from "./federationAnnouncementShared.js";
-
-/** Marge sobre la mida base64 màxima perquè el límit de cos no tallem un fitxer vàlid. */
-const ATTACHMENT_BODY_LIMIT = Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 1024;
 
 /** Adjunt d'un comunicat: pujar/substituir, descarregar i esborrar. */
 export function registerFederationAnnouncementAttachmentRoutes(

@@ -104,18 +104,6 @@ export const federationMemberInputSchema = z.object({
   user_id: z.string().min(1),
 });
 
-export const federationAnnouncementCreateSchema = z.object({
-  titol: z.string().trim().min(1).max(200),
-  cos: z.string().trim().min(1).max(4000),
-  adf_id: z.number().int().positive().nullable().optional(),
-});
-
-export const federationAnnouncementUpdateSchema = z.object({
-  titol: z.string().trim().min(1).max(200).optional(),
-  cos: z.string().trim().min(1).max(4000).optional(),
-  adf_id: z.number().int().positive().nullable().optional(),
-});
-
 export const federationAnnouncementAttachmentSchema = z.object({
   filename: z.string().trim().min(1).max(200),
   mime_type: z.enum(FEDERATION_ATTACHMENT_TYPES),
@@ -124,4 +112,18 @@ export const federationAnnouncementAttachmentSchema = z.object({
     .string()
     .min(1)
     .max(Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 4),
+});
+
+export const federationAnnouncementCreateSchema = z.object({
+  titol: z.string().trim().min(1).max(200),
+  cos: z.string().trim().min(1).max(4000),
+  adf_id: z.number().int().positive().nullable().optional(),
+  attachment: federationAnnouncementAttachmentSchema.optional(),
+});
+
+export const federationAnnouncementUpdateSchema = z.object({
+  titol: z.string().trim().min(1).max(200).optional(),
+  cos: z.string().trim().min(1).max(4000).optional(),
+  adf_id: z.number().int().positive().nullable().optional(),
+  attachment: federationAnnouncementAttachmentSchema.optional(),
 });

@@ -97,25 +97,26 @@ export function FederationAnnouncements({
     setSubmitting(true);
     try {
       const { attachment: file, ...payload } = input;
-      let saved: FederationAnnouncement;
+      // L'adjunt viatja dins de la mateixa petició: si falla, no queda cap
+      // comunicat a mitges ni un formulari obert que en crearia un altre.
+      const body = file
+        ? {
+            ...payload,
+            attachment: {
+              filename: file.name,
+              mime_type: file.type,
+              data_base64: await fileToBase64(file),
+            },
+          }
+        : payload;
       if (form === "new") {
-        saved = await mutations.create.mutateAsync(payload);
+        await mutations.create.mutateAsync(body);
         toast.success("Comunicat creat.");
       } else if (form) {
-        saved = await mutations.update.mutateAsync({ id: form.id, input: payload });
+        await mutations.update.mutateAsync({ id: form.id, input: body });
         toast.success("Comunicat actualitzat.");
       } else {
         return;
-      }
-      if (file) {
-        await mutations.uploadAttachment.mutateAsync({
-          id: saved.id,
-          input: {
-            filename: file.name,
-            mime_type: file.type,
-            data_base64: await fileToBase64(file),
-          },
-        });
       }
       setForm(null);
     } catch (error) {

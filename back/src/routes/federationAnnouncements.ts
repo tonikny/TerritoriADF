@@ -14,8 +14,10 @@ import { BadRequestError, NotFoundError } from "../errors.js";
 import { requireAuth, requireFederationScope, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
+import { decodeAttachment } from "../services/federationAttachments.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
 import {
+  ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
   assertAnnouncementVisible,
   findAnnouncementOrThrow,
@@ -41,6 +43,20 @@ function targetAdfId(federationId: number, raw: number | null | undefined): numb
     throw new BadRequestError("L'ADF destinatària no és de la federació");
   }
   return raw;
+}
+
+/** Valida el contingut de l'adjunt abans d'escriure res a la BD. */
+function decodedAttachment(
+  attachment: { filename: string; mime_type: string; data_base64: string } | undefined,
+): { bytes: Buffer } | null {
+  if (!attachment) {
+    return null;
+  }
+  const decoded = decodeAttachment(attachment.data_base64, attachment.mime_type);
+  if ("error" in decoded) {
+    throw new BadRequestError(decoded.error);
+  }
+  return decoded;
 }
 
 /**
@@ -89,6 +105,7 @@ export function registerFederationAnnouncementRoutes(
     "/api/federations/:id/announcements",
     {
       preHandler: manage,
+      bodyLimit: ATTACHMENT_BODY_LIMIT,
       schema: {
         tags: ["federacions"],
         summary: "Crea un comunicat dins una federació",
@@ -105,6 +122,8 @@ export function registerFederationAnnouncementRoutes(
       const timestamp = deps.clock.nowIso();
       const id = randomUUID();
       const adfId = targetAdfId(federation.id, request.body.adf_id);
+      const attachment = request.body.attachment;
+      const decoded = decodedAttachment(attachment);
       FederationAnnouncementsRepository.insertAnnouncement({
         id,
         federation_id: federation.id,
@@ -117,6 +136,23 @@ export function registerFederationAnnouncementRoutes(
       });
       // Qui l'escriu ja l'ha llegit.
       FederationAnnouncementsRepository.markAnnouncementRead(id, user.id, timestamp);
+      if (attachment && decoded) {
+        FederationAnnouncementsRepository.upsertAnnouncementAttachment({
+          announcement_id: id,
+          filename: attachment.filename,
+          mime_type: attachment.mime_type,
+          size: decoded.bytes.length,
+          data: decoded.bytes,
+          uploaded_at: timestamp,
+        });
+        audit(request, {
+          action: "comunicat.attachment",
+          entity: "comunicat",
+          entityId: id,
+          adfId,
+          summary: `Adjunt «${attachment.filename}» afegit al comunicat «${request.body.titol}»`,
+        });
+      }
       audit(request, {
         action: "comunicat.create",
         entity: "comunicat",
@@ -136,6 +172,7 @@ export function registerFederationAnnouncementRoutes(
     "/api/federations/:id/announcements/:announcementId",
     {
       preHandler: manage,
+      bodyLimit: ATTACHMENT_BODY_LIMIT,
       schema: {
         tags: ["federacions"],
         summary: "Edita un comunicat d'una federació",
@@ -145,18 +182,38 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
-      const changes = { ...request.body };
+      const { attachment, ...fields } = request.body;
+      const changes = { ...fields };
       if (request.body.adf_id !== undefined) {
         changes.adf_id = targetAdfId(request.params.id, request.body.adf_id);
       }
+      const decoded = decodedAttachment(attachment);
+      const timestamp = deps.clock.nowIso();
       const updated = FederationAnnouncementsRepository.updateAnnouncement(
         existing.id,
         changes,
-        deps.clock.nowIso(),
+        timestamp,
         request.authUser!.id,
       );
       if (!updated) {
         throw new NotFoundError("Comunicat no trobat", "COMUNICAT_NOT_FOUND");
+      }
+      if (attachment && decoded) {
+        FederationAnnouncementsRepository.upsertAnnouncementAttachment({
+          announcement_id: updated.id,
+          filename: attachment.filename,
+          mime_type: attachment.mime_type,
+          size: decoded.bytes.length,
+          data: decoded.bytes,
+          uploaded_at: timestamp,
+        });
+        audit(request, {
+          action: "comunicat.attachment",
+          entity: "comunicat",
+          entityId: updated.id,
+          adfId: updated.adf_id ?? null,
+          summary: `Adjunt «${attachment.filename}» afegit al comunicat «${updated.titol}»`,
+        });
       }
       audit(request, {
         action: "comunicat.update",
@@ -165,7 +222,11 @@ export function registerFederationAnnouncementRoutes(
         adfId: updated.adf_id ?? null,
         summary: `Comunicat «${updated.titol}» actualitzat`,
       });
-      return reply.send(updated);
+      const saved = FederationAnnouncementsRepository.findAnnouncementById(
+        updated.id,
+        request.authUser!.id,
+      );
+      return reply.send(saved ?? updated);
     },
   );
 

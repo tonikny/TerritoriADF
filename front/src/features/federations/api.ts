@@ -6,6 +6,13 @@ import type {
 
 import { request } from "@/shared/api/client";
 
+/** Adjunt que viatja dins de l'alta o l'edició d'un comunicat. */
+export type AnnouncementAttachmentInput = {
+  filename: string;
+  mime_type: string;
+  data_base64: string;
+};
+
 export function getMyFederation(signal?: AbortSignal): Promise<MyFederationResponse> {
   return request<MyFederationResponse>("/api/federation", { signal });
 }
@@ -21,7 +28,12 @@ export function getAnnouncements(
 
 export function createAnnouncement(
   federationId: number,
-  input: { titol: string; cos: string; adf_id?: number | null },
+  input: {
+    titol: string;
+    cos: string;
+    adf_id?: number | null;
+    attachment?: AnnouncementAttachmentInput;
+  },
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(`/api/federations/${federationId}/announcements`, {
     method: "POST",
@@ -32,7 +44,12 @@ export function createAnnouncement(
 export function updateAnnouncement(
   federationId: number,
   id: string,
-  input: { titol?: string; cos?: string; adf_id?: number | null },
+  input: {
+    titol?: string;
+    cos?: string;
+    adf_id?: number | null;
+    attachment?: AnnouncementAttachmentInput;
+  },
 ): Promise<FederationAnnouncement> {
   return request<FederationAnnouncement>(
     `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}`,
@@ -50,17 +67,6 @@ export async function markAnnouncementRead(federationId: number, id: string): Pr
   await request<void>(
     `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/read`,
     { method: "POST" },
-  );
-}
-
-export function uploadAnnouncementAttachment(
-  federationId: number,
-  id: string,
-  input: { filename: string; mime_type: string; data_base64: string },
-): Promise<FederationAnnouncement> {
-  return request<FederationAnnouncement>(
-    `/api/federations/${federationId}/announcements/${encodeURIComponent(id)}/attachment`,
-    { method: "PUT", body: input },
   );
 }
 
