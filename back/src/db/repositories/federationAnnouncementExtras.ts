@@ -13,11 +13,12 @@ import {
   federationAnnouncementAttachments,
   federationAnnouncementReads,
   federationAnnouncements,
+  users,
 } from "../schema.js";
 
 type AnnouncementBase = Omit<
   FederationAnnouncement,
-  "adfs" | "read_at" | "read_count" | "attachment"
+  "adfs" | "read_at" | "read_count" | "read_adf_ids" | "attachment"
 >;
 
 /**
@@ -59,18 +60,26 @@ export function withAnnouncementExtras(
   const ids = rows.map((row) => row.id);
   const readCount = new Map<string, number>();
   const ownRead = new Map<string, string>();
+  const readerAdfs = new Map<string, Set<number>>();
   for (const row of db
     .select({
       announcement_id: federationAnnouncementReads.announcement_id,
       user_id: federationAnnouncementReads.user_id,
       read_at: federationAnnouncementReads.read_at,
+      adf_id: users.adf_id,
     })
     .from(federationAnnouncementReads)
+    .leftJoin(users, eq(federationAnnouncementReads.user_id, users.id))
     .where(inArray(federationAnnouncementReads.announcement_id, ids))
     .all()) {
     readCount.set(row.announcement_id, (readCount.get(row.announcement_id) ?? 0) + 1);
     if (row.user_id === userId) {
       ownRead.set(row.announcement_id, row.read_at);
+    }
+    if (row.adf_id !== null) {
+      const set = readerAdfs.get(row.announcement_id) ?? new Set<number>();
+      set.add(row.adf_id);
+      readerAdfs.set(row.announcement_id, set);
     }
   }
   const allFederationIds = rows.filter((row) => row.all_adfs).map((row) => row.federation_id);
@@ -125,13 +134,18 @@ export function withAnnouncementExtras(
       uploaded_at: row.uploaded_at,
     });
   }
-  return rows.map((row) => ({
-    ...row,
-    adfs: row.all_adfs
+  return rows.map((row) => {
+    const adfs = row.all_adfs
       ? (adfsByFederation.get(row.federation_id) ?? [])
-      : (adfsByAnnouncement.get(row.id) ?? []),
-    read_at: ownRead.get(row.id) ?? null,
-    read_count: readCount.get(row.id) ?? 0,
-    attachment: attachmentByAnnouncement.get(row.id) ?? null,
-  }));
+      : (adfsByAnnouncement.get(row.id) ?? []);
+    const readers = readerAdfs.get(row.id);
+    return {
+      ...row,
+      adfs,
+      read_at: ownRead.get(row.id) ?? null,
+      read_count: readCount.get(row.id) ?? 0,
+      read_adf_ids: readers ? adfs.filter((adf) => readers.has(adf.id)).map((adf) => adf.id) : [],
+      attachment: attachmentByAnnouncement.get(row.id) ?? null,
+    };
+  });
 }

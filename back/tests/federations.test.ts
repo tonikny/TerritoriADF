@@ -896,6 +896,51 @@ describe("comunicats de federació", () => {
     expect(anonymous.statusCode).toBe(401);
   });
 
+  it("marca les ADFs destinatàries que han llegit el comunicat", async () => {
+    const federation = await setup();
+    const general = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Per a tota la federació",
+      null,
+    );
+    // Qui l'escriu (278) ja consta com a lector.
+    expect(general.read_adf_ids).toEqual([ADF_278]);
+
+    const read = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/${general.id}/read`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(read.statusCode).toBe(204);
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(list.json<FederationAnnouncement[]>()[0]?.read_adf_ids.sort()).toEqual([
+      ADF_278,
+      ADF_279,
+    ]);
+
+    // Un comunicat destinat només a 279: el lector de 278 no compta fins que l'ADF 279 el llegeix.
+    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Només 279", [ADF_279]);
+    expect(for279.read_adf_ids).toEqual([]);
+    await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/${for279.id}/read`,
+      headers: { cookie: coord279Cookie },
+    });
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(
+      after.json<FederationAnnouncement[]>().find((item) => item.id === for279.id)?.read_adf_ids,
+    ).toEqual([ADF_279]);
+  });
+
   it("crea i edita un comunicat amb l'adjunt a la mateixa petició", async () => {
     const federation = await setup();
     const pdf = Buffer.from("%PDF-1.4\ncontingut del cartell");

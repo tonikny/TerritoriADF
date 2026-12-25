@@ -63,6 +63,7 @@ const ROW: FederationAnnouncement = {
   actualitzat_at: "2026-12-19T10:00:00.000Z",
   read_at: null,
   read_count: 1,
+  read_adf_ids: [],
   attachment: null,
 };
 

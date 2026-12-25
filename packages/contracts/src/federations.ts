@@ -87,6 +87,8 @@ export interface FederationAnnouncement {
   read_at: string | null;
   /** Quantes persones l'han marcat com a llegit. */
   read_count: number;
+  /** ADFs destinatàries amb almenys un usuari que l'ha marcat com a llegit. */
+  read_adf_ids: number[];
   /** Adjunt opcional (PDF o imatge). */
   attachment: FederationAnnouncementAttachment | null;
 }
