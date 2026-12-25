@@ -70,6 +70,12 @@ export async function markAnnouncementRead(federationId: number, id: string): Pr
   );
 }
 
+export async function markAllAnnouncementsRead(federationId: number): Promise<void> {
+  await request<void>(`/api/federations/${federationId}/announcements/read-all`, {
+    method: "POST",
+  });
+}
+
 export async function deleteAnnouncementAttachment(
   federationId: number,
   id: string,

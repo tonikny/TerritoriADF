@@ -12,6 +12,7 @@ import {
   getAnnouncements,
   getFederations,
   getMyFederation,
+  markAllAnnouncementsRead,
   markAnnouncementRead,
   removeFederationMember,
   updateAnnouncement,
@@ -19,12 +20,16 @@ import {
   type AnnouncementAttachmentInput,
 } from "./api";
 
+/** Cada minut es refresquen el comptador de nous i la llista mentre la pestanya és visible. */
+const REFRESH_INTERVAL_MS = 60_000;
+
 export function useMyFederation(enabled = true) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.myFederation(viewerKey(user)),
     queryFn: ({ signal }) => getMyFederation(signal),
     enabled: enabled && user !== null,
+    refetchInterval: REFRESH_INTERVAL_MS,
   });
 }
 
@@ -35,6 +40,7 @@ export function useAnnouncements(federationId: number | null) {
     queryFn: ({ signal }) =>
       federationId === null ? Promise.resolve([]) : getAnnouncements(federationId, signal),
     enabled: federationId !== null && user !== null,
+    refetchInterval: REFRESH_INTERVAL_MS,
   });
 }
 
@@ -94,12 +100,17 @@ export function useAnnouncementMutations(federationId: number | null) {
     onSuccess: invalidate,
   });
 
+  const markAllRead = useMutation({
+    mutationFn: () => markAllAnnouncementsRead(requireFederationId()),
+    onSuccess: invalidate,
+  });
+
   const removeAttachment = useMutation({
     mutationFn: (id: string) => deleteAnnouncementAttachment(requireFederationId(), id),
     onSuccess: invalidate,
   });
 
-  return { create, update, remove, markRead, removeAttachment };
+  return { create, update, remove, markRead, markAllRead, removeAttachment };
 }
 
 export function useFederationsAdmin(enabled: boolean) {

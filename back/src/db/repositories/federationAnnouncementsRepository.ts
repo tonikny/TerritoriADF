@@ -216,6 +216,41 @@ export const FederationAnnouncementsRepository = {
       .run();
   },
 
+  /**
+   * Marca com a llegit tots els comunicats visibles que l'usuari encara no ha
+   * llegit. Retorna quants n'ha marcat.
+   */
+  markAllAnnouncementsRead(
+    federationId: number,
+    visible: { adfId: number | null } | undefined,
+    userId: string,
+    readAt: string,
+  ): number {
+    const readIds = db
+      .select({ id: federationAnnouncementReads.announcement_id })
+      .from(federationAnnouncementReads)
+      .where(eq(federationAnnouncementReads.user_id, userId));
+    const unread = db
+      .select({ id: federationAnnouncements.id })
+      .from(federationAnnouncements)
+      .where(
+        and(
+          eq(federationAnnouncements.federation_id, federationId),
+          announcementVisibility(visible),
+          notInArray(federationAnnouncements.id, readIds),
+        ),
+      )
+      .all();
+    if (unread.length === 0) {
+      return 0;
+    }
+    db.insert(federationAnnouncementReads)
+      .values(unread.map((row) => ({ announcement_id: row.id, user_id: userId, read_at: readAt })))
+      .onConflictDoNothing()
+      .run();
+    return unread.length;
+  },
+
   /** Comunicats visibles que l'usuari de la sessió encara no ha marcat com a llegits. */
   countUnreadAnnouncements(
     federationId: number,

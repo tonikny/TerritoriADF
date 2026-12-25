@@ -273,6 +273,30 @@ export function registerFederationAnnouncementRoutes(
   );
 
   typed.post(
+    "/api/federations/:id/announcements/read-all",
+    {
+      preHandler: [requireAuth, requireFederationScope()],
+      schema: {
+        tags: ["federacions"],
+        summary: "Marca com a llegits tots els comunicats visibles de la federació",
+        params: federationParamsSchema,
+      },
+    },
+    async (request, reply) => {
+      assertFederationExists(request.params.id);
+      const user = request.authUser!;
+      const seesAll = user.role === "admin" || user.federation_role === "federacio";
+      FederationAnnouncementsRepository.markAllAnnouncementsRead(
+        request.params.id,
+        seesAll ? undefined : { adfId: user.adf_id },
+        user.id,
+        deps.clock.nowIso(),
+      );
+      return reply.code(204).send();
+    },
+  );
+
+  typed.post(
     "/api/federations/:id/announcements/:announcementId/read",
     {
       preHandler: [requireAuth, requireFederationScope()],

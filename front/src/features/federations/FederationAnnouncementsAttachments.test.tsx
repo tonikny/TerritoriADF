@@ -16,6 +16,7 @@ const mutations = vi.hoisted(() => ({
   update: { mutateAsync: vi.fn() },
   remove: { mutateAsync: vi.fn() },
   markRead: { mutateAsync: vi.fn() },
+  markAllRead: { mutateAsync: vi.fn() },
   removeAttachment: { mutateAsync: vi.fn() },
 }));
 

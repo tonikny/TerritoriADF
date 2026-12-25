@@ -753,6 +753,24 @@ describe("comunicats de federació", () => {
     expect(hidden.statusCode).toBe(404);
     expect(await unread(voluntariCookie)).toBe(0);
     expect(await unread(coord279Cookie)).toBe(2);
+
+    // «Marca-ho tot com a llegit» només marca els comunicats que aquell usuari veu.
+    await createAnnouncement(federation.id, coord278Cookie, "Per a 278", ADF_278);
+    expect(await unread(voluntariCookie)).toBe(1);
+    const bulk = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/read-all`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(bulk.statusCode).toBe(204);
+    expect(await unread(coord279Cookie)).toBe(0);
+    expect((await list(coord279Cookie)).every((item) => item.read_at !== null)).toBe(true);
+    expect(await unread(voluntariCookie)).toBe(1);
+    const anonymous = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/read-all`,
+    });
+    expect(anonymous.statusCode).toBe(401);
   });
 
   it("crea i edita un comunicat amb l'adjunt a la mateixa petició", async () => {

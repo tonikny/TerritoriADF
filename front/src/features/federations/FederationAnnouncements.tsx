@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
@@ -6,6 +6,7 @@ import { ActionGlyph } from "@/shared/ui/Glyphs";
 import { iconButtonClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 import { AnnouncementAttachment } from "./AnnouncementAttachment";
+import { AnnouncementBody } from "./AnnouncementBody";
 import { linkedAnnouncementId } from "./announcementLink";
 import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { announcementAttachmentUrl } from "./api";
@@ -26,48 +27,6 @@ function formatDate(iso: string): string {
     return iso;
   }
   return date.toLocaleString("ca-ES", { dateStyle: "medium", timeStyle: "short" });
-}
-
-/** Text del comunicat: tres línies amb un botó per desplegar-lo si és llarg. */
-function AnnouncementBody({ text }: { text: string }) {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(false);
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || expanded) {
-      return;
-    }
-    const check = () => setClamped(element.scrollHeight > element.clientHeight + 1);
-    check();
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(check);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [text, expanded]);
-
-  return (
-    <>
-      <p
-        ref={ref}
-        className={`m-0 mt-2 text-sm text-ink whitespace-pre-wrap ${expanded ? "" : "line-clamp-3"}`}
-      >
-        {text}
-      </p>
-      {clamped && (
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          className="m-0 mt-1 p-0 bg-transparent border-0 text-xs font-semibold text-primary cursor-pointer hover:underline"
-        >
-          {expanded ? "Menys" : "Més…"}
-        </button>
-      )}
-    </>
-  );
 }
 
 /** Comunicats de la federació de l'usuari (o de la federació triada per l'admin). */
@@ -143,6 +102,13 @@ export function FederationAnnouncements({
       toast.error(error instanceof Error ? error.message : "No s'ha pogut marcar com a llegit.");
     }
   };
+  const markAllRead = async () => {
+    try {
+      await mutations.markAllRead.mutateAsync();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No s'han pogut marcar com a llegits.");
+    }
+  };
 
   const removeFormAttachment = async (announcement: FederationAnnouncement) => {
     if (!window.confirm(`Treure l'adjunt del comunicat «${announcement.titol}»?`)) {
@@ -214,11 +180,22 @@ export function FederationAnnouncements({
           <h4 className="m-0 text-sm font-semibold">Comunicats</h4>
           {federation && <p className="m-0 text-xs text-muted">{federation.nom}</p>}
         </div>
-        {canManage && (
-          <button type="button" onClick={() => setForm("new")} className={primaryButtonClass}>
-            Nou comunicat
-          </button>
-        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {announcements.some((announcement) => announcement.read_at === null) && (
+            <button
+              type="button"
+              onClick={() => void markAllRead()}
+              className="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-primary hover:underline"
+            >
+              Marca-ho tot com a llegit
+            </button>
+          )}
+          {canManage && (
+            <button type="button" onClick={() => setForm("new")} className={primaryButtonClass}>
+              Nou comunicat
+            </button>
+          )}
+        </div>
       </div>
 
       {announcementsQuery.isPending && <p className="text-sm text-muted">Carregant comunicats…</p>}
@@ -307,7 +284,12 @@ export function FederationAnnouncements({
                 )}
               </div>
             )}
-            <AnnouncementBody text={announcement.cos} />
+            <AnnouncementBody
+              text={announcement.cos}
+              onExpand={
+                announcement.read_at === null ? () => void markRead(announcement) : undefined
+              }
+            />
           </div>
         </article>
       ))}

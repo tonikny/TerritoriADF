@@ -17,6 +17,7 @@ const mutations = vi.hoisted(() => ({
   update: { mutateAsync: vi.fn() },
   remove: { mutateAsync: vi.fn() },
   markRead: { mutateAsync: vi.fn() },
+  markAllRead: { mutateAsync: vi.fn() },
   removeAttachment: { mutateAsync: vi.fn() },
 }));
 
@@ -123,7 +124,29 @@ describe("FederationAnnouncements", () => {
 
     expect(screen.queryByText("Nou")).toBeNull();
     expect(screen.queryByRole("button", { name: "Marca com a llegit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Marca-ho tot com a llegit" })).toBeNull();
     expect(screen.queryByText(/Llegit per/)).toBeNull();
+  });
+
+  it("marca un comunicat com a llegit en desplegar-ne el text", async () => {
+    state.announcements = [ROW];
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Més…" }));
+
+    await waitFor(() => expect(mutations.markRead.mutateAsync).toHaveBeenCalledWith("a1"));
+  });
+
+  it("marca tots els comunicats com a llegits amb un sol botó", async () => {
+    state.announcements = [ROW, { ...ROW, id: "a2" }];
+    mutations.markAllRead.mutateAsync.mockResolvedValue(undefined);
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Marca-ho tot com a llegit" }));
+
+    await waitFor(() => expect(mutations.markAllRead.mutateAsync).toHaveBeenCalledTimes(1));
   });
 
   it("mostra l'ADF destinatària quan el comunicat és per a una ADF concreta", () => {
