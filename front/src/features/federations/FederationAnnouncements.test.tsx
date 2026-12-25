@@ -277,12 +277,14 @@ describe("FederationAnnouncements", () => {
     ];
     render(<FederationAnnouncements federationId={1} canManage={false} />);
 
-    const details = screen.getByText("Destinataris 1/2").closest("details") as HTMLDetailsElement;
+    const details = screen
+      .getByText("Destinataris (llegit per 1/2)")
+      .closest("details") as HTMLDetailsElement;
     expect(details.open).toBe(false);
     const li278 = within(details).getByText("ADF 278 Berguedà").closest("li") as HTMLElement;
     const li279 = within(details).getByText("ADF 279 Osona").closest("li") as HTMLElement;
-    expect(within(li278).getByText("(llegit per 1/2)")).toBeTruthy();
-    expect(within(li279).getByText("(llegit per 0/1)")).toBeTruthy();
+    expect(within(li278).getByText("1/2")).toBeTruthy();
+    expect(within(li279).getByText("0/1")).toBeTruthy();
     expect(within(details).queryByRole("img", { name: "Llegit" })).toBeNull();
   });
 

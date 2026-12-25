@@ -199,20 +199,20 @@ test.describe("comunicats de federació i adjunts", () => {
       // Destinataris plegats: llista les ADFs destinatàries amb el ràtio d'usuaris que l'han llegit.
       const recipients = article.locator("details");
       const summary = recipients.locator("summary");
-      await expect(summary).toContainText("Destinataris 0/2");
+      await expect(summary).toContainText("Destinataris (llegit per 0/2)");
       expect(await recipients.evaluate((element: HTMLDetailsElement) => element.open)).toBe(false);
       await summary.click();
       await expect(
         recipients
           .locator("li")
           .filter({ hasText: "ADF 278 de prova" })
-          .getByText("(llegit per 0/2)", { exact: true }),
+          .getByText("0/2", { exact: true }),
       ).toBeVisible();
       await expect(
         recipients
           .locator("li")
           .filter({ hasText: "ADF 279 de prova veïna" })
-          .getByText("(llegit per 0/1)", { exact: true }),
+          .getByText("0/1", { exact: true }),
       ).toBeVisible();
 
       // Un usuari de cada ADF el marca com a llegit: el ràtio de cada ADF i el títol s'actualitzen.
@@ -240,19 +240,21 @@ test.describe("comunicats de federació i adjunts", () => {
       const reloadedArticle = reloadedPanel
         .locator("article")
         .filter({ hasText: "Cartell de la trobada" });
-      await expect(reloadedArticle.locator("summary")).toContainText("Destinataris 2/2");
+      await expect(reloadedArticle.locator("summary")).toContainText(
+        "Destinataris (llegit per 2/2)",
+      );
       await reloadedArticle.locator("summary").click();
       await expect(
         reloadedArticle
           .locator("details li")
           .filter({ hasText: "ADF 278 de prova" })
-          .getByText("(llegit per 1/2)", { exact: true }),
+          .getByText("1/2", { exact: true }),
       ).toBeVisible();
       await expect(
         reloadedArticle
           .locator("details li")
           .filter({ hasText: "ADF 279 de prova veïna" })
-          .getByText("(llegit per 1/1)", { exact: true }),
+          .getByText("1/1", { exact: true }),
       ).toBeVisible();
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);

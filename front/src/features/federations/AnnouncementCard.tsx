@@ -89,7 +89,7 @@ export function AnnouncementCard({
           <details className="mt-1 text-xs text-muted">
             <summary className="cursor-pointer select-none">
               Destinataris
-              {totalRecipients > 0 && ` ${readRecipients}/${totalRecipients}`}
+              {totalRecipients > 0 && ` (llegit per ${readRecipients}/${totalRecipients})`}
             </summary>
             {announcement.all_adfs && <p className="m-0 mt-1">Totes les ADFs de la federació</p>}
             <ul className="m-0 mt-1 list-none p-0">
@@ -100,7 +100,7 @@ export function AnnouncementCard({
                     {adfLabel(adf.id, adf.nom)}
                     {adfRead && (
                       <span className="ml-auto shrink-0">
-                        (llegit per {adfRead.read_count}/{adfRead.user_count})
+                        {adfRead.read_count}/{adfRead.user_count}
                       </span>
                     )}
                   </li>
