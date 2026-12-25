@@ -126,7 +126,7 @@ Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobar�
 - Si canvies a una altra ADF de la federació des del selector d'ADF de l'app, només en veuràs les activitats compartides (**Totes les ADFs** i **Tota la federació**), mai les privades, i no les podràs modificar des d'allà.
 - Les incidències públiques i les compartides amb totes les ADFs també es veuen, però no les privades d'una altra ADF.
 - Qui gestiona la federació també pot crear esdeveniments de federació des de l'**Agenda** de la seva ADF: a **Visibilitat** hi tria **Tota la federació**.
-- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat. Al formulari, per defecte s'envia a totes les ADFs de la federació (la casella **Totes les ADFs de la federació** surt marcada); si la desmarques, es desplega la llista per triar una o més **ADFs destinatàries** de la federació. No es pot enviar a ADFs d'altres federacions ni sense federació. Hi pots afegir un adjunt (un PDF o una imatge JPG, PNG o WebP, màxim 2 MB), al camp que surt per sobre dels destinataris. Quan es crea un comunicat, l'aplicació n'envia un avís als grups de Telegram configurats de les ADFs destinatàries. Qui gestiona els comunicats veu quants usuaris els han llegit (**Llegit per N**). En editar un comunicat amb adjunt, el formulari en mostra la miniatura i el nom del fitxer a sota; amb **Canviar el fitxer** el pots substituir i amb la X el pots treure. La X només surt en editar el comunicat.
+- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat. Al formulari, per defecte s'envia a totes les ADFs de la federació (la casella **Totes les ADFs de la federació** surt marcada); si la desmarques, es desplega la llista per triar una o més **ADFs destinatàries** de la federació. No es pot enviar a ADFs d'altres federacions ni sense federació. Hi pots afegir un adjunt (un PDF o una imatge JPG, PNG o WebP, màxim 2 MB), al camp que surt per sobre dels destinataris. Quan es crea un comunicat, l'aplicació n'envia un avís als grups de Telegram configurats de les ADFs destinatàries (si va a totes les ADFs de la federació, els de totes les ADFs de la federació). L'avís porta un enllaç per obrir el comunicat a l'app. Si edites el text, els destinataris o l'adjunt, també s'envia un avís d'actualització. Qui gestiona els comunicats veu quants usuaris els han llegit (**Llegit per N**). En editar un comunicat amb adjunt, el formulari en mostra la miniatura i el nom del fitxer a sota; amb **Canviar el fitxer** el pots substituir i amb la X el pots treure. La X només surt en editar el comunicat.
 
 ## Gestionar federacions (admin) {#gestionar-federacions}
 
@@ -136,7 +136,7 @@ A **Més → Federació** l'admin té la **Gestió de federacions** i la secció
 
 1. Crea una federació escrivint-ne el nom i prem **Crea**. La fitxa nova s'obre en edició: prem **Afegir ADFs**, marca les ADFs (una ADF només pot ser en una federació) i prem **Desa**.
 2. A la fitxa de la federació, prem el llapis per canviar-ne el nom. Per canviar les ADFs, prem **Canvia les ADFs**, marca o desmarca les que calgui i desa.
-3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació, deixa de ser destinatària dels comunicats i els comunicats que es queden sense cap ADF destinatària s'esborren.
+3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació i deixa de ser destinatària dels comunicats. Els comunicats destinats a ADFs concretes que es queden sense cap ADF destinatària s'esborren; els que van a totes les ADFs de la federació es conserven.
 4. La paperera esborra la federació; les ADFs es queden sense federació i els comunicats i els esdeveniments d'agenda de federació s'esborren.
 
 ## 8. Ajustos {#ajustos}
@@ -160,7 +160,7 @@ L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
 
 ## 10. Privacitat i límits {#privacitat-limits}
 
-- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text i motor) i l'ADF que has triat.
+- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda i filtre dels comunicats) i l'ADF que has triat.
 - Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències ni veure dades privades de les ADFs.
 - Les posicions de les unitats no són públiques i no surten sense sessió.
 - Cal connexió a internet per carregar les dades.
