@@ -179,9 +179,17 @@ test.describe("comunicats de federació i adjunts", () => {
         (item: { titol: string; id: string }) => item.titol === "Circular en PDF",
       ) as { id: string };
       await page.goto(`/?adf=${ADF_PRIMARY}&comunicat=${linked.id}&engine=${engine}`);
-      const linkedArticle = page.locator("article").filter({ hasText: "Circular en PDF" });
+      const announcementArticles = page.locator("article[id^='comunicat-']");
+      const linkedArticle = announcementArticles.filter({ hasText: "Circular en PDF" });
       await expect(linkedArticle).toBeVisible();
       await expect(linkedArticle).toHaveClass(/ring-primary/);
+
+      // La cerca retalla la llista i es pot netejar.
+      await page.getByLabel("Cerca comunicats").fill("Circular");
+      await expect(announcementArticles).toHaveCount(1);
+      await expect(linkedArticle).toBeVisible();
+      await page.getByLabel("Cerca comunicats").fill("");
+      await expect(announcementArticles).toHaveCount(2);
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
     }

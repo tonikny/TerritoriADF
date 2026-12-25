@@ -139,6 +139,20 @@ describe("FederationAnnouncements", () => {
     await waitFor(() => expect(mutations.markRead.mutateAsync).toHaveBeenCalledWith("a1"));
   });
 
+  it("amb el filtre de no llegits no es marca sol en desplegar", () => {
+    state.announcements = [ROW];
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(60);
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    fireEvent.change(screen.getByLabelText("Filtre de comunicats"), {
+      target: { value: "unread" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Més…" }));
+
+    expect(mutations.markRead.mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("marca tots els comunicats com a llegits amb un sol botó", async () => {
     state.announcements = [ROW, { ...ROW, id: "a2" }];
     mutations.markAllRead.mutateAsync.mockResolvedValue(undefined);
@@ -147,6 +161,62 @@ describe("FederationAnnouncements", () => {
     fireEvent.click(screen.getByRole("button", { name: "Marca-ho tot com a llegit" }));
 
     await waitFor(() => expect(mutations.markAllRead.mutateAsync).toHaveBeenCalledTimes(1));
+  });
+
+  it("filtra els no llegits i cerca per títol o text sense accents", () => {
+    state.announcements = [
+      { ...ROW, id: "a1", titol: "Reunió comarcal", cos: "Diumenge al matí" },
+      {
+        ...ROW,
+        id: "a2",
+        titol: "Cartell",
+        cos: "Ja el teniu penjat",
+        read_at: "2026-12-19T11:00:00.000Z",
+      },
+    ];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    const filter = screen.getByLabelText("Filtre de comunicats") as HTMLSelectElement;
+    fireEvent.change(filter, { target: { value: "unread" } });
+    expect(screen.getByText("Reunió comarcal")).toBeTruthy();
+    expect(screen.queryByText("Cartell")).toBeNull();
+
+    fireEvent.change(filter, { target: { value: "all" } });
+    fireEvent.change(screen.getByLabelText("Cerca comunicats"), {
+      target: { value: "reunio" },
+    });
+    expect(screen.getByText("Reunió comarcal")).toBeTruthy();
+    expect(screen.queryByText("Cartell")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Cerca comunicats"), {
+      target: { value: "penjat" },
+    });
+    expect(screen.queryByText("Reunió comarcal")).toBeNull();
+    expect(screen.getByText("Cartell")).toBeTruthy();
+  });
+
+  it("mostra deu comunicats i en carrega més amb el botó", () => {
+    state.announcements = Array.from({ length: 12 }, (_, index) => ({
+      ...ROW,
+      id: `a${index + 1}`,
+      titol: `Comunicat ${index + 1}`,
+    }));
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("button", { name: "Carrega'n més" }));
+    expect(screen.getAllByRole("article")).toHaveLength(12);
+    expect(screen.queryByRole("button", { name: "Carrega'n més" })).toBeNull();
+  });
+
+  it("mostra un avís quan cap comunicat coincideix amb el filtre", () => {
+    state.announcements = [ROW];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+
+    fireEvent.change(screen.getByLabelText("Cerca comunicats"), {
+      target: { value: "inexistent" },
+    });
+    expect(screen.getByText("Cap comunicat coincideix amb el filtre.")).toBeTruthy();
   });
 
   it("mostra l'ADF destinatària quan el comunicat és per a una ADF concreta", () => {

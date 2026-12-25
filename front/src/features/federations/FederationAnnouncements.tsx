@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contracts/federations";
 
-import { ActionGlyph } from "@/shared/ui/Glyphs";
-import { iconButtonClass, primaryButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
-import { adfLabel } from "@/utils/adfLabel";
-import { AnnouncementAttachment } from "./AnnouncementAttachment";
-import { AnnouncementBody } from "./AnnouncementBody";
+import { primaryButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { AnnouncementCard } from "./AnnouncementCard";
+import { AnnouncementFilters } from "./AnnouncementFilters";
+import {
+  ANNOUNCEMENTS_PAGE_SIZE,
+  filterAnnouncements,
+  type AnnouncementFilter,
+} from "./announcementFilters";
 import { linkedAnnouncementId } from "./announcementLink";
-import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { announcementAttachmentUrl } from "./api";
+import { AnnouncementForm, type AnnouncementInput } from "./AnnouncementForm";
 import { useAnnouncementMutations, useAnnouncements, useMyFederation } from "./useFederations";
 
 function fileToBase64(file: File): Promise<string> {
@@ -19,14 +22,6 @@ function fileToBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("No s'ha pogut llegir el fitxer"));
     reader.readAsDataURL(file);
   });
-}
-
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return date.toLocaleString("ca-ES", { dateStyle: "medium", timeStyle: "short" });
 }
 
 /** Comunicats de la federació de l'usuari (o de la federació triada per l'admin). */
@@ -48,11 +43,18 @@ export function FederationAnnouncements({
   const mutations = useAnnouncementMutations(federationId);
   const [form, setForm] = useState<"new" | FederationAnnouncement | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [filter, setFilter] = useState<AnnouncementFilter>("all");
+  const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(ANNOUNCEMENTS_PAGE_SIZE);
 
   const federation =
     federationProp !== undefined ? federationProp : (myFederation.data?.federation ?? null);
   const announcements = announcementsQuery.data ?? [];
   const linkedId = linkedAnnouncementId();
+  const filtered = filterAnnouncements(announcements, filter, search);
+  // L'enllaç de Telegram sempre és visible, encara que quedi més enllà del límit.
+  const linkedIndex = linkedId === null ? -1 : filtered.findIndex((item) => item.id === linkedId);
+  const shown = filtered.slice(0, Math.max(visibleCount, linkedIndex + 1));
 
   // Enllaç des de Telegram: quan la llista és a punt, porta el comunicat a la vista.
   useEffect(() => {
@@ -101,6 +103,14 @@ export function FederationAnnouncements({
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "No s'ha pogut marcar com a llegit.");
     }
+  };
+  const changeFilter = (value: AnnouncementFilter) => {
+    setFilter(value);
+    setVisibleCount(ANNOUNCEMENTS_PAGE_SIZE);
+  };
+  const changeSearch = (value: string) => {
+    setSearch(value);
+    setVisibleCount(ANNOUNCEMENTS_PAGE_SIZE);
   };
   const markAllRead = async () => {
     try {
@@ -198,6 +208,14 @@ export function FederationAnnouncements({
         </div>
       </div>
 
+      {announcements.length > 0 && (
+        <AnnouncementFilters
+          filter={filter}
+          search={search}
+          onFilterChange={changeFilter}
+          onSearchChange={changeSearch}
+        />
+      )}
       {announcementsQuery.isPending && <p className="text-sm text-muted">Carregant comunicats…</p>}
       {announcementsQuery.error && (
         <p role="alert" className="text-sm text-alert">
@@ -207,92 +225,35 @@ export function FederationAnnouncements({
       {!announcementsQuery.isPending && !announcementsQuery.error && announcements.length === 0 && (
         <p className="text-sm text-muted">Encara no hi ha comunicats.</p>
       )}
+      {!announcementsQuery.isPending &&
+        !announcementsQuery.error &&
+        announcements.length > 0 &&
+        shown.length === 0 && (
+          <p className="text-sm text-muted">Cap comunicat coincideix amb el filtre.</p>
+        )}
 
-      {announcements.map((announcement) => (
-        <article
+      {shown.map((announcement) => (
+        <AnnouncementCard
           key={announcement.id}
-          id={`comunicat-${announcement.id}`}
-          className={`border border-border border-l-2 border-l-primary rounded-xl bg-white overflow-hidden ${
-            announcement.id === linkedId ? "ring-2 ring-primary" : ""
-          }`}
-        >
-          <div className="flex items-start justify-between gap-2 bg-primary/20 px-4 py-2.5">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <h5 className="m-0 text-base font-bold text-ink">{announcement.titol}</h5>
-              {announcement.read_at === null && (
-                <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">
-                  Nou
-                </span>
-              )}
-            </div>
-            {canManage && (
-              <div className="flex shrink-0 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setForm(announcement)}
-                  aria-label={`Editar el comunicat ${announcement.titol}`}
-                  title="Editar el comunicat"
-                  className={iconButtonClass}
-                >
-                  <ActionGlyph name="edit" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void remove(announcement)}
-                  aria-label={`Esborrar el comunicat ${announcement.titol}`}
-                  title="Esborrar el comunicat"
-                  className={`${iconButtonClass} border-alert/40 text-alert`}
-                >
-                  <ActionGlyph name="trash" />
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="px-4 py-3">
-            <p className="m-0 text-xs text-muted">
-              {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
-              {announcement.adf_id !== null && (
-                <>
-                  {" · "}
-                  {announcement.adf_nom
-                    ? `Per a ${adfLabel(announcement.adf_id, announcement.adf_nom)}`
-                    : `Per a l'ADF ${announcement.adf_id}`}
-                </>
-              )}
-              {canManage && ` · Llegit per ${announcement.read_count}`}
-            </p>
-            {(announcement.attachment !== null || announcement.read_at === null) && (
-              <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-                {announcement.attachment !== null && (
-                  <AnnouncementAttachment
-                    url={announcementAttachmentUrl(
-                      federationId,
-                      announcement.id,
-                      announcement.attachment.uploaded_at,
-                    )}
-                    attachment={announcement.attachment}
-                  />
-                )}
-                {announcement.read_at === null && (
-                  <button
-                    type="button"
-                    onClick={() => void markRead(announcement)}
-                    className="m-0 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-primary hover:underline"
-                  >
-                    Marca com a llegit
-                  </button>
-                )}
-              </div>
-            )}
-            <AnnouncementBody
-              text={announcement.cos}
-              onExpand={
-                announcement.read_at === null ? () => void markRead(announcement) : undefined
-              }
-            />
-          </div>
-        </article>
+          announcement={announcement}
+          federationId={federationId}
+          canManage={canManage}
+          linked={announcement.id === linkedId}
+          autoMarkRead={filter === "all"}
+          onEdit={setForm}
+          onRemove={(item) => void remove(item)}
+          onMarkRead={(item) => void markRead(item)}
+        />
       ))}
+      {shown.length < filtered.length && (
+        <button
+          type="button"
+          onClick={() => setVisibleCount((count) => count + ANNOUNCEMENTS_PAGE_SIZE)}
+          className={`${secondaryButtonClass} self-start`}
+        >
+          Carrega'n més
+        </button>
+      )}
     </section>
   );
 }
