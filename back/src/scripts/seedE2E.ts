@@ -10,7 +10,7 @@ import { encrypt } from "../utils/crypto.js";
 
 /**
  * BD dels tests de navegador: es crea de zero a `.e2e/` amb un món petit i
- * determinista (dues ADFs, tres usuaris i un hidrant per ADF).
+ * determinista (dues ADFs, quatre usuaris i un hidrant per ADF).
  *
  * No passa per `db/index.ts` a propòsit: eixe mòdul obre la BD del procés en
  * importar-se, i ací volem crear el fitxer abans que cap connexió el tinga
@@ -141,6 +141,13 @@ export function prepareE2EDatabase(dbPath = process.env.DB_PATH): string {
             password_hash: passwordHash,
             adf_id: ADF_PRIMARY,
             role: "voluntari",
+          },
+          {
+            id: "e2e-coord-279",
+            username: "279/001",
+            password_hash: passwordHash,
+            adf_id: ADF_NEIGHBOUR,
+            role: "coordinador",
           },
         ])
         .run();

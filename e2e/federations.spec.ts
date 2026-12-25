@@ -1,4 +1,4 @@
-import { ADF_PRIMARY } from "./fixtures/accounts";
+import { ACCOUNTS, ADF_NEIGHBOUR, ADF_PRIMARY } from "./fixtures/accounts";
 import { openMesSubtab } from "./fixtures/navigation";
 import { expect, test } from "./fixtures/test";
 
@@ -40,7 +40,7 @@ function makePdf(): Buffer {
 }
 
 test.describe("comunicats de federació i adjunts", () => {
-  test("miniatura, edició, substitució i treure l'adjunt", async ({ page, engine }) => {
+  test("miniatura, edició, substitució i treure l'adjunt", async ({ page, engine, browser }) => {
     // La BD e2e és compartida: treu qualsevol federació prèvia d'aquesta ADF
     // perquè una execució interrompuda no deixe el test bloquejat.
     const existing = await page.request.get("/api/federations");
@@ -48,14 +48,16 @@ test.describe("comunicats de federació i adjunts", () => {
     for (const federation of await existing.json()) {
       if (
         federation.nom === FEDERATION_NAME ||
-        federation.adfs.some((adf: { id: number }) => adf.id === ADF_PRIMARY)
+        federation.adfs.some(
+          (adf: { id: number }) => adf.id === ADF_PRIMARY || adf.id === ADF_NEIGHBOUR,
+        )
       ) {
         await page.request.delete(`/api/federations/${federation.id}`);
       }
     }
 
     const created = await page.request.post("/api/federations", {
-      data: { nom: FEDERATION_NAME, adf_ids: [ADF_PRIMARY] },
+      data: { nom: FEDERATION_NAME, adf_ids: [ADF_PRIMARY, ADF_NEIGHBOUR] },
     });
     expect(created.status()).toBe(201);
     const federationId = (await created.json()).id as number;
@@ -177,9 +179,10 @@ test.describe("comunicats de federació i adjunts", () => {
 
       // L'enllaç de Telegram obre Més > Federació i destaca el comunicat.
       const list = await page.request.get(`/api/federations/${federationId}/announcements`);
-      const linked = (await list.json()).find(
-        (item: { titol: string; id: string }) => item.titol === "Circular en PDF",
-      ) as { id: string };
+      const announcements = (await list.json()) as Array<{ id: string; titol: string }>;
+      const linked = announcements.find((item) => item.titol === "Circular en PDF") as {
+        id: string;
+      };
       await page.goto(`/?adf=${ADF_PRIMARY}&comunicat=${linked.id}&engine=${engine}`);
       const announcementArticles = page.locator("article[id^='comunicat-']");
       const linkedArticle = announcementArticles.filter({ hasText: "Circular en PDF" });
@@ -192,6 +195,65 @@ test.describe("comunicats de federació i adjunts", () => {
       await expect(linkedArticle).toBeVisible();
       await page.getByLabel("Cerca comunicats").fill("");
       await expect(announcementArticles).toHaveCount(2);
+
+      // Destinataris plegats: llista les ADFs destinatàries amb el ràtio d'usuaris que l'han llegit.
+      const recipients = article.locator("details");
+      const summary = recipients.locator("summary");
+      await expect(summary).toContainText("Destinataris 0/2");
+      expect(await recipients.evaluate((element: HTMLDetailsElement) => element.open)).toBe(false);
+      await summary.click();
+      await expect(
+        recipients
+          .locator("li")
+          .filter({ hasText: "ADF 278 de prova" })
+          .getByText("0/2", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        recipients
+          .locator("li")
+          .filter({ hasText: "ADF 279 de prova veïna" })
+          .getByText("0/1", { exact: true }),
+      ).toBeVisible();
+
+      // Un usuari de cada ADF el marca com a llegit: el ràtio de cada ADF i el títol s'actualitzen.
+      const cartellId = announcements.find((item) => item.titol === "Cartell de la trobada")?.id;
+      if (!cartellId) {
+        throw new Error("No s'ha trobat el comunicat «Cartell de la trobada»");
+      }
+      const markReadAs = async (storageState: string): Promise<void> => {
+        const context = await browser.newContext({ storageState });
+        try {
+          const response = await context.request.post(
+            `/api/federations/${federationId}/announcements/${encodeURIComponent(cartellId)}/read`,
+          );
+          expect(response.status()).toBe(204);
+        } finally {
+          await context.close();
+        }
+      };
+      await markReadAs(ACCOUNTS.coordinator.storageState);
+      await markReadAs(ACCOUNTS.neighbour.storageState);
+
+      await page.reload();
+      await openMesSubtab(page, "Federació");
+      const reloadedPanel = page.locator("aside");
+      const reloadedArticle = reloadedPanel
+        .locator("article")
+        .filter({ hasText: "Cartell de la trobada" });
+      await expect(reloadedArticle.locator("summary")).toContainText("Destinataris 2/2");
+      await reloadedArticle.locator("summary").click();
+      await expect(
+        reloadedArticle
+          .locator("details li")
+          .filter({ hasText: "ADF 278 de prova" })
+          .getByText("1/2", { exact: true }),
+      ).toBeVisible();
+      await expect(
+        reloadedArticle
+          .locator("details li")
+          .filter({ hasText: "ADF 279 de prova veïna" })
+          .getByText("1/1", { exact: true }),
+      ).toBeVisible();
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
     }

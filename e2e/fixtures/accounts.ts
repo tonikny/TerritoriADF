@@ -19,7 +19,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const E2E_DIR = path.join(ROOT, ".e2e");
 
 /** `storageState` absolut: no depèn del directori des d'on s'executa Playwright. */
-export function storagePath(name: "admin" | "coordinator" | "volunteer"): string {
+export function storagePath(name: "admin" | "coordinator" | "volunteer" | "neighbour"): string {
   return path.join(E2E_DIR, "auth", `${name}.json`);
 }
 
@@ -29,4 +29,6 @@ export const ACCOUNTS = {
   // El mateix voluntari del seed (`278/GI/001`): serveix per mirar el que veu
   // algú que no pot configurar res.
   volunteer: { username: "278/GI/001", storageState: storagePath("volunteer") },
+  // Coordinador de l'ADF veïna (279): serveix per llegir des d'una altra ADF.
+  neighbour: { username: "279/001", storageState: storagePath("neighbour") },
 } as const;
