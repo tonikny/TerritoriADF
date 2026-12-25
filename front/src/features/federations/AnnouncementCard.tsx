@@ -79,6 +79,12 @@ export function AnnouncementCard({
       <div className="px-4 py-3">
         <p className="m-0 text-xs text-muted">
           {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
+          {announcement.actualitzat_at !== announcement.creat_at && (
+            <>
+              {" · Actualitzat "}
+              {formatDate(announcement.actualitzat_at)}
+            </>
+          )}
           {announcement.adfs.length > 0 && (
             <>
               {" · "}

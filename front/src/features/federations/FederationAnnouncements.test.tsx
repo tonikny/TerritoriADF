@@ -218,6 +218,17 @@ describe("FederationAnnouncements", () => {
     expect(screen.getByText("Cap comunicat coincideix amb el filtre.")).toBeTruthy();
   });
 
+  it("mostra la data d'actualització només quan el comunicat s'ha editat", () => {
+    state.announcements = [{ ...ROW, actualitzat_at: "2026-12-20T09:30:00.000Z" }];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+    expect(screen.getByRole("article").textContent).toMatch(/Actualitzat/);
+    cleanup();
+
+    state.announcements = [ROW];
+    render(<FederationAnnouncements federationId={1} canManage={false} />);
+    expect(screen.getByRole("article").textContent).not.toMatch(/Actualitzat/);
+  });
+
   it("mostra les ADFs destinatàries del comunicat", () => {
     state.announcements = [
       {
