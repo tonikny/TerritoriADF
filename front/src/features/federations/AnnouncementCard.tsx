@@ -84,7 +84,6 @@ export function AnnouncementCard({
           {announcement.autor ?? "—"} · {formatDate(announcement.creat_at)}
           {announcement.actualitzat_at !== announcement.creat_at &&
             ` · Actualitzat ${formatDate(announcement.actualitzat_at)}`}
-          {canManage && ` · Llegit per ${announcement.read_count}`}
         </p>
         {(announcement.all_adfs || announcement.adfs.length > 0) && (
           <details className="mt-1 text-xs text-muted">
@@ -101,7 +100,7 @@ export function AnnouncementCard({
                     {adfLabel(adf.id, adf.nom)}
                     {adfRead && (
                       <span className="ml-auto shrink-0">
-                        {adfRead.read_count}/{adfRead.user_count}
+                        (llegit per {adfRead.read_count}/{adfRead.user_count})
                       </span>
                     )}
                   </li>

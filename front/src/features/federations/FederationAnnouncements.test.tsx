@@ -109,13 +109,12 @@ describe("FederationAnnouncements", () => {
     expect(screen.queryByRole("button", { name: "Menys" })).toBeNull();
   });
 
-  it("marca un comunicat com a llegit i mostra el comptador de llegits a qui gestiona", async () => {
-    state.announcements = [{ ...ROW, read_count: 3 }];
+  it("marca un comunicat com a llegit", async () => {
+    state.announcements = [ROW];
     mutations.markRead.mutateAsync.mockResolvedValue(undefined);
     render(<FederationAnnouncements federationId={1} canManage />);
 
     expect(screen.getByText("Nou")).toBeTruthy();
-    expect(screen.getByText(/Llegit per 3/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Marca com a llegit" }));
     await waitFor(() => expect(mutations.markRead.mutateAsync).toHaveBeenCalledWith("a1"));
   });
@@ -127,7 +126,6 @@ describe("FederationAnnouncements", () => {
     expect(screen.queryByText("Nou")).toBeNull();
     expect(screen.queryByRole("button", { name: "Marca com a llegit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Marca-ho tot com a llegit" })).toBeNull();
-    expect(screen.queryByText(/Llegit per/)).toBeNull();
   });
 
   it("marca un comunicat com a llegit en desplegar-ne el text", async () => {
@@ -283,8 +281,8 @@ describe("FederationAnnouncements", () => {
     expect(details.open).toBe(false);
     const li278 = within(details).getByText("ADF 278 Berguedà").closest("li") as HTMLElement;
     const li279 = within(details).getByText("ADF 279 Osona").closest("li") as HTMLElement;
-    expect(within(li278).getByText("1/2")).toBeTruthy();
-    expect(within(li279).getByText("0/1")).toBeTruthy();
+    expect(within(li278).getByText("(llegit per 1/2)")).toBeTruthy();
+    expect(within(li279).getByText("(llegit per 0/1)")).toBeTruthy();
     expect(within(details).queryByRole("img", { name: "Llegit" })).toBeNull();
   });
 

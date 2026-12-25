@@ -95,8 +95,8 @@ describe("FederationAnnouncements (destinataris)", () => {
     expect(within(details).getByText("Totes les ADFs de la federació")).toBeTruthy();
     const li278 = within(details).getByText("ADF 278 Berguedà").closest("li") as HTMLElement;
     const li279 = within(details).getByText("ADF 279 Osona").closest("li") as HTMLElement;
-    expect(within(li278).getByText("0/2")).toBeTruthy();
-    expect(within(li279).getByText("1/1")).toBeTruthy();
+    expect(within(li278).getByText("(llegit per 0/2)")).toBeTruthy();
+    expect(within(li279).getByText("(llegit per 1/1)")).toBeTruthy();
     expect(within(details).queryByRole("img", { name: "Llegit" })).toBeNull();
   });
 

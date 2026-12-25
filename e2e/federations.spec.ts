@@ -206,13 +206,13 @@ test.describe("comunicats de federació i adjunts", () => {
         recipients
           .locator("li")
           .filter({ hasText: "ADF 278 de prova" })
-          .getByText("0/2", { exact: true }),
+          .getByText("(llegit per 0/2)", { exact: true }),
       ).toBeVisible();
       await expect(
         recipients
           .locator("li")
           .filter({ hasText: "ADF 279 de prova veïna" })
-          .getByText("0/1", { exact: true }),
+          .getByText("(llegit per 0/1)", { exact: true }),
       ).toBeVisible();
 
       // Un usuari de cada ADF el marca com a llegit: el ràtio de cada ADF i el títol s'actualitzen.
@@ -246,13 +246,13 @@ test.describe("comunicats de federació i adjunts", () => {
         reloadedArticle
           .locator("details li")
           .filter({ hasText: "ADF 278 de prova" })
-          .getByText("1/2", { exact: true }),
+          .getByText("(llegit per 1/2)", { exact: true }),
       ).toBeVisible();
       await expect(
         reloadedArticle
           .locator("details li")
           .filter({ hasText: "ADF 279 de prova veïna" })
-          .getByText("1/1", { exact: true }),
+          .getByText("(llegit per 1/1)", { exact: true }),
       ).toBeVisible();
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
