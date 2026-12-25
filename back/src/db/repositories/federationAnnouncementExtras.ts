@@ -69,7 +69,7 @@ export function withAnnouncementExtras(
       adf_id: users.adf_id,
     })
     .from(federationAnnouncementReads)
-    .leftJoin(users, eq(federationAnnouncementReads.user_id, users.id))
+    .innerJoin(users, eq(federationAnnouncementReads.user_id, users.id))
     .where(inArray(federationAnnouncementReads.announcement_id, ids))
     .all()) {
     readCount.set(row.announcement_id, (readCount.get(row.announcement_id) ?? 0) + 1);
@@ -138,13 +138,13 @@ export function withAnnouncementExtras(
     const adfs = row.all_adfs
       ? (adfsByFederation.get(row.federation_id) ?? [])
       : (adfsByAnnouncement.get(row.id) ?? []);
-    const readers = readerAdfs.get(row.id);
+    const readers = readerAdfs.get(row.id) ?? new Set<number>();
     return {
       ...row,
       adfs,
       read_at: ownRead.get(row.id) ?? null,
       read_count: readCount.get(row.id) ?? 0,
-      read_adf_ids: readers ? adfs.filter((adf) => readers.has(adf.id)).map((adf) => adf.id) : [],
+      read_adf_ids: adfs.filter((adf) => readers.has(adf.id)).map((adf) => adf.id),
       attachment: attachmentByAnnouncement.get(row.id) ?? null,
     };
   });

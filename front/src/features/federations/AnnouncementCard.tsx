@@ -38,7 +38,7 @@ export function AnnouncementCard({
   onMarkRead: (announcement: FederationAnnouncement) => void;
 }) {
   const readAdfs = new Set(announcement.read_adf_ids);
-  const readRecipients = announcement.adfs.filter((adf) => readAdfs.has(adf.id)).length;
+  const totalRecipients = announcement.adfs.length;
   return (
     <article
       id={`comunicat-${announcement.id}`}
@@ -89,18 +89,23 @@ export function AnnouncementCard({
           <details className="mt-1 text-xs text-muted">
             <summary className="cursor-pointer select-none">
               Destinataris
-              {announcement.adfs.length > 0 && ` ${readRecipients}/${announcement.adfs.length}`}
+              {totalRecipients > 0 && ` ${readAdfs.size}/${totalRecipients}`}
             </summary>
             {announcement.all_adfs && <p className="m-0 mt-1">Totes les ADFs de la federació</p>}
             <ul className="m-0 mt-1 list-none p-0">
               {announcement.adfs.map((adf) => (
                 <li key={adf.id} className="flex items-center gap-1">
+                  {adfLabel(adf.id, adf.nom)}
                   {readAdfs.has(adf.id) && (
-                    <span role="img" aria-label="Llegit" title="Llegit" className="text-primary">
+                    <span
+                      role="img"
+                      aria-label="Llegit"
+                      title="Llegit"
+                      className="ml-auto shrink-0 text-primary"
+                    >
                       ✓
                     </span>
                   )}
-                  {adfLabel(adf.id, adf.nom)}
                 </li>
               ))}
             </ul>
