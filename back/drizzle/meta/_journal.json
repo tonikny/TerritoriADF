@@ -253,6 +253,13 @@
       "when": 1798232270445,
       "tag": "0035_soft_pyro",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798234354777,
+      "tag": "0036_known_madame_web",
+      "breakpoints": true
     }
   ]
 }

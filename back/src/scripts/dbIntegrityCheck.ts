@@ -302,10 +302,14 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
     table: "federation_announcements",
     columns: "titol, cos",
     where: `length(trim(titol)) = 0 OR length(trim(cos)) = 0
-       OR NOT EXISTS (
+       OR (all_adfs = 1 AND EXISTS (
          SELECT 1 FROM federation_announcement_adfs
          WHERE federation_announcement_adfs.announcement_id = federation_announcements.id
-       )`,
+       ))
+       OR (all_adfs = 0 AND NOT EXISTS (
+         SELECT 1 FROM federation_announcement_adfs
+         WHERE federation_announcement_adfs.announcement_id = federation_announcements.id
+       ))`,
   },
   {
     table: "federation_announcement_adfs",

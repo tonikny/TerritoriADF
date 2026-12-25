@@ -49,7 +49,8 @@ export const federationMembers = sqliteTable(
 );
 
 /**
- * Comunicats d'una federació. Les ADFs destinatàries són a
+ * Comunicats d'una federació. Amb `all_adfs` cert va adreçat a totes les ADFs
+ * de la seva federació; si no, les destinatàries són a
  * `federation_announcement_adfs` (sempre una o més, de la mateixa federació).
  */
 export const federationAnnouncements = sqliteTable(
@@ -59,6 +60,7 @@ export const federationAnnouncements = sqliteTable(
     federation_id: integer("federation_id")
       .notNull()
       .references(() => federations.id, { onDelete: "cascade" }),
+    all_adfs: integer("all_adfs", { mode: "boolean" }).notNull().default(false),
     titol: text("titol").notNull(),
     cos: text("cos").notNull(),
     // L'autor és historial: si l'usuari s'esborra, el comunicat queda.

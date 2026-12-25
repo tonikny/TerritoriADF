@@ -241,6 +241,7 @@ export const FederationRepository = {
           .where(
             and(
               eq(federationAnnouncements.federation_id, federationId),
+              eq(federationAnnouncements.all_adfs, false),
               withTargets.length > 0
                 ? notInArray(federationAnnouncements.id, withTargets)
                 : undefined,

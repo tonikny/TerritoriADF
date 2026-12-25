@@ -68,7 +68,7 @@ export function useAnnouncementMutations(federationId: number | null) {
     mutationFn: (input: {
       titol: string;
       cos: string;
-      adf_ids: number[];
+      adf_ids: number[] | null;
       attachment?: AnnouncementAttachmentInput;
     }) => createAnnouncement(requireFederationId(), input),
     onSuccess: invalidate,
@@ -83,7 +83,7 @@ export function useAnnouncementMutations(federationId: number | null) {
       input: {
         titol?: string;
         cos?: string;
-        adf_ids?: number[];
+        adf_ids?: number[] | null;
         attachment?: AnnouncementAttachmentInput;
       };
     }) => updateAnnouncement(requireFederationId(), id, input),

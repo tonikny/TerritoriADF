@@ -1,4 +1,4 @@
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { asc, eq, inArray, or } from "drizzle-orm";
 
 import type {
   FederationAdf,
@@ -21,22 +21,26 @@ type AnnouncementBase = Omit<
 >;
 
 /**
- * Filtre de visibilitat: sense filtre veu tot; amb `adfId`, només els
- * comunicats destinats a aquella ADF. Sense ADF no se'n veu cap.
+ * Filtre de visibilitat: sense filtre veu tot; amb `adfId`, els comunicats a
+ * totes les ADFs de la federació i els destinats a aquella ADF.
  */
 export function announcementVisibility(visible?: { adfId: number | null }) {
   if (visible === undefined) {
     return undefined;
   }
+  const allAdfs = eq(federationAnnouncements.all_adfs, true);
   if (visible.adfId === null) {
-    return sql`0`;
+    return allAdfs;
   }
-  return inArray(
-    federationAnnouncements.id,
-    db
-      .select({ id: federationAnnouncementAdfs.announcement_id })
-      .from(federationAnnouncementAdfs)
-      .where(eq(federationAnnouncementAdfs.adf_id, visible.adfId)),
+  return or(
+    allAdfs,
+    inArray(
+      federationAnnouncements.id,
+      db
+        .select({ id: federationAnnouncementAdfs.announcement_id })
+        .from(federationAnnouncementAdfs)
+        .where(eq(federationAnnouncementAdfs.adf_id, visible.adfId)),
+    ),
   );
 }
 
@@ -67,6 +71,23 @@ export function withAnnouncementExtras(
     readCount.set(row.announcement_id, (readCount.get(row.announcement_id) ?? 0) + 1);
     if (row.user_id === userId) {
       ownRead.set(row.announcement_id, row.read_at);
+    }
+  }
+  const allFederationIds = rows.filter((row) => row.all_adfs).map((row) => row.federation_id);
+  const adfsByFederation = new Map<number, FederationAdf[]>();
+  if (allFederationIds.length > 0) {
+    for (const adf of db
+      .select({ id: adfs.id, nom: adfs.nom, federation_id: adfs.federation_id })
+      .from(adfs)
+      .where(inArray(adfs.federation_id, allFederationIds))
+      .orderBy(asc(adfs.id))
+      .all()) {
+      if (adf.federation_id === null) {
+        continue;
+      }
+      const list = adfsByFederation.get(adf.federation_id) ?? [];
+      list.push({ id: adf.id, nom: adf.nom });
+      adfsByFederation.set(adf.federation_id, list);
     }
   }
   const adfsByAnnouncement = new Map<string, FederationAdf[]>();
@@ -106,7 +127,9 @@ export function withAnnouncementExtras(
   }
   return rows.map((row) => ({
     ...row,
-    adfs: adfsByAnnouncement.get(row.id) ?? [],
+    adfs: row.all_adfs
+      ? (adfsByFederation.get(row.federation_id) ?? [])
+      : (adfsByAnnouncement.get(row.id) ?? []),
     read_at: ownRead.get(row.id) ?? null,
     read_count: readCount.get(row.id) ?? 0,
     attachment: attachmentByAnnouncement.get(row.id) ?? null,

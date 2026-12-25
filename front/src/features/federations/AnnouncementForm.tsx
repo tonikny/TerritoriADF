@@ -18,7 +18,8 @@ import { AttachmentThumbnail } from "./AttachmentThumbnail";
 export type AnnouncementInput = {
   titol: string;
   cos: string;
-  adf_ids: number[];
+  /** `null` vol dir totes les ADFs de la federació. */
+  adf_ids: number[] | null;
   attachment?: File | null;
 };
 
@@ -36,6 +37,7 @@ export function AnnouncementForm({
     | {
         titol: string;
         cos: string;
+        all_adfs: boolean;
         adf_ids: number[];
         attachment?: { filename: string; mime_type: string } | null;
       }
@@ -51,6 +53,7 @@ export function AnnouncementForm({
   const inputRef = useRef<HTMLInputElement>(null);
   const [titol, setTitol] = useState(initial?.titol ?? "");
   const [cos, setCos] = useState(initial?.cos ?? "");
+  const [allAdfs, setAllAdfs] = useState(initial?.all_adfs ?? true);
   const [adfIds, setAdfIds] = useState<number[]>(initial?.adf_ids ?? []);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -86,7 +89,7 @@ export function AnnouncementForm({
       setError("Cal omplir el títol i el text del comunicat.");
       return;
     }
-    if (adfIds.length === 0) {
+    if (!allAdfs && adfIds.length === 0) {
       setError("Tria com a mínim una ADF destinatària.");
       return;
     }
@@ -101,7 +104,12 @@ export function AnnouncementForm({
       }
     }
     setError(null);
-    void onSubmit({ titol: titol.trim(), cos: cos.trim(), adf_ids: adfIds, attachment });
+    void onSubmit({
+      titol: titol.trim(),
+      cos: cos.trim(),
+      adf_ids: allAdfs ? null : adfIds,
+      attachment,
+    });
   };
 
   return (
@@ -135,19 +143,6 @@ export function AnnouncementForm({
           className={`${inputClass} resize-y h-28`}
         />
       </label>
-      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-sm text-muted">
-        <legend className="p-0">ADFs destinatàries</legend>
-        {adfs.map((adf) => (
-          <label key={adf.id} className="flex items-center gap-2 text-ink">
-            <input
-              type="checkbox"
-              checked={adfIds.includes(adf.id)}
-              onChange={() => toggleAdf(adf.id)}
-            />
-            {adfLabel(adf.id, adf.nom)}
-          </label>
-        ))}
-      </fieldset>
       <div className="flex flex-col gap-1 text-sm text-muted">
         <span>Adjunt (PDF o imatge, màxim 2 MB)</span>
         <input
@@ -204,6 +199,31 @@ export function AnnouncementForm({
           </span>
         )}
       </div>
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-sm text-muted">
+        <legend className="p-0">ADFs destinatàries</legend>
+        <label className="flex items-center gap-2 text-ink">
+          <input
+            type="checkbox"
+            checked={allAdfs}
+            onChange={() => {
+              setAllAdfs((current) => !current);
+              setError(null);
+            }}
+          />
+          Totes les ADFs de la federació
+        </label>
+        {!allAdfs &&
+          adfs.map((adf) => (
+            <label key={adf.id} className="flex items-center gap-2 text-ink">
+              <input
+                type="checkbox"
+                checked={adfIds.includes(adf.id)}
+                onChange={() => toggleAdf(adf.id)}
+              />
+              {adfLabel(adf.id, adf.nom)}
+            </label>
+          ))}
+      </fieldset>
       {error && (
         <p role="alert" className="m-0 text-sm text-alert">
           {error}

@@ -13,7 +13,10 @@ export type FederationAnnouncementNotification = {
 
 /** Text de Telegram d'un comunicat de federació (HTML, com la resta d'avisos). */
 function buildFederationAnnouncementText(
-  announcement: Pick<FederationAnnouncement, "id" | "titol" | "cos" | "adfs" | "attachment">,
+  announcement: Pick<
+    FederationAnnouncement,
+    "id" | "titol" | "cos" | "all_adfs" | "adfs" | "attachment"
+  >,
   options: FederationAnnouncementNotification,
   adfId: number,
 ): string {
@@ -25,7 +28,9 @@ function buildFederationAnnouncementText(
     escapeHtml(announcement.cos.slice(0, 300)),
     `🏛️ ${escapeHtml(options.federationName)}`,
   ];
-  if (announcement.adfs.length > 0) {
+  if (announcement.all_adfs) {
+    lines.push("📍 Per a totes les ADFs de la federació");
+  } else if (announcement.adfs.length > 0) {
     const noms = announcement.adfs.map((adf) => escapeHtml(adf.nom)).join(", ");
     lines.push(`📍 Per a ${noms}`);
   }

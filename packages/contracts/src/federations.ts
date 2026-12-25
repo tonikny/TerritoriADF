@@ -67,13 +67,15 @@ export interface FederationAnnouncementAttachment {
 }
 
 /**
- * Comunicat d'una federació. `adfs` són les ADFs destinatàries (sempre una o
- * més, de la mateixa federació): el veuen els usuaris d'aquestes ADFs i qui
- * gestiona la federació.
+ * Comunicat d'una federació. Si `all_adfs` és cert, va adreçat a totes les
+ * ADFs de la federació i `adfs` les llista totes; si no, `adfs` són les ADFs
+ * destinatàries triades (sempre una o més, de la mateixa federació). El veuen
+ * els usuaris de les ADFs destinatàries i qui gestiona la federació.
  */
 export interface FederationAnnouncement {
   id: string;
   federation_id: number;
+  all_adfs: boolean;
   adfs: FederationAdf[];
   titol: string;
   cos: string;
@@ -113,13 +115,16 @@ export const federationAnnouncementAttachmentSchema = z.object({
     .max(Math.ceil(FEDERATION_ATTACHMENT_MAX_BYTES / 3) * 4 + 4),
 });
 
-/** ADFs destinatàries d'un comunicat: sempre una o més, de la seva federació. */
-const announcementAdfIdsSchema = z.array(z.number().int().positive()).min(1).max(500);
+/**
+ * ADFs destinatàries d'un comunicat: una o més de la seva federació. `null`
+ * vol dir totes les ADFs de la federació.
+ */
+const announcementAdfIdsSchema = z.array(z.number().int().positive()).min(1).max(500).nullable();
 
 export const federationAnnouncementCreateSchema = z.object({
   titol: z.string().trim().min(1).max(200),
   cos: z.string().trim().min(1).max(4000),
-  adf_ids: announcementAdfIdsSchema,
+  adf_ids: announcementAdfIdsSchema.optional(),
   attachment: federationAnnouncementAttachmentSchema.optional(),
 });
 

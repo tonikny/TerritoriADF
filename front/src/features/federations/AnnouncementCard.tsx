@@ -85,12 +85,19 @@ export function AnnouncementCard({
               {formatDate(announcement.actualitzat_at)}
             </>
           )}
-          {announcement.adfs.length > 0 && (
+          {announcement.all_adfs ? (
             <>
               {" · "}
-              {"Per a "}
-              {announcement.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ")}
+              {"Per a totes les ADFs"}
             </>
+          ) : (
+            announcement.adfs.length > 0 && (
+              <>
+                {" · "}
+                {"Per a "}
+                {announcement.adfs.map((adf) => adfLabel(adf.id, adf.nom)).join(", ")}
+              </>
+            )
           )}
           {canManage && ` · Llegit per ${announcement.read_count}`}
         </p>

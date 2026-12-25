@@ -19,6 +19,7 @@ export type FederationAnnouncementAttachmentRow =
 const announcementFields = {
   id: federationAnnouncements.id,
   federation_id: federationAnnouncements.federation_id,
+  all_adfs: federationAnnouncements.all_adfs,
   titol: federationAnnouncements.titol,
   cos: federationAnnouncements.cos,
   creat_per: federationAnnouncements.creat_per,
@@ -94,12 +95,14 @@ export const FederationAnnouncementsRepository = {
       .get();
   },
 
-  insertAnnouncement(row: FederationAnnouncementRow, adfIds: number[]): void {
+  /** `adfIds` nul vol dir totes les ADFs de la federació del comunicat. */
+  insertAnnouncement(row: FederationAnnouncementRow, adfIds: number[] | null): void {
     db.transaction((tx) => {
       tx.insert(federationAnnouncements)
         .values({
           id: row.id,
           federation_id: row.federation_id,
+          all_adfs: row.all_adfs,
           titol: row.titol,
           cos: row.cos,
           creat_per: row.creat_per,
@@ -107,9 +110,11 @@ export const FederationAnnouncementsRepository = {
           actualitzat_at: row.actualitzat_at,
         })
         .run();
-      tx.insert(federationAnnouncementAdfs)
-        .values(adfIds.map((adfId) => ({ announcement_id: row.id, adf_id: adfId })))
-        .run();
+      if (adfIds !== null) {
+        tx.insert(federationAnnouncementAdfs)
+          .values(adfIds.map((adfId) => ({ announcement_id: row.id, adf_id: adfId })))
+          .run();
+      }
     });
   },
 
@@ -118,7 +123,7 @@ export const FederationAnnouncementsRepository = {
     changes: {
       titol?: string | undefined;
       cos?: string | undefined;
-      adf_ids?: number[] | undefined;
+      adf_ids?: number[] | null | undefined;
     },
     actualitzatAt: string,
     userId: string,
@@ -132,6 +137,9 @@ export const FederationAnnouncementsRepository = {
     if (changes.cos !== undefined) {
       update.cos = changes.cos;
     }
+    if (changes.adf_ids !== undefined) {
+      update.all_adfs = changes.adf_ids === null;
+    }
     db.transaction((tx) => {
       tx.update(federationAnnouncements)
         .set(update)
@@ -141,9 +149,11 @@ export const FederationAnnouncementsRepository = {
         tx.delete(federationAnnouncementAdfs)
           .where(eq(federationAnnouncementAdfs.announcement_id, id))
           .run();
-        tx.insert(federationAnnouncementAdfs)
-          .values(changes.adf_ids.map((adfId) => ({ announcement_id: id, adf_id: adfId })))
-          .run();
+        if (changes.adf_ids !== null) {
+          tx.insert(federationAnnouncementAdfs)
+            .values(changes.adf_ids.map((adfId) => ({ announcement_id: id, adf_id: adfId })))
+            .run();
+        }
       }
     });
     return this.findAnnouncementById(id, userId);
@@ -156,17 +166,20 @@ export const FederationAnnouncementsRepository = {
     );
   },
 
-  /** Esborra els comunicats que s'han quedat sense cap ADF destinatària. */
+  /** Esborra els comunicats destinats a ADFs concretes que s'han quedat sense cap. */
   deleteAnnouncementsWithoutTargets(): number {
     return (
       db
         .delete(federationAnnouncements)
         .where(
-          notExists(
-            db
-              .select({ id: federationAnnouncementAdfs.announcement_id })
-              .from(federationAnnouncementAdfs)
-              .where(eq(federationAnnouncementAdfs.announcement_id, federationAnnouncements.id)),
+          and(
+            eq(federationAnnouncements.all_adfs, false),
+            notExists(
+              db
+                .select({ id: federationAnnouncementAdfs.announcement_id })
+                .from(federationAnnouncementAdfs)
+                .where(eq(federationAnnouncementAdfs.announcement_id, federationAnnouncements.id)),
+            ),
           ),
         )
         .run().changes ?? 0

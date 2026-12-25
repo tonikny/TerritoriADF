@@ -158,6 +158,7 @@ export function FederationAnnouncements({
               : {
                   titol: form.titol,
                   cos: form.cos,
+                  all_adfs: form.all_adfs,
                   adf_ids: form.adfs.map((adf) => adf.id),
                   attachment: form.attachment,
                 }

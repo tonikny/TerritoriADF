@@ -1,0 +1,1 @@
+ALTER TABLE `federation_announcements` ADD `all_adfs` integer DEFAULT false NOT NULL;

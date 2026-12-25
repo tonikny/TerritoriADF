@@ -64,7 +64,7 @@ export function assertAnnouncementVisible(
   announcement: FederationAnnouncementRow,
 ): void {
   const seesAll = user.role === "admin" || user.federation_role === "federacio";
-  if (seesAll) {
+  if (seesAll || announcement.all_adfs) {
     return;
   }
   const targets = FederationAnnouncementsRepository.findAnnouncementAdfIds(announcement.id);

@@ -95,13 +95,15 @@ export function registerFederationAnnouncementRoutes(
       const user = request.authUser!;
       const timestamp = deps.clock.nowIso();
       const id = randomUUID();
-      const adfIds = targetAdfIds(federation.id, request.body.adf_ids);
+      const rawAdfIds = request.body.adf_ids ?? null;
+      const adfIds = rawAdfIds === null ? null : targetAdfIds(federation.id, rawAdfIds);
       const attachment = request.body.attachment;
       const decoded = decodedAttachment(attachment);
       FederationAnnouncementsRepository.insertAnnouncement(
         {
           id,
           federation_id: federation.id,
+          all_adfs: adfIds === null,
           titol: request.body.titol,
           cos: request.body.cos,
           creat_per: user.id,
@@ -125,7 +127,7 @@ export function registerFederationAnnouncementRoutes(
           action: "comunicat.attachment",
           entity: "comunicat",
           entityId: id,
-          adfId: adfIds[0] ?? null,
+          adfId: adfIds?.[0] ?? null,
           summary: `Adjunt «${attachment.filename}» afegit al comunicat «${request.body.titol}»`,
         });
       }
@@ -133,7 +135,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.create",
         entity: "comunicat",
         entityId: id,
-        adfId: adfIds[0] ?? null,
+        adfId: adfIds?.[0] ?? null,
         summary: `Comunicat «${request.body.titol}» creat a «${federation.nom}»`,
       });
       const created = FederationAnnouncementsRepository.findAnnouncementById(id, user.id);
@@ -163,12 +165,13 @@ export function registerFederationAnnouncementRoutes(
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
       const { attachment, adf_ids, ...fields } = request.body;
-      const changes: { titol?: string | undefined; cos?: string | undefined; adf_ids?: number[] } =
-        {
-          ...fields,
-        };
+      const changes: {
+        titol?: string | undefined;
+        cos?: string | undefined;
+        adf_ids?: number[] | null;
+      } = { ...fields };
       if (adf_ids !== undefined) {
-        changes.adf_ids = targetAdfIds(request.params.id, adf_ids);
+        changes.adf_ids = adf_ids === null ? null : targetAdfIds(request.params.id, adf_ids);
       }
       const existingAdfIds = FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id);
       const decoded = decodedAttachment(attachment);
@@ -213,7 +216,10 @@ export function registerFederationAnnouncementRoutes(
       const changed =
         (changes.titol !== undefined && changes.titol !== existing.titol) ||
         (changes.cos !== undefined && changes.cos !== existing.cos) ||
-        (changes.adf_ids !== undefined && !sameAdfIds(changes.adf_ids, existingAdfIds)) ||
+        (changes.adf_ids !== undefined &&
+          (changes.adf_ids === null
+            ? !existing.all_adfs
+            : existing.all_adfs || !sameAdfIds(changes.adf_ids, existingAdfIds))) ||
         attachment !== undefined;
       const federation = changed ? FederationRepository.findById(request.params.id) : null;
       if (changed && federation && saved) {
