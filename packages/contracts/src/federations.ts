@@ -72,6 +72,15 @@ export interface FederationAnnouncementAttachment {
  * destinatàries triades (sempre una o més, de la mateixa federació). El veuen
  * els usuaris de les ADFs destinatàries i qui gestiona la federació.
  */
+/** Lectura d'un comunicat pels usuaris d'una ADF destinatària. */
+export interface FederationAnnouncementAdfRead {
+  adf_id: number;
+  /** Usuaris de l'ADF que l'han marcat com a llegit. */
+  read_count: number;
+  /** Total d'usuaris de l'ADF. */
+  user_count: number;
+}
+
 export interface FederationAnnouncement {
   id: string;
   federation_id: number;
@@ -87,8 +96,8 @@ export interface FederationAnnouncement {
   read_at: string | null;
   /** Quantes persones l'han marcat com a llegit. */
   read_count: number;
-  /** ADFs destinatàries amb almenys un usuari que l'ha marcat com a llegit. */
-  read_adf_ids: number[];
+  /** Per cada ADF destinatària, quants usuaris l'han llegit i quants n'hi ha. */
+  adf_reads: FederationAnnouncementAdfRead[];
   /** Adjunt opcional (PDF o imatge). */
   attachment: FederationAnnouncementAttachment | null;
 }

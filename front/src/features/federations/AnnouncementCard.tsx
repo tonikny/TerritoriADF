@@ -37,7 +37,8 @@ export function AnnouncementCard({
   onRemove: (announcement: FederationAnnouncement) => void;
   onMarkRead: (announcement: FederationAnnouncement) => void;
 }) {
-  const readAdfs = new Set(announcement.read_adf_ids);
+  const adfReads = new Map(announcement.adf_reads.map((item) => [item.adf_id, item]));
+  const readRecipients = announcement.adf_reads.filter((item) => item.read_count > 0).length;
   const totalRecipients = announcement.adfs.length;
   return (
     <article
@@ -89,25 +90,23 @@ export function AnnouncementCard({
           <details className="mt-1 text-xs text-muted">
             <summary className="cursor-pointer select-none">
               Destinataris
-              {totalRecipients > 0 && ` ${readAdfs.size}/${totalRecipients}`}
+              {totalRecipients > 0 && ` ${readRecipients}/${totalRecipients}`}
             </summary>
             {announcement.all_adfs && <p className="m-0 mt-1">Totes les ADFs de la federació</p>}
             <ul className="m-0 mt-1 list-none p-0">
-              {announcement.adfs.map((adf) => (
-                <li key={adf.id} className="flex items-center gap-1">
-                  {adfLabel(adf.id, adf.nom)}
-                  {readAdfs.has(adf.id) && (
-                    <span
-                      role="img"
-                      aria-label="Llegit"
-                      title="Llegit"
-                      className="ml-auto shrink-0 text-primary"
-                    >
-                      ✓
-                    </span>
-                  )}
-                </li>
-              ))}
+              {announcement.adfs.map((adf) => {
+                const adfRead = adfReads.get(adf.id);
+                return (
+                  <li key={adf.id} className="flex items-center gap-1">
+                    {adfLabel(adf.id, adf.nom)}
+                    {adfRead && (
+                      <span className="ml-auto shrink-0">
+                        {adfRead.read_count}/{adfRead.user_count}
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </details>
         )}

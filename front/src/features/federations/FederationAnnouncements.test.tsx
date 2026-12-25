@@ -61,7 +61,7 @@ const ROW: FederationAnnouncement = {
   actualitzat_at: "2026-12-19T10:00:00.000Z",
   read_at: null,
   read_count: 1,
-  read_adf_ids: [],
+  adf_reads: [{ adf_id: 278, read_count: 0, user_count: 2 }],
   attachment: null,
 };
 
@@ -263,7 +263,7 @@ describe("FederationAnnouncements", () => {
     expect(screen.getByRole("article").textContent).not.toMatch(/Actualitzat/);
   });
 
-  it("mostra els destinataris plegats amb el títol i les ADFs que han llegit", () => {
+  it("mostra els destinataris plegats amb el títol i el ràtio de lectura de cada ADF", () => {
     state.announcements = [
       {
         ...ROW,
@@ -271,7 +271,10 @@ describe("FederationAnnouncements", () => {
           { id: 278, nom: "Berguedà" },
           { id: 279, nom: "Osona" },
         ],
-        read_adf_ids: [278],
+        adf_reads: [
+          { adf_id: 278, read_count: 1, user_count: 2 },
+          { adf_id: 279, read_count: 0, user_count: 1 },
+        ],
       },
     ];
     render(<FederationAnnouncements federationId={1} canManage={false} />);
@@ -280,8 +283,9 @@ describe("FederationAnnouncements", () => {
     expect(details.open).toBe(false);
     const li278 = within(details).getByText("ADF 278 Berguedà").closest("li") as HTMLElement;
     const li279 = within(details).getByText("ADF 279 Osona").closest("li") as HTMLElement;
-    expect(within(li278).getByRole("img", { name: "Llegit" })).toBeTruthy();
-    expect(within(li279).queryByRole("img", { name: "Llegit" })).toBeNull();
+    expect(within(li278).getByText("1/2")).toBeTruthy();
+    expect(within(li279).getByText("0/1")).toBeTruthy();
+    expect(within(details).queryByRole("img", { name: "Llegit" })).toBeNull();
   });
 
   it("esborra un comunicat només després de confirmar", async () => {

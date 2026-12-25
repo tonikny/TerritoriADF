@@ -18,7 +18,7 @@ import {
 
 type AnnouncementBase = Omit<
   FederationAnnouncement,
-  "adfs" | "read_at" | "read_count" | "read_adf_ids" | "attachment"
+  "adfs" | "read_at" | "read_count" | "adf_reads" | "attachment"
 >;
 
 /**
@@ -60,7 +60,7 @@ export function withAnnouncementExtras(
   const ids = rows.map((row) => row.id);
   const readCount = new Map<string, number>();
   const ownRead = new Map<string, string>();
-  const readerAdfs = new Map<string, Set<number>>();
+  const readerCountByAdf = new Map<string, Map<number, number>>();
   for (const row of db
     .select({
       announcement_id: federationAnnouncementReads.announcement_id,
@@ -77,9 +77,9 @@ export function withAnnouncementExtras(
       ownRead.set(row.announcement_id, row.read_at);
     }
     if (row.adf_id !== null) {
-      const set = readerAdfs.get(row.announcement_id) ?? new Set<number>();
-      set.add(row.adf_id);
-      readerAdfs.set(row.announcement_id, set);
+      const counts = readerCountByAdf.get(row.announcement_id) ?? new Map<number, number>();
+      counts.set(row.adf_id, (counts.get(row.adf_id) ?? 0) + 1);
+      readerCountByAdf.set(row.announcement_id, counts);
     }
   }
   const allFederationIds = rows.filter((row) => row.all_adfs).map((row) => row.federation_id);
@@ -115,6 +115,24 @@ export function withAnnouncementExtras(
     list.push({ id: row.id, nom: row.nom });
     adfsByAnnouncement.set(row.announcement_id, list);
   }
+  const recipientAdfIds = new Set<number>();
+  for (const list of [...adfsByFederation.values(), ...adfsByAnnouncement.values()]) {
+    for (const adf of list) {
+      recipientAdfIds.add(adf.id);
+    }
+  }
+  const userCountByAdf = new Map<number, number>();
+  if (recipientAdfIds.size > 0) {
+    for (const row of db
+      .select({ adf_id: users.adf_id })
+      .from(users)
+      .where(inArray(users.adf_id, [...recipientAdfIds]))
+      .all()) {
+      if (row.adf_id !== null) {
+        userCountByAdf.set(row.adf_id, (userCountByAdf.get(row.adf_id) ?? 0) + 1);
+      }
+    }
+  }
   const attachmentByAnnouncement = new Map<string, FederationAnnouncementAttachment>();
   for (const row of db
     .select({
@@ -138,13 +156,17 @@ export function withAnnouncementExtras(
     const adfs = row.all_adfs
       ? (adfsByFederation.get(row.federation_id) ?? [])
       : (adfsByAnnouncement.get(row.id) ?? []);
-    const readers = readerAdfs.get(row.id) ?? new Set<number>();
+    const readers = readerCountByAdf.get(row.id);
     return {
       ...row,
       adfs,
       read_at: ownRead.get(row.id) ?? null,
       read_count: readCount.get(row.id) ?? 0,
-      read_adf_ids: adfs.filter((adf) => readers.has(adf.id)).map((adf) => adf.id),
+      adf_reads: adfs.map((adf) => ({
+        adf_id: adf.id,
+        read_count: readers?.get(adf.id) ?? 0,
+        user_count: userCountByAdf.get(adf.id) ?? 0,
+      })),
       attachment: attachmentByAnnouncement.get(row.id) ?? null,
     };
   });
