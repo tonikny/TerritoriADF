@@ -7,21 +7,22 @@ import {
   federationAnnouncementUpdateSchema,
 } from "@territoriadf/contracts/federations";
 
-import { AdfsRepository } from "../db/repositories/adfsRepository.js";
 import { FederationAnnouncementsRepository } from "../db/repositories/federationAnnouncementsRepository.js";
 import { FederationRepository } from "../db/repositories/federationsRepository.js";
-import { BadRequestError, NotFoundError } from "../errors.js";
+import { NotFoundError } from "../errors.js";
 import { requireAuth, requireFederationScope, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
-import { decodeAttachment } from "../services/federationAttachments.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
   assertAnnouncementVisible,
+  decodedAttachment,
   findAnnouncementOrThrow,
+  sameAdfIds,
+  targetAdfIds,
 } from "./federationAnnouncementShared.js";
 
 const federationParamsSchema = z.object({ id: z.coerce.number().int().positive() });
@@ -30,34 +31,6 @@ function assertFederationExists(id: number): void {
   if (!FederationRepository.findById(id)) {
     throw new NotFoundError("Federació no trobada", "FEDERATION_NOT_FOUND");
   }
-}
-
-/**
- * Valida l'ADF destinatària d'un comunicat: `null` vol dir tota la federació i
- * un id només és vàlid si aquella ADF pertany a la federació.
- */
-function targetAdfId(federationId: number, raw: number | null | undefined): number | null {
-  if (raw === undefined || raw === null) {
-    return null;
-  }
-  if (AdfsRepository.findFederationId(raw) !== federationId) {
-    throw new BadRequestError("L'ADF destinatària no és de la federació");
-  }
-  return raw;
-}
-
-/** Valida el contingut de l'adjunt abans d'escriure res a la BD. */
-function decodedAttachment(
-  attachment: { filename: string; mime_type: string; data_base64: string } | undefined,
-): { bytes: Buffer } | null {
-  if (!attachment) {
-    return null;
-  }
-  const decoded = decodeAttachment(attachment.data_base64, attachment.mime_type);
-  if ("error" in decoded) {
-    throw new BadRequestError(decoded.error);
-  }
-  return decoded;
 }
 
 /**
@@ -122,19 +95,21 @@ export function registerFederationAnnouncementRoutes(
       const user = request.authUser!;
       const timestamp = deps.clock.nowIso();
       const id = randomUUID();
-      const adfId = targetAdfId(federation.id, request.body.adf_id);
+      const adfIds = targetAdfIds(federation.id, request.body.adf_ids);
       const attachment = request.body.attachment;
       const decoded = decodedAttachment(attachment);
-      FederationAnnouncementsRepository.insertAnnouncement({
-        id,
-        federation_id: federation.id,
-        adf_id: adfId,
-        titol: request.body.titol,
-        cos: request.body.cos,
-        creat_per: user.id,
-        creat_at: timestamp,
-        actualitzat_at: timestamp,
-      });
+      FederationAnnouncementsRepository.insertAnnouncement(
+        {
+          id,
+          federation_id: federation.id,
+          titol: request.body.titol,
+          cos: request.body.cos,
+          creat_per: user.id,
+          creat_at: timestamp,
+          actualitzat_at: timestamp,
+        },
+        adfIds,
+      );
       // Qui l'escriu ja l'ha llegit.
       FederationAnnouncementsRepository.markAnnouncementRead(id, user.id, timestamp);
       if (attachment && decoded) {
@@ -150,7 +125,7 @@ export function registerFederationAnnouncementRoutes(
           action: "comunicat.attachment",
           entity: "comunicat",
           entityId: id,
-          adfId,
+          adfId: adfIds[0] ?? null,
           summary: `Adjunt «${attachment.filename}» afegit al comunicat «${request.body.titol}»`,
         });
       }
@@ -158,7 +133,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.create",
         entity: "comunicat",
         entityId: id,
-        adfId,
+        adfId: adfIds[0] ?? null,
         summary: `Comunicat «${request.body.titol}» creat a «${federation.nom}»`,
       });
       const created = FederationAnnouncementsRepository.findAnnouncementById(id, user.id);
@@ -187,11 +162,15 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
-      const { attachment, ...fields } = request.body;
-      const changes = { ...fields };
-      if (request.body.adf_id !== undefined) {
-        changes.adf_id = targetAdfId(request.params.id, request.body.adf_id);
+      const { attachment, adf_ids, ...fields } = request.body;
+      const changes: { titol?: string | undefined; cos?: string | undefined; adf_ids?: number[] } =
+        {
+          ...fields,
+        };
+      if (adf_ids !== undefined) {
+        changes.adf_ids = targetAdfIds(request.params.id, adf_ids);
       }
+      const existingAdfIds = FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id);
       const decoded = decodedAttachment(attachment);
       const timestamp = deps.clock.nowIso();
       const updated = FederationAnnouncementsRepository.updateAnnouncement(
@@ -216,7 +195,7 @@ export function registerFederationAnnouncementRoutes(
           action: "comunicat.attachment",
           entity: "comunicat",
           entityId: updated.id,
-          adfId: updated.adf_id ?? null,
+          adfId: updated.adfs[0]?.id ?? null,
           summary: `Adjunt «${attachment.filename}» afegit al comunicat «${updated.titol}»`,
         });
       }
@@ -224,7 +203,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.update",
         entity: "comunicat",
         entityId: updated.id,
-        adfId: updated.adf_id ?? null,
+        adfId: updated.adfs[0]?.id ?? null,
         summary: `Comunicat «${updated.titol}» actualitzat`,
       });
       const saved = FederationAnnouncementsRepository.findAnnouncementById(
@@ -234,7 +213,7 @@ export function registerFederationAnnouncementRoutes(
       const changed =
         (changes.titol !== undefined && changes.titol !== existing.titol) ||
         (changes.cos !== undefined && changes.cos !== existing.cos) ||
-        (changes.adf_id !== undefined && changes.adf_id !== existing.adf_id) ||
+        (changes.adf_ids !== undefined && !sameAdfIds(changes.adf_ids, existingAdfIds)) ||
         attachment !== undefined;
       const federation = changed ? FederationRepository.findById(request.params.id) : null;
       if (changed && federation && saved) {
@@ -265,7 +244,7 @@ export function registerFederationAnnouncementRoutes(
         action: "comunicat.delete",
         entity: "comunicat",
         entityId: existing.id,
-        adfId: existing.adf_id ?? null,
+        adfId: FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null,
         summary: `Comunicat «${existing.titol}» esborrat`,
       });
       return reply.code(204).send();

@@ -31,7 +31,7 @@ export function createAnnouncement(
   input: {
     titol: string;
     cos: string;
-    adf_id?: number | null;
+    adf_ids: number[];
     attachment?: AnnouncementAttachmentInput;
   },
 ): Promise<FederationAnnouncement> {
@@ -47,7 +47,7 @@ export function updateAnnouncement(
   input: {
     titol?: string;
     cos?: string;
-    adf_id?: number | null;
+    adf_ids?: number[];
     attachment?: AnnouncementAttachmentInput;
   },
 ): Promise<FederationAnnouncement> {

@@ -53,8 +53,7 @@ URL.createObjectURL = () => "blob:adjunt";
 const ROW: FederationAnnouncement = {
   id: "a1",
   federation_id: 1,
-  adf_id: null,
-  adf_nom: null,
+  adfs: [{ id: 278, nom: "Berguedà" }],
   titol: "Assemblea comarcal",
   cos: "Diumenge a les deu al local de l'ADF.",
   creat_per: "u1",
@@ -111,6 +110,7 @@ describe("FederationAnnouncements (adjunts)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
     fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Cartell" } });
     fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Adjunt el cartell." } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Berguedà/ }));
     const file = new File(["%PDF-1.4"], "cartell.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText(/Adjunt/), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));
@@ -158,6 +158,7 @@ describe("FederationAnnouncements (adjunts)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
     fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Cartell" } });
     fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Adjunt el cartell." } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Berguedà/ }));
     const file = new File(["%PDF-1.4"], "cartell.pdf", { type: "application/pdf" });
     fireEvent.change(screen.getByLabelText(/Adjunt/), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));
@@ -188,6 +189,7 @@ describe("FederationAnnouncements (adjunts)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Nou comunicat" }));
     fireEvent.change(screen.getByLabelText("Títol"), { target: { value: "Títol" } });
     fireEvent.change(screen.getByLabelText("Text"), { target: { value: "Text" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: /Berguedà/ }));
     const file = new File(["hola"], "notes.txt", { type: "text/plain" });
     fireEvent.change(screen.getByLabelText(/Adjunt/), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Publica el comunicat" }));

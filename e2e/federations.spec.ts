@@ -71,6 +71,7 @@ test.describe("comunicats de federació i adjunts", () => {
       const form = panel.locator("form");
       await form.getByLabel("Títol").fill("Cartell de la trobada");
       await form.getByLabel("Text").fill("Adjuntem el cartell de la trobada comarcal.");
+      await form.getByRole("checkbox").first().check();
       await form
         .getByLabel("Adjunt (PDF o imatge, màxim 2 MB)", { exact: true })
         .setInputFiles({ name: "cartell.png", mimeType: "image/png", buffer: PNG });
@@ -149,6 +150,7 @@ test.describe("comunicats de federació i adjunts", () => {
       await panel.getByRole("button", { name: "Nou comunicat" }).click();
       await form.getByLabel("Títol").fill("Circular en PDF");
       await form.getByLabel("Text").fill("Adjuntem la circular en PDF.");
+      await form.getByRole("checkbox").first().check();
       await form
         .getByLabel("Adjunt (PDF o imatge, màxim 2 MB)", { exact: true })
         .setInputFiles({ name: "circular.pdf", mimeType: "application/pdf", buffer: makePdf() });

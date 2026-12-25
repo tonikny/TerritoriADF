@@ -360,6 +360,7 @@ export {
   federations,
   federationMembers,
   federationAnnouncements,
+  federationAnnouncementAdfs,
   federationAnnouncementReads,
   federationAnnouncementAttachments,
 } from "./federationTable.js";

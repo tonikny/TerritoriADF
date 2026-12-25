@@ -8,7 +8,14 @@ import type {
 import type { FederationRole } from "@territoriadf/contracts/permissions";
 
 import { db } from "../index.js";
-import { adfs, federationAnnouncements, federationMembers, federations, users } from "../schema.js";
+import {
+  adfs,
+  federationAnnouncementAdfs,
+  federationAnnouncements,
+  federationMembers,
+  federations,
+  users,
+} from "../schema.js";
 
 export type FederationRow = typeof federations.$inferSelect;
 export type FederationMemberRow = typeof federationMembers.$inferSelect;
@@ -191,8 +198,8 @@ export const FederationRepository = {
   /**
    * Substitueix les ADFs de la federació. Treure una ADF de la federació també
    * li retira el rol de federació als seus usuaris, perquè el rol no sobrevisqui
-   * a la pertinença, i esborra els comunicats destinats només a aquella ADF
-   * (els comunicats generals es queden).
+   * a la pertinença, i la treu de les destinatàries dels comunicats; els
+   * comunicats que es queden sense cap ADF destinatària s'esborren.
    */
   setAdfs(federationId: number, adfIds: number[]): void {
     const unique = [...new Set(adfIds)];
@@ -203,25 +210,40 @@ export const FederationRepository = {
           .where(and(eq(adfs.federation_id, federationId), notInArray(adfs.id, unique)))
           .run();
         tx.update(adfs).set({ federation_id: federationId }).where(inArray(adfs.id, unique)).run();
-        tx.delete(federationAnnouncements)
-          .where(
-            and(
-              eq(federationAnnouncements.federation_id, federationId),
-              isNotNull(federationAnnouncements.adf_id),
-              notInArray(federationAnnouncements.adf_id, unique),
-            ),
-          )
-          .run();
       } else {
         tx.update(adfs)
           .set({ federation_id: null })
           .where(eq(adfs.federation_id, federationId))
           .run();
+      }
+      const own = tx
+        .select({ id: federationAnnouncements.id })
+        .from(federationAnnouncements)
+        .where(eq(federationAnnouncements.federation_id, federationId))
+        .all()
+        .map((row) => row.id);
+      if (own.length > 0) {
+        tx.delete(federationAnnouncementAdfs)
+          .where(
+            and(
+              inArray(federationAnnouncementAdfs.announcement_id, own),
+              unique.length > 0 ? notInArray(federationAnnouncementAdfs.adf_id, unique) : undefined,
+            ),
+          )
+          .run();
+        const withTargets = tx
+          .select({ id: federationAnnouncementAdfs.announcement_id })
+          .from(federationAnnouncementAdfs)
+          .where(inArray(federationAnnouncementAdfs.announcement_id, own))
+          .all()
+          .map((row) => row.id);
         tx.delete(federationAnnouncements)
           .where(
             and(
               eq(federationAnnouncements.federation_id, federationId),
-              isNotNull(federationAnnouncements.adf_id),
+              withTargets.length > 0
+                ? notInArray(federationAnnouncements.id, withTargets)
+                : undefined,
             ),
           )
           .run();

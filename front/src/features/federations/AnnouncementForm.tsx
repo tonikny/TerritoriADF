@@ -11,7 +11,6 @@ import {
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
-  selectClass,
 } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 import { AttachmentThumbnail } from "./AttachmentThumbnail";
@@ -19,7 +18,7 @@ import { AttachmentThumbnail } from "./AttachmentThumbnail";
 export type AnnouncementInput = {
   titol: string;
   cos: string;
-  adf_id: number | null;
+  adf_ids: number[];
   attachment?: File | null;
 };
 
@@ -37,7 +36,7 @@ export function AnnouncementForm({
     | {
         titol: string;
         cos: string;
-        adf_id: number | null;
+        adf_ids: number[];
         attachment?: { filename: string; mime_type: string } | null;
       }
     | undefined;
@@ -52,7 +51,7 @@ export function AnnouncementForm({
   const inputRef = useRef<HTMLInputElement>(null);
   const [titol, setTitol] = useState(initial?.titol ?? "");
   const [cos, setCos] = useState(initial?.cos ?? "");
-  const [adfId, setAdfId] = useState<number | null>(initial?.adf_id ?? null);
+  const [adfIds, setAdfIds] = useState<number[]>(initial?.adf_ids ?? []);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,10 +73,21 @@ export function AnnouncementForm({
     setError(null);
   };
 
+  const toggleAdf = (adfId: number) => {
+    setAdfIds((current) =>
+      current.includes(adfId) ? current.filter((id) => id !== adfId) : [...current, adfId],
+    );
+    setError(null);
+  };
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!titol.trim() || !cos.trim()) {
       setError("Cal omplir el títol i el text del comunicat.");
+      return;
+    }
+    if (adfIds.length === 0) {
+      setError("Tria com a mínim una ADF destinatària.");
       return;
     }
     if (attachment) {
@@ -91,7 +101,7 @@ export function AnnouncementForm({
       }
     }
     setError(null);
-    void onSubmit({ titol: titol.trim(), cos: cos.trim(), adf_id: adfId, attachment });
+    void onSubmit({ titol: titol.trim(), cos: cos.trim(), adf_ids: adfIds, attachment });
   };
 
   return (
@@ -125,23 +135,19 @@ export function AnnouncementForm({
           className={`${inputClass} resize-y h-28`}
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm text-muted">
-        ADF destinatària
-        <select
-          value={adfId === null ? "" : String(adfId)}
-          onChange={(event) =>
-            setAdfId(event.target.value === "" ? null : Number(event.target.value))
-          }
-          className={selectClass}
-        >
-          <option value="">Totes les ADFs de la federació</option>
-          {adfs.map((adf) => (
-            <option key={adf.id} value={adf.id}>
-              {adfLabel(adf.id, adf.nom)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0 text-sm text-muted">
+        <legend className="p-0">ADFs destinatàries</legend>
+        {adfs.map((adf) => (
+          <label key={adf.id} className="flex items-center gap-2 text-ink">
+            <input
+              type="checkbox"
+              checked={adfIds.includes(adf.id)}
+              onChange={() => toggleAdf(adf.id)}
+            />
+            {adfLabel(adf.id, adf.nom)}
+          </label>
+        ))}
+      </fieldset>
       <div className="flex flex-col gap-1 text-sm text-muted">
         <span>Adjunt (PDF o imatge, màxim 2 MB)</span>
         <input

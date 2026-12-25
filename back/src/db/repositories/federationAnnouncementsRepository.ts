@@ -1,101 +1,30 @@
-import { and, count, desc, eq, inArray, isNull, notInArray, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, notExists, notInArray } from "drizzle-orm";
 
-import type {
-  FederationAnnouncement,
-  FederationAnnouncementAttachment,
-} from "@territoriadf/contracts/federations";
+import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
 
 import { db } from "../index.js";
 import {
-  adfs,
+  federationAnnouncementAdfs,
   federationAnnouncementAttachments,
   federationAnnouncementReads,
   federationAnnouncements,
   users,
 } from "../schema.js";
+import { announcementVisibility, withAnnouncementExtras } from "./federationAnnouncementExtras.js";
 
 export type FederationAnnouncementRow = typeof federationAnnouncements.$inferSelect;
 export type FederationAnnouncementAttachmentRow =
   typeof federationAnnouncementAttachments.$inferSelect;
 
-type AnnouncementBase = Omit<FederationAnnouncement, "read_at" | "read_count" | "attachment">;
-
-/** Filtre de visibilitat: sense filtre veu tot; amb `adfId`, només generals i de l'ADF. */
-function announcementVisibility(visible?: { adfId: number | null }) {
-  if (visible === undefined) {
-    return undefined;
-  }
-  return visible.adfId === null
-    ? isNull(federationAnnouncements.adf_id)
-    : or(isNull(federationAnnouncements.adf_id), eq(federationAnnouncements.adf_id, visible.adfId));
-}
-
-/**
- * Afegeix a cada comunicat si l'usuari l'ha llegit, quants l'han llegit i les
- * metadades del seu adjunt. Es fan tres consultes petites per a tota la llista.
- */
-function withAnnouncementExtras(
-  rows: AnnouncementBase[],
-  userId: string,
-): FederationAnnouncement[] {
-  if (rows.length === 0) {
-    return [];
-  }
-  const ids = rows.map((row) => row.id);
-  const readCount = new Map<string, number>();
-  const ownRead = new Map<string, string>();
-  for (const row of db
-    .select({
-      announcement_id: federationAnnouncementReads.announcement_id,
-      user_id: federationAnnouncementReads.user_id,
-      read_at: federationAnnouncementReads.read_at,
-    })
-    .from(federationAnnouncementReads)
-    .where(inArray(federationAnnouncementReads.announcement_id, ids))
-    .all()) {
-    readCount.set(row.announcement_id, (readCount.get(row.announcement_id) ?? 0) + 1);
-    if (row.user_id === userId) {
-      ownRead.set(row.announcement_id, row.read_at);
-    }
-  }
-  const attachmentByAnnouncement = new Map<string, FederationAnnouncementAttachment>();
-  for (const row of db
-    .select({
-      announcement_id: federationAnnouncementAttachments.announcement_id,
-      filename: federationAnnouncementAttachments.filename,
-      mime_type: federationAnnouncementAttachments.mime_type,
-      size: federationAnnouncementAttachments.size,
-      uploaded_at: federationAnnouncementAttachments.uploaded_at,
-    })
-    .from(federationAnnouncementAttachments)
-    .where(inArray(federationAnnouncementAttachments.announcement_id, ids))
-    .all()) {
-    attachmentByAnnouncement.set(row.announcement_id, {
-      filename: row.filename,
-      mime_type: row.mime_type,
-      size: row.size,
-      uploaded_at: row.uploaded_at,
-    });
-  }
-  return rows.map((row) => ({
-    ...row,
-    read_at: ownRead.get(row.id) ?? null,
-    read_count: readCount.get(row.id) ?? 0,
-    attachment: attachmentByAnnouncement.get(row.id) ?? null,
-  }));
-}
-
 const announcementFields = {
   id: federationAnnouncements.id,
   federation_id: federationAnnouncements.federation_id,
-  adf_id: federationAnnouncements.adf_id,
   titol: federationAnnouncements.titol,
   cos: federationAnnouncements.cos,
   creat_per: federationAnnouncements.creat_per,
   creat_at: federationAnnouncements.creat_at,
   actualitzat_at: federationAnnouncements.actualitzat_at,
   autor: users.username,
-  adf_nom: adfs.nom,
 };
 
 function findAnnouncementRow(id: string) {
@@ -103,7 +32,6 @@ function findAnnouncementRow(id: string) {
     .select(announcementFields)
     .from(federationAnnouncements)
     .leftJoin(users, eq(federationAnnouncements.creat_per, users.id))
-    .leftJoin(adfs, eq(federationAnnouncements.adf_id, adfs.id))
     .where(eq(federationAnnouncements.id, id))
     .get();
 }
@@ -115,8 +43,7 @@ function findAnnouncementRow(id: string) {
 export const FederationAnnouncementsRepository = {
   /**
    * Comunicats de la federació. Sense filtre retorna tots els comunicats (admin
-   * i rol de federació); amb `visible.adfId` només els generals i els destinats
-   * a aquella ADF.
+   * i rol de federació); amb `visible.adfId` només els destinats a aquella ADF.
    */
   findAnnouncements(
     federationId: number,
@@ -127,7 +54,6 @@ export const FederationAnnouncementsRepository = {
       .select(announcementFields)
       .from(federationAnnouncements)
       .leftJoin(users, eq(federationAnnouncements.creat_per, users.id))
-      .leftJoin(adfs, eq(federationAnnouncements.adf_id, adfs.id))
       .where(
         and(
           eq(federationAnnouncements.federation_id, federationId),
@@ -136,7 +62,7 @@ export const FederationAnnouncementsRepository = {
       )
       .orderBy(desc(federationAnnouncements.creat_at))
       .all()
-      .map((row) => ({ ...row, autor: row.autor ?? null, adf_nom: row.adf_nom ?? null }));
+      .map((row) => ({ ...row, autor: row.autor ?? null }));
     return withAnnouncementExtras(rows, userId);
   },
 
@@ -145,10 +71,18 @@ export const FederationAnnouncementsRepository = {
     if (!row) {
       return undefined;
     }
-    return withAnnouncementExtras(
-      [{ ...row, autor: row.autor ?? null, adf_nom: row.adf_nom ?? null }],
-      userId,
-    )[0];
+    return withAnnouncementExtras([{ ...row, autor: row.autor ?? null }], userId)[0];
+  },
+
+  /** ADFs destinatàries d'un comunicat, ordenades per id. */
+  findAnnouncementAdfIds(id: string): number[] {
+    return db
+      .select({ adf_id: federationAnnouncementAdfs.adf_id })
+      .from(federationAnnouncementAdfs)
+      .where(eq(federationAnnouncementAdfs.announcement_id, id))
+      .orderBy(asc(federationAnnouncementAdfs.adf_id))
+      .all()
+      .map((row) => row.adf_id);
   },
 
   /** Fila crua (sense lectura ni adjunt) per validar abans de respondre. */
@@ -160,19 +94,23 @@ export const FederationAnnouncementsRepository = {
       .get();
   },
 
-  insertAnnouncement(row: FederationAnnouncementRow): void {
-    db.insert(federationAnnouncements)
-      .values({
-        id: row.id,
-        federation_id: row.federation_id,
-        adf_id: row.adf_id,
-        titol: row.titol,
-        cos: row.cos,
-        creat_per: row.creat_per,
-        creat_at: row.creat_at,
-        actualitzat_at: row.actualitzat_at,
-      })
-      .run();
+  insertAnnouncement(row: FederationAnnouncementRow, adfIds: number[]): void {
+    db.transaction((tx) => {
+      tx.insert(federationAnnouncements)
+        .values({
+          id: row.id,
+          federation_id: row.federation_id,
+          titol: row.titol,
+          cos: row.cos,
+          creat_per: row.creat_per,
+          creat_at: row.creat_at,
+          actualitzat_at: row.actualitzat_at,
+        })
+        .run();
+      tx.insert(federationAnnouncementAdfs)
+        .values(adfIds.map((adfId) => ({ announcement_id: row.id, adf_id: adfId })))
+        .run();
+    });
   },
 
   updateAnnouncement(
@@ -180,7 +118,7 @@ export const FederationAnnouncementsRepository = {
     changes: {
       titol?: string | undefined;
       cos?: string | undefined;
-      adf_id?: number | null | undefined;
+      adf_ids?: number[] | undefined;
     },
     actualitzatAt: string,
     userId: string,
@@ -194,10 +132,20 @@ export const FederationAnnouncementsRepository = {
     if (changes.cos !== undefined) {
       update.cos = changes.cos;
     }
-    if (changes.adf_id !== undefined) {
-      update.adf_id = changes.adf_id;
-    }
-    db.update(federationAnnouncements).set(update).where(eq(federationAnnouncements.id, id)).run();
+    db.transaction((tx) => {
+      tx.update(federationAnnouncements)
+        .set(update)
+        .where(eq(federationAnnouncements.id, id))
+        .run();
+      if (changes.adf_ids !== undefined) {
+        tx.delete(federationAnnouncementAdfs)
+          .where(eq(federationAnnouncementAdfs.announcement_id, id))
+          .run();
+        tx.insert(federationAnnouncementAdfs)
+          .values(changes.adf_ids.map((adfId) => ({ announcement_id: id, adf_id: adfId })))
+          .run();
+      }
+    });
     return this.findAnnouncementById(id, userId);
   },
 
@@ -205,6 +153,23 @@ export const FederationAnnouncementsRepository = {
     return (
       db.delete(federationAnnouncements).where(eq(federationAnnouncements.id, id)).run().changes ??
       0
+    );
+  },
+
+  /** Esborra els comunicats que s'han quedat sense cap ADF destinatària. */
+  deleteAnnouncementsWithoutTargets(): number {
+    return (
+      db
+        .delete(federationAnnouncements)
+        .where(
+          notExists(
+            db
+              .select({ id: federationAnnouncementAdfs.announcement_id })
+              .from(federationAnnouncementAdfs)
+              .where(eq(federationAnnouncementAdfs.announcement_id, federationAnnouncements.id)),
+          ),
+        )
+        .run().changes ?? 0
     );
   },
 

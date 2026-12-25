@@ -288,16 +288,22 @@ export function federationMemberConstraints(t: Cols<"federation_id" | "role">) {
 }
 
 export function federationAnnouncementConstraints(
-  t: Cols<"federation_id" | "adf_id" | "creat_at" | "titol" | "cos">,
+  t: Cols<"federation_id" | "creat_at" | "titol" | "cos">,
 ) {
   return {
     federationCreatedIdx: index("idx_federation_announcements_federation_created").on(
       t.federation_id,
       t.creat_at,
     ),
-    adfIdx: index("idx_federation_announcements_adf").on(t.adf_id),
     titolCheck: check("federation_announcements_titol_check", sql`length(trim(${t.titol})) > 0`),
     cosCheck: check("federation_announcements_cos_check", sql`length(trim(${t.cos})) > 0`),
+  };
+}
+
+export function federationAnnouncementAdfConstraints(t: Cols<"announcement_id" | "adf_id">) {
+  return {
+    pk: primaryKey({ columns: [t.announcement_id, t.adf_id] }),
+    adfIdx: index("idx_federation_announcement_adfs_adf").on(t.adf_id),
   };
 }
 

@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 
 import {
+  federationAnnouncementAdfConstraints,
   federationAnnouncementAttachmentConstraints,
   federationAnnouncementConstraints,
   federationAnnouncementReadConstraints,
@@ -48,9 +49,8 @@ export const federationMembers = sqliteTable(
 );
 
 /**
- * Comunicats que una federació envia a totes les seves ADFs o a una de
- * concreta. `adf_id` nul vol dir totes les ADFs de la federació; si l'ADF
- * destinatària s'esborra, el comunicat també.
+ * Comunicats d'una federació. Les ADFs destinatàries són a
+ * `federation_announcement_adfs` (sempre una o més, de la mateixa federació).
  */
 export const federationAnnouncements = sqliteTable(
   "federation_announcements",
@@ -59,7 +59,6 @@ export const federationAnnouncements = sqliteTable(
     federation_id: integer("federation_id")
       .notNull()
       .references(() => federations.id, { onDelete: "cascade" }),
-    adf_id: integer("adf_id").references(() => adfs.id, { onDelete: "cascade" }),
     titol: text("titol").notNull(),
     cos: text("cos").notNull(),
     // L'autor és historial: si l'usuari s'esborra, el comunicat queda.
@@ -72,6 +71,23 @@ export const federationAnnouncements = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => federationAnnouncementConstraints(t),
+);
+
+/**
+ * ADFs destinatàries d'un comunicat (una fila per ADF). Si l'ADF destinatària
+ * s'esborra, la fila també; el comunicat el neteja el repositori de federacions.
+ */
+export const federationAnnouncementAdfs = sqliteTable(
+  "federation_announcement_adfs",
+  {
+    announcement_id: text("announcement_id")
+      .notNull()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    adf_id: integer("adf_id")
+      .notNull()
+      .references(() => adfs.id, { onDelete: "cascade" }),
+  },
+  (t) => federationAnnouncementAdfConstraints(t),
 );
 
 /** Qui ha marcat cada comunicat com a llegit (una fila per persona i comunicat). */

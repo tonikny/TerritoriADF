@@ -70,7 +70,7 @@ describe("AnnouncementForm", () => {
       initial: {
         titol: "Assemblea",
         cos: "Text",
-        adf_id: null,
+        adf_ids: [278],
         attachment: { filename: "cartell.png", mime_type: "image/png" },
       },
       attachmentUrl: "/api/federations/1/announcements/a1/attachment?v=v1",
@@ -93,7 +93,7 @@ describe("AnnouncementForm", () => {
       initial: {
         titol: "Assemblea",
         cos: "Text",
-        adf_id: null,
+        adf_ids: [278],
         attachment: { filename: "cartell.png", mime_type: "image/png" },
       },
     });

@@ -60,7 +60,7 @@ export function registerFederationAnnouncementAttachmentRoutes(
         action: "comunicat.attachment",
         entity: "comunicat",
         entityId: existing.id,
-        adfId: existing.adf_id ?? null,
+        adfId: FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null,
         summary: `Adjunt «${request.body.filename}» afegit al comunicat «${existing.titol}»`,
       });
       const updated = FederationAnnouncementsRepository.findAnnouncementById(
@@ -126,7 +126,7 @@ export function registerFederationAnnouncementAttachmentRoutes(
         action: "comunicat.attachment",
         entity: "comunicat",
         entityId: existing.id,
-        adfId: existing.adf_id ?? null,
+        adfId: FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null,
         summary: `Adjunt del comunicat «${existing.titol}» esborrat`,
       });
       const updated = FederationAnnouncementsRepository.findAnnouncementById(
