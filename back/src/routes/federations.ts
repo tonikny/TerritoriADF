@@ -15,6 +15,7 @@ import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../errors.js";
 import { requireAuth, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
+import { seesAllAnnouncements } from "./federationAnnouncementShared.js";
 
 const idParamsSchema = z.object({ id: z.coerce.number().int().positive() });
 const memberParamsSchema = z.object({
@@ -38,6 +39,24 @@ function detailsOrThrow(id: number) {
   return federation;
 }
 
+/** Comprova que les ADFs existeixin i no siguin d'una altra federació. */
+function validatedAdfIds(raw: number[], federationId: number | null): number[] {
+  const unique = [...new Set(raw)];
+  const existingIds = AdfsRepository.findExistingIds(unique);
+  const missing = unique.filter((id) => !existingIds.includes(id));
+  if (missing.length > 0) {
+    throw new BadRequestError(`ADFs inexistents: ${missing.join(", ")}`);
+  }
+  const conflicts = FederationRepository.findConflictingAdfIds(unique, federationId);
+  if (conflicts.length > 0) {
+    throw new ConflictError(
+      `Aquestes ADFs ja pertanyen a una altra federació: ${conflicts.join(", ")}`,
+      "FEDERATION_ADF_CONFLICT",
+    );
+  }
+  return unique;
+}
+
 /**
  * Federacions d'ADFs: CRUD i gestió de membres (només admin) i consulta de la
  * federació de la pròpia sessió. Els comunicats viuen a
@@ -58,16 +77,12 @@ export function registerFederationRoutes(app: FastifyInstance): void {
     },
     async (request, reply) => {
       const user = request.authUser!;
-      if (user.federation_id === null) {
-        const body: MyFederationResponse = { federation: null, unread_announcements: 0 };
-        return reply.send(body);
-      }
-      const federation = FederationRepository.findById(user.federation_id);
+      const federation =
+        user.federation_id === null ? undefined : FederationRepository.findById(user.federation_id);
       if (!federation) {
         const body: MyFederationResponse = { federation: null, unread_announcements: 0 };
         return reply.send(body);
       }
-      const seesAll = user.role === "admin" || user.federation_role === "federacio";
       const body: MyFederationResponse = {
         federation: {
           id: federation.id,
@@ -76,7 +91,7 @@ export function registerFederationRoutes(app: FastifyInstance): void {
         },
         unread_announcements: FederationAnnouncementsRepository.countUnreadAnnouncements(
           federation.id,
-          seesAll ? undefined : { adfId: user.adf_id },
+          seesAllAnnouncements(user) ? undefined : { adfId: user.adf_id },
           user.id,
         ),
       };
@@ -108,21 +123,7 @@ export function registerFederationRoutes(app: FastifyInstance): void {
     },
     async (request, reply) => {
       const { nom, adf_ids } = request.body;
-      const unique = adf_ids === undefined ? [] : [...new Set(adf_ids)];
-      if (adf_ids !== undefined) {
-        const existingIds = AdfsRepository.findExistingIds(unique);
-        const missing = unique.filter((id) => !existingIds.includes(id));
-        if (missing.length > 0) {
-          throw new BadRequestError(`ADFs inexistents: ${missing.join(", ")}`);
-        }
-        const conflicts = FederationRepository.findConflictingAdfIds(unique, null);
-        if (conflicts.length > 0) {
-          throw new ConflictError(
-            `Aquestes ADFs ja pertanyen a una altra federació: ${conflicts.join(", ")}`,
-            "FEDERATION_ADF_CONFLICT",
-          );
-        }
-      }
+      const unique = adf_ids === undefined ? [] : validatedAdfIds(adf_ids, null);
       const created = FederationRepository.create(nom);
       if (adf_ids !== undefined) {
         FederationRepository.setAdfs(created.id, unique);
@@ -154,20 +155,7 @@ export function registerFederationRoutes(app: FastifyInstance): void {
       const { nom, adf_ids } = request.body;
 
       if (adf_ids !== undefined) {
-        const unique = [...new Set(adf_ids)];
-        const existingIds = AdfsRepository.findExistingIds(unique);
-        const missing = unique.filter((id) => !existingIds.includes(id));
-        if (missing.length > 0) {
-          throw new BadRequestError(`ADFs inexistents: ${missing.join(", ")}`);
-        }
-        const conflicts = FederationRepository.findConflictingAdfIds(unique, existing.id);
-        if (conflicts.length > 0) {
-          throw new ConflictError(
-            `Aquestes ADFs ja pertanyen a una altra federació: ${conflicts.join(", ")}`,
-            "FEDERATION_ADF_CONFLICT",
-          );
-        }
-        FederationRepository.setAdfs(existing.id, unique);
+        FederationRepository.setAdfs(existing.id, validatedAdfIds(adf_ids, existing.id));
       }
 
       if (nom !== undefined && nom !== existing.nom) {

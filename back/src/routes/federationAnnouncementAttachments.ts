@@ -4,17 +4,17 @@ import { federationAnnouncementAttachmentSchema } from "@territoriadf/contracts/
 
 import { FederationAnnouncementsRepository } from "../db/repositories/federationAnnouncementsRepository.js";
 import { FederationRepository } from "../db/repositories/federationsRepository.js";
-import { BadRequestError, NotFoundError } from "../errors.js";
+import { NotFoundError } from "../errors.js";
 import { requireAuth, requireFederationScope, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
-import { decodeAttachment } from "../services/federationAttachments.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
   announcementParamsSchema,
   assertAnnouncementVisible,
+  decodedAttachment,
   findAnnouncementOrThrow,
 } from "./federationAnnouncementShared.js";
 
@@ -44,10 +44,7 @@ export function registerFederationAnnouncementAttachmentRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
-      const decoded = decodeAttachment(request.body.data_base64, request.body.mime_type);
-      if ("error" in decoded) {
-        throw new BadRequestError(decoded.error);
-      }
+      const decoded = decodedAttachment(request.body);
       FederationAnnouncementsRepository.upsertAnnouncementAttachment({
         announcement_id: existing.id,
         filename: request.body.filename,

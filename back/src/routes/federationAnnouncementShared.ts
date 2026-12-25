@@ -37,12 +37,9 @@ export function sameAdfIds(a: number[], b: number[]): boolean {
 }
 
 /** Valida el contingut de l'adjunt abans d'escriure res a la BD. */
-export function decodedAttachment(
-  attachment: { filename: string; mime_type: string; data_base64: string } | undefined,
-): { bytes: Buffer } | null {
-  if (!attachment) {
-    return null;
-  }
+export function decodedAttachment(attachment: { mime_type: string; data_base64: string }): {
+  bytes: Buffer;
+} {
   const decoded = decodeAttachment(attachment.data_base64, attachment.mime_type);
   if ("error" in decoded) {
     throw new BadRequestError(decoded.error);

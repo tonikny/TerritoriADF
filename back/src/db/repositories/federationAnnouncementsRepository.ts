@@ -37,6 +37,23 @@ function findAnnouncementRow(id: string) {
     .get();
 }
 
+/** Condició dels comunicats visibles que l'usuari encara no ha llegit. */
+function unreadWhere(
+  federationId: number,
+  visible: { adfId: number | null } | undefined,
+  userId: string,
+) {
+  const readIds = db
+    .select({ id: federationAnnouncementReads.announcement_id })
+    .from(federationAnnouncementReads)
+    .where(eq(federationAnnouncementReads.user_id, userId));
+  return and(
+    eq(federationAnnouncements.federation_id, federationId),
+    announcementVisibility(visible),
+    notInArray(federationAnnouncements.id, readIds),
+  );
+}
+
 /**
  * Accés als comunicats de federació: llistes, lectures per usuari, adjunts i
  * altes, edicions i esborrats. Cap altra capa no importa l'esquema.
@@ -204,20 +221,10 @@ export const FederationAnnouncementsRepository = {
     userId: string,
     readAt: string,
   ): number {
-    const readIds = db
-      .select({ id: federationAnnouncementReads.announcement_id })
-      .from(federationAnnouncementReads)
-      .where(eq(federationAnnouncementReads.user_id, userId));
     const unread = db
       .select({ id: federationAnnouncements.id })
       .from(federationAnnouncements)
-      .where(
-        and(
-          eq(federationAnnouncements.federation_id, federationId),
-          announcementVisibility(visible),
-          notInArray(federationAnnouncements.id, readIds),
-        ),
-      )
+      .where(unreadWhere(federationId, visible, userId))
       .all();
     if (unread.length === 0) {
       return 0;
@@ -235,21 +242,11 @@ export const FederationAnnouncementsRepository = {
     visible: { adfId: number | null } | undefined,
     userId: string,
   ): number {
-    const readIds = db
-      .select({ id: federationAnnouncementReads.announcement_id })
-      .from(federationAnnouncementReads)
-      .where(eq(federationAnnouncementReads.user_id, userId));
     return (
       db
         .select({ value: count() })
         .from(federationAnnouncements)
-        .where(
-          and(
-            eq(federationAnnouncements.federation_id, federationId),
-            announcementVisibility(visible),
-            notInArray(federationAnnouncements.id, readIds),
-          ),
-        )
+        .where(unreadWhere(federationId, visible, userId))
         .get()?.value ?? 0
     );
   },

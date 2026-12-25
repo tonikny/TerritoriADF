@@ -98,7 +98,7 @@ export function registerFederationAnnouncementRoutes(
       const rawAdfIds = request.body.adf_ids ?? null;
       const adfIds = rawAdfIds === null ? null : targetAdfIds(federation.id, rawAdfIds);
       const attachment = request.body.attachment;
-      const decoded = decodedAttachment(attachment);
+      const decoded = attachment ? decodedAttachment(attachment) : null;
       FederationAnnouncementsRepository.insertAnnouncement(
         {
           id,
@@ -164,6 +164,7 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
+      const user = request.authUser!;
       const { attachment, adf_ids, ...fields } = request.body;
       const changes: {
         titol?: string | undefined;
@@ -173,14 +174,17 @@ export function registerFederationAnnouncementRoutes(
       if (adf_ids !== undefined) {
         changes.adf_ids = adf_ids === null ? null : targetAdfIds(request.params.id, adf_ids);
       }
-      const existingAdfIds = FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id);
-      const decoded = decodedAttachment(attachment);
+      const existingAdfIds =
+        changes.adf_ids === undefined
+          ? []
+          : FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id);
+      const decoded = attachment ? decodedAttachment(attachment) : null;
       const timestamp = deps.clock.nowIso();
       const updated = FederationAnnouncementsRepository.updateAnnouncement(
         existing.id,
         changes,
         timestamp,
-        request.authUser!.id,
+        user.id,
       );
       if (!updated) {
         throw new NotFoundError("Comunicat no trobat", "COMUNICAT_NOT_FOUND");
@@ -209,17 +213,16 @@ export function registerFederationAnnouncementRoutes(
         adfId: updated.adfs[0]?.id ?? null,
         summary: `Comunicat «${updated.titol}» actualitzat`,
       });
-      const saved = FederationAnnouncementsRepository.findAnnouncementById(
-        updated.id,
-        request.authUser!.id,
-      );
+      const saved = FederationAnnouncementsRepository.findAnnouncementById(updated.id, user.id);
+      const adfsChanged =
+        changes.adf_ids !== undefined &&
+        (changes.adf_ids === null
+          ? !existing.all_adfs
+          : existing.all_adfs || !sameAdfIds(changes.adf_ids, existingAdfIds));
       const changed =
         (changes.titol !== undefined && changes.titol !== existing.titol) ||
         (changes.cos !== undefined && changes.cos !== existing.cos) ||
-        (changes.adf_ids !== undefined &&
-          (changes.adf_ids === null
-            ? !existing.all_adfs
-            : existing.all_adfs || !sameAdfIds(changes.adf_ids, existingAdfIds))) ||
+        adfsChanged ||
         attachment !== undefined;
       const federation = changed ? FederationRepository.findById(request.params.id) : null;
       if (changed && federation && saved) {
@@ -245,12 +248,14 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
+      const adfId =
+        FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null;
       FederationAnnouncementsRepository.deleteAnnouncement(existing.id);
       audit(request, {
         action: "comunicat.delete",
         entity: "comunicat",
         entityId: existing.id,
-        adfId: FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null,
+        adfId,
         summary: `Comunicat «${existing.titol}» esborrat`,
       });
       return reply.code(204).send();
@@ -292,10 +297,11 @@ export function registerFederationAnnouncementRoutes(
     },
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
-      assertAnnouncementVisible(request.authUser!, existing);
+      const user = request.authUser!;
+      assertAnnouncementVisible(user, existing);
       FederationAnnouncementsRepository.markAnnouncementRead(
         existing.id,
-        request.authUser!.id,
+        user.id,
         deps.clock.nowIso(),
       );
       return reply.code(204).send();

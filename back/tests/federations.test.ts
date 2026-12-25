@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgendaEvent } from "@territoriadf/contracts/agenda";
@@ -1302,6 +1303,12 @@ describe("comunicats de federació", () => {
     ]) {
       expect(rows).toContainEqual(expected);
     }
+    const deletedAnnouncement = db
+      .select({ adf_id: auditLog.adf_id })
+      .from(auditLog)
+      .where(and(eq(auditLog.entity, "comunicat"), eq(auditLog.action, "comunicat.delete")))
+      .get();
+    expect(deletedAnnouncement?.adf_id).toBe(ADF_278);
   });
 });
 
