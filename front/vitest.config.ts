@@ -86,10 +86,10 @@ export default mergeConfig(
           // Adaptadors de mapa: el mapa natiu es dobla i es prova el que decideix
           // l'adaptador (càmera, capes, esdeveniments, errors), no el pintat WebGL.
           "src/map/engines/**": {
-            statements: 92,
+            statements: 93,
             branches: 89,
-            functions: 90,
-            lines: 92,
+            functions: 92,
+            lines: 93,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
