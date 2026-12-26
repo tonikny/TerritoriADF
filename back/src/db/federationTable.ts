@@ -1,9 +1,15 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, blob } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
 
-import { federationAnnouncementConstraints, federationMemberConstraints } from "./constraints.js";
+import {
+  federationAnnouncementAdfConstraints,
+  federationAnnouncementAttachmentConstraints,
+  federationAnnouncementConstraints,
+  federationAnnouncementReadConstraints,
+  federationMemberConstraints,
+} from "./constraints.js";
 import { adfs, users } from "./schema.js";
 
 /**
@@ -43,9 +49,9 @@ export const federationMembers = sqliteTable(
 );
 
 /**
- * Comunicats que una federació envia a totes les seves ADFs o a una de
- * concreta. `adf_id` nul vol dir totes les ADFs de la federació; si l'ADF
- * destinatària s'esborra, el comunicat també.
+ * Comunicats d'una federació. Amb `all_adfs` cert va adreçat a totes les ADFs
+ * de la seva federació; si no, les destinatàries són a
+ * `federation_announcement_adfs` (sempre una o més, de la mateixa federació).
  */
 export const federationAnnouncements = sqliteTable(
   "federation_announcements",
@@ -54,7 +60,7 @@ export const federationAnnouncements = sqliteTable(
     federation_id: integer("federation_id")
       .notNull()
       .references(() => federations.id, { onDelete: "cascade" }),
-    adf_id: integer("adf_id").references(() => adfs.id, { onDelete: "cascade" }),
+    all_adfs: integer("all_adfs", { mode: "boolean" }).notNull().default(false),
     titol: text("titol").notNull(),
     cos: text("cos").notNull(),
     // L'autor és historial: si l'usuari s'esborra, el comunicat queda.
@@ -67,4 +73,57 @@ export const federationAnnouncements = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => federationAnnouncementConstraints(t),
+);
+
+/**
+ * ADFs destinatàries d'un comunicat (una fila per ADF). Si l'ADF destinatària
+ * s'esborra, la fila també; el comunicat el neteja el repositori de federacions.
+ */
+export const federationAnnouncementAdfs = sqliteTable(
+  "federation_announcement_adfs",
+  {
+    announcement_id: text("announcement_id")
+      .notNull()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    adf_id: integer("adf_id")
+      .notNull()
+      .references(() => adfs.id, { onDelete: "cascade" }),
+  },
+  (t) => federationAnnouncementAdfConstraints(t),
+);
+
+/** Qui ha marcat cada comunicat com a llegit (una fila per persona i comunicat). */
+export const federationAnnouncementReads = sqliteTable(
+  "federation_announcement_reads",
+  {
+    announcement_id: text("announcement_id")
+      .notNull()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    read_at: text("read_at").notNull(),
+  },
+  (t) => federationAnnouncementReadConstraints(t),
+);
+
+/**
+ * Adjunt d'un comunicat (com a molt un): PDF o imatge. El contingut viu a la
+ * mateixa BD perquè es faci còpia i esborrat amb la resta de dades del comunicat.
+ */
+export const federationAnnouncementAttachments = sqliteTable(
+  "federation_announcement_attachments",
+  {
+    announcement_id: text("announcement_id")
+      .primaryKey()
+      .references(() => federationAnnouncements.id, { onDelete: "cascade" }),
+    filename: text("filename").notNull(),
+    mime_type: text("mime_type").notNull(),
+    size: integer("size").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+    uploaded_at: text("uploaded_at")
+      .notNull()
+      .default(sql`CURRENT_TIMESTAMP`),
+  },
+  (t) => federationAnnouncementAttachmentConstraints(t),
 );

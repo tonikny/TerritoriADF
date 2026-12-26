@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 import type {
@@ -10,6 +11,7 @@ import type { SessionUser } from "@territoriadf/contracts/users";
 import { db } from "../src/db/index.js";
 import { agendaEvents, auditLog, incidencies } from "../src/db/schema.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
+import { createTelegramBot } from "./helpers/telegram.js";
 import type { ErrorBody } from "./helpers/types.js";
 import {
   ADF_278,
@@ -22,6 +24,7 @@ import {
 } from "./helpers/db.js";
 
 let app: FastifyInstance;
+let notifyAdf: ReturnType<typeof vi.fn<(adfId: number, text: string) => Promise<void>>>;
 let adminCookie: string;
 let coord278Cookie: string;
 let coord279Cookie: string;
@@ -102,13 +105,13 @@ async function createAnnouncement(
   federationId: number,
   cookie: string,
   titol = "Assemblea comarcal",
-  adfId: number | null = null,
+  adfIds: number[] | null = [ADF_278],
 ): Promise<FederationAnnouncement> {
   const response = await app.inject({
     method: "POST",
     url: `/api/federations/${federationId}/announcements`,
     headers: { cookie },
-    payload: { titol, cos: "Text del comunicat", adf_id: adfId },
+    payload: { titol, cos: "Text del comunicat", adf_ids: adfIds },
   });
   expect(response.statusCode).toBe(201);
   return response.json<FederationAnnouncement>();
@@ -125,7 +128,10 @@ async function me(cookie: string): Promise<SessionUser> {
 }
 
 beforeAll(async () => {
-  app = await createTestApp();
+  notifyAdf = vi.fn(async () => {});
+  app = await createTestApp({
+    services: { notifier: { notifyAdmins: async () => {}, notifyAdf } },
+  });
   resetWorld();
   adminCookie = await loginCookie(app, "admin");
   coord278Cookie = await loginCookie(app, "278/001");
@@ -139,6 +145,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetWorld();
+  notifyAdf.mockClear();
 });
 
 describe("federacions (admin)", () => {
@@ -198,7 +205,10 @@ describe("federacions (admin)", () => {
       url: "/api/federation",
       headers: { cookie: coord278Cookie },
     });
-    expect(after.json<{ federation: null }>()).toEqual({ federation: null });
+    expect(after.json<{ federation: null; unread_announcements: number }>()).toEqual({
+      federation: null,
+      unread_announcements: 0,
+    });
   });
 
   it("rebutja ADFs inexistents i conflictes entre federacions", async () => {
@@ -279,6 +289,16 @@ describe("rol de federació additiu", () => {
     expect(user.permissions).toContain("manage_federation_announcements");
     expect(user.permissions).toContain("manage_agenda");
 
+    const users = await app.inject({
+      method: "GET",
+      url: "/api/users",
+      headers: { cookie: adminCookie },
+    });
+    expect(users.statusCode).toBe(200);
+    expect(users.json<Array<{ username: string; federation_nom: string | null }>>()).toContainEqual(
+      expect.objectContaining({ username: "278/001", federation_nom: "Comarcal" }),
+    );
+
     const peer = await me(coord279Cookie);
     expect(peer.federation_id).toBe(federation.id);
     expect(peer.federation_role).toBeNull();
@@ -327,7 +347,9 @@ describe("rol de federació additiu", () => {
     expect(user.permissions).not.toContain("manage_agenda");
 
     const general = await createAnnouncement(federation.id, voluntariCookie, "General voluntari");
-    const targeted = await createAnnouncement(federation.id, voluntariCookie, "Per a 279", ADF_279);
+    const targeted = await createAnnouncement(federation.id, voluntariCookie, "Per a 279", [
+      ADF_279,
+    ]);
     const list = await app.inject({
       method: "GET",
       url: `/api/federations/${federation.id}/announcements`,
@@ -468,11 +490,18 @@ describe("comunicats de federació", () => {
 
   it("els llegeixen els membres de la federació i els gestiona el rol o l'admin", async () => {
     const federation = await setup();
-    const created = await createAnnouncement(federation.id, coord278Cookie);
+    const created = await createAnnouncement(federation.id, coord278Cookie, "Assemblea comarcal", [
+      ADF_278,
+      ADF_279,
+    ]);
     expect(created).toMatchObject({
       federation_id: federation.id,
       titol: "Assemblea comarcal",
       autor: "278/001",
+      adfs: [
+        { id: ADF_278, nom: "ADF Prova 278" },
+        { id: ADF_279, nom: "ADF Prova 279" },
+      ],
     });
 
     for (const cookie of [voluntariCookie, coord279Cookie, adminCookie]) {
@@ -489,7 +518,7 @@ describe("comunicats de federació", () => {
       method: "POST",
       url: `/api/federations/${federation.id}/announcements`,
       headers: { cookie: coord279Cookie },
-      payload: { titol: "No permès", cos: "Text" },
+      payload: { titol: "No permès", cos: "Text", adf_ids: [ADF_278] },
     });
     expect(noPermissions.statusCode).toBe(403);
 
@@ -533,7 +562,7 @@ describe("comunicats de federació", () => {
       method: "POST",
       url: "/api/federations/999/announcements",
       headers: { cookie: adminCookie },
-      payload: { titol: "Avis", cos: "Text" },
+      payload: { titol: "Avis", cos: "Text", adf_ids: [ADF_278] },
     });
     expect(missing.statusCode).toBe(404);
     expect(missing.json<ErrorBody>().code).toBe("FEDERATION_NOT_FOUND");
@@ -547,7 +576,7 @@ describe("comunicats de federació", () => {
     const federationB = await createFederation("Comarcal B", [280]);
     await addMember(federationB.id, "user-coord-280");
     const coord280Cookie = await loginCookie(app, username280);
-    const announcementB = await createAnnouncement(federationB.id, coord280Cookie, "Avis B");
+    const announcementB = await createAnnouncement(federationB.id, coord280Cookie, "Avis B", [280]);
 
     const readOther = await app.inject({
       method: "GET",
@@ -593,11 +622,29 @@ describe("comunicats de federació", () => {
 
   it("filtra els comunicats destinats a una ADF segons qui mira", async () => {
     const federation = await setup();
-    const general = await createAnnouncement(federation.id, coord278Cookie, "General");
-    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", ADF_278);
-    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", ADF_279);
-    expect(for278).toMatchObject({ adf_id: ADF_278, adf_nom: "ADF Prova 278" });
-    expect(for279).toMatchObject({ adf_id: ADF_279, adf_nom: "ADF Prova 279" });
+    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", [ADF_278]);
+    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [ADF_279]);
+    const both = await createAnnouncement(federation.id, coord278Cookie, "Per a totes dues", [
+      ADF_278,
+      ADF_279,
+    ]);
+    const general = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Per a tota la federació",
+      null,
+    );
+    expect(for278).toMatchObject({ all_adfs: false });
+    expect(general).toMatchObject({ all_adfs: true });
+    expect(for278.adfs).toEqual([{ id: ADF_278, nom: "ADF Prova 278" }]);
+    expect(both.adfs).toEqual([
+      { id: ADF_278, nom: "ADF Prova 278" },
+      { id: ADF_279, nom: "ADF Prova 279" },
+    ]);
+    expect(general.adfs).toEqual([
+      { id: ADF_278, nom: "ADF Prova 278" },
+      { id: ADF_279, nom: "ADF Prova 279" },
+    ]);
 
     async function ids(cookie: string): Promise<string[]> {
       const response = await app.inject({
@@ -612,58 +659,142 @@ describe("comunicats de federació", () => {
         .sort();
     }
 
-    // Un voluntari o coordinador sense rol de federació només veu els generals i els de la seva ADF.
-    expect(await ids(voluntariCookie)).toEqual([general.id, for278.id].sort());
-    expect(await ids(coord279Cookie)).toEqual([general.id, for279.id].sort());
+    // Un voluntari o coordinador sense rol de federació veu les seves i les generals.
+    expect(await ids(voluntariCookie)).toEqual([for278.id, both.id, general.id].sort());
+    expect(await ids(coord279Cookie)).toEqual([for279.id, both.id, general.id].sort());
     // El rol de federació i l'admin els veuen tots.
-    expect(await ids(coord278Cookie)).toEqual([general.id, for278.id, for279.id].sort());
-    expect(await ids(adminCookie)).toEqual([general.id, for278.id, for279.id].sort());
+    expect(await ids(coord278Cookie)).toEqual([for278.id, for279.id, both.id, general.id].sort());
+    expect(await ids(adminCookie)).toEqual([for278.id, for279.id, both.id, general.id].sort());
+
+    // Cal com a mínim una ADF destinatària i totes han de ser de la federació.
+    const noTargets = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Sense ADF", cos: "Text", adf_ids: [] },
+    });
+    expect(noTargets.statusCode).toBe(400);
 
     const invalidCreate = await app.inject({
       method: "POST",
       url: `/api/federations/${federation.id}/announcements`,
       headers: { cookie: coord278Cookie },
-      payload: { titol: "Fora", cos: "Text", adf_id: 280 },
+      payload: { titol: "Fora", cos: "Text", adf_ids: [280] },
     });
     expect(invalidCreate.statusCode).toBe(400);
 
     const invalidUpdate = await app.inject({
       method: "PATCH",
-      url: `/api/federations/${federation.id}/announcements/${general.id}`,
+      url: `/api/federations/${federation.id}/announcements/${for278.id}`,
       headers: { cookie: coord278Cookie },
-      payload: { adf_id: 280 },
+      payload: { adf_ids: [280] },
     });
     expect(invalidUpdate.statusCode).toBe(400);
 
     const retarget = await app.inject({
       method: "PATCH",
-      url: `/api/federations/${federation.id}/announcements/${general.id}`,
+      url: `/api/federations/${federation.id}/announcements/${for278.id}`,
       headers: { cookie: coord278Cookie },
-      payload: { adf_id: ADF_279 },
+      payload: { adf_ids: [ADF_279] },
     });
     expect(retarget.statusCode).toBe(200);
-    expect(retarget.json<FederationAnnouncement>()).toMatchObject({
-      adf_id: ADF_279,
-      adf_nom: "ADF Prova 279",
-    });
-    expect(await ids(voluntariCookie)).toEqual([for278.id]);
-    expect(await ids(coord279Cookie)).toEqual([general.id, for279.id].sort());
+    expect(retarget.json<FederationAnnouncement>().adfs).toEqual([
+      { id: ADF_279, nom: "ADF Prova 279" },
+    ]);
+    expect(await ids(voluntariCookie)).toEqual([both.id, general.id].sort());
+    expect(await ids(coord279Cookie)).toEqual([for278.id, for279.id, both.id, general.id].sort());
 
-    const clear = await app.inject({
+    const expand = await app.inject({
       method: "PATCH",
-      url: `/api/federations/${federation.id}/announcements/${general.id}`,
+      url: `/api/federations/${federation.id}/announcements/${for278.id}`,
       headers: { cookie: coord278Cookie },
-      payload: { adf_id: null },
+      payload: { adf_ids: [ADF_278, ADF_279] },
     });
-    expect(clear.statusCode).toBe(200);
-    expect(clear.json<FederationAnnouncement>().adf_id).toBeNull();
-    expect(await ids(voluntariCookie)).toEqual([general.id, for278.id].sort());
+    expect(expand.statusCode).toBe(200);
+    expect(expand.json<FederationAnnouncement>().adfs.map((adf) => adf.id)).toEqual([
+      ADF_278,
+      ADF_279,
+    ]);
+    expect(await ids(voluntariCookie)).toEqual([for278.id, both.id, general.id].sort());
+
+    const backToAll = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${for278.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { adf_ids: null },
+    });
+    expect(backToAll.statusCode).toBe(200);
+    expect(backToAll.json<FederationAnnouncement>()).toMatchObject({ all_adfs: true });
+    expect(backToAll.json<FederationAnnouncement>().adfs.map((adf) => adf.id)).toEqual([
+      ADF_278,
+      ADF_279,
+    ]);
+    expect(await ids(voluntariCookie)).toEqual([for278.id, both.id, general.id].sort());
   });
 
-  it("treure una ADF de la federació esborra els comunicats que només eren per a ella", async () => {
+  it("per defecte envia a totes les ADFs de la federació, i només a les seves", async () => {
     const federation = await setup();
-    const general = await createAnnouncement(federation.id, coord278Cookie, "General");
-    await createAnnouncement(federation.id, coord278Cookie, "Per a 279", ADF_279);
+    addUser280();
+    const federationB = await createFederation("Comarcal B", [280]);
+    expect(federationB.adfs.map((adf) => adf.id)).toEqual([280]);
+
+    // Sense `adf_ids` el comunicat va a totes les ADFs de la federació.
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "General per defecte", cos: "Text" },
+    });
+    expect(response.statusCode).toBe(201);
+    const general = response.json<FederationAnnouncement>();
+    expect(general.all_adfs).toBe(true);
+    expect(general.adfs.map((adf) => adf.id)).toEqual([ADF_278, ADF_279]);
+
+    // Una ADF nova a la federació també el veu; una d'una altra federació no.
+    createAdf(281);
+    createUser({ id: "user-vol-281", username: "281/001", role: "voluntari", adfId: 281 });
+    await updateFederation(federation.id, { adf_ids: [ADF_278, ADF_279, 281] });
+    const newAdfCookie = await loginCookie(app, "281/001");
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: newAdfCookie },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json<FederationAnnouncement[]>().map((item) => item.id)).toEqual([general.id]);
+    expect(list.json<FederationAnnouncement[]>()[0]?.adfs.map((adf) => adf.id)).toEqual([
+      ADF_278,
+      ADF_279,
+      281,
+    ]);
+
+    // Enviar a una ADF d'una altra federació o sense federació no es permet.
+    const foreign = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Fora", cos: "Text", adf_ids: [280] },
+    });
+    expect(foreign.statusCode).toBe(400);
+    createAdf(282);
+    const noFederation = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Fora", cos: "Text", adf_ids: [282] },
+    });
+    expect(noFederation.statusCode).toBe(400);
+  });
+
+  it("treure una ADF de la federació la treu dels comunicats i esborra els que es queden sense ADF", async () => {
+    const federation = await setup();
+    const only278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", [ADF_278]);
+    await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [ADF_279]);
+    const both = await createAnnouncement(federation.id, coord278Cookie, "Per a les dues", [
+      ADF_278,
+      ADF_279,
+    ]);
+    const general = await createAnnouncement(federation.id, coord278Cookie, "Per a totes", null);
     await updateFederation(federation.id, { adf_ids: [ADF_278] });
 
     const list = await app.inject({
@@ -671,7 +802,463 @@ describe("comunicats de federació", () => {
       url: `/api/federations/${federation.id}/announcements`,
       headers: { cookie: adminCookie },
     });
-    expect(list.json<FederationAnnouncement[]>().map((item) => item.id)).toEqual([general.id]);
+    const remaining = list.json<FederationAnnouncement[]>();
+    expect(remaining.map((item) => item.id).sort()).toEqual(
+      [only278.id, both.id, general.id].sort(),
+    );
+    expect(remaining.find((item) => item.id === both.id)?.adfs.map((adf) => adf.id)).toEqual([
+      ADF_278,
+    ]);
+    expect(remaining.find((item) => item.id === general.id)).toMatchObject({ all_adfs: true });
+    expect(remaining.find((item) => item.id === general.id)?.adfs.map((adf) => adf.id)).toEqual([
+      ADF_278,
+    ]);
+  });
+
+  it("marca comunicats com a llegits i compta els nous de cada usuari", async () => {
+    const federation = await setup();
+    const created = await createAnnouncement(federation.id, coord278Cookie);
+    // Qui l'escriu ja consta com a lector.
+    expect(created).toMatchObject({ read_count: 1 });
+    expect(created.read_at).not.toBeNull();
+
+    async function unread(cookie: string): Promise<number> {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/federation",
+        headers: { cookie },
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json<{ unread_announcements: number }>().unread_announcements;
+    }
+    async function list(cookie: string): Promise<FederationAnnouncement[]> {
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/federations/${federation.id}/announcements`,
+        headers: { cookie },
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json<FederationAnnouncement[]>();
+    }
+
+    expect(await unread(voluntariCookie)).toBe(1);
+    const first = (await list(voluntariCookie))[0];
+    expect(first).toMatchObject({ read_at: null, read_count: 1 });
+
+    const mark = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/${created.id}/read`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(mark.statusCode).toBe(204);
+    expect(await unread(voluntariCookie)).toBe(0);
+    const afterRead = (await list(voluntariCookie))[0];
+    expect(afterRead?.read_at).not.toBeNull();
+    expect(afterRead?.read_count).toBe(2);
+
+    // Marcar-lo dues vegades no duplica el comptador.
+    await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/${created.id}/read`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect((await list(coord278Cookie))[0]?.read_count).toBe(2);
+    // Cada usuari té el seu propi comptador de nous i només veu les de la seva ADF.
+    expect(await unread(coord279Cookie)).toBe(0);
+
+    const targeted = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [
+      ADF_279,
+    ]);
+    const hidden = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/${targeted.id}/read`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(hidden.statusCode).toBe(404);
+    expect(await unread(voluntariCookie)).toBe(0);
+    expect(await unread(coord279Cookie)).toBe(1);
+
+    // «Marca-ho tot com a llegit» només marca els comunicats que aquell usuari veu.
+    await createAnnouncement(federation.id, coord278Cookie, "Per a 278", [ADF_278]);
+    expect(await unread(voluntariCookie)).toBe(1);
+    const bulk = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/read-all`,
+      headers: { cookie: coord279Cookie },
+    });
+    expect(bulk.statusCode).toBe(204);
+    expect(await unread(coord279Cookie)).toBe(0);
+    expect((await list(coord279Cookie)).every((item) => item.read_at !== null)).toBe(true);
+    expect(await unread(voluntariCookie)).toBe(1);
+    const anonymous = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements/read-all`,
+    });
+    expect(anonymous.statusCode).toBe(401);
+  });
+
+  it("compta els usuaris de cada ADF destinatària que han llegit el comunicat", async () => {
+    const federation = await setup();
+    async function markRead(cookie: string, id: string): Promise<void> {
+      const response = await app.inject({
+        method: "POST",
+        url: `/api/federations/${federation.id}/announcements/${id}/read`,
+        headers: { cookie },
+      });
+      expect(response.statusCode).toBe(204);
+    }
+    async function list(): Promise<FederationAnnouncement[]> {
+      const response = await app.inject({
+        method: "GET",
+        url: `/api/federations/${federation.id}/announcements`,
+        headers: { cookie: coord278Cookie },
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json<FederationAnnouncement[]>();
+    }
+
+    const general = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Per a tota la federació",
+      null,
+    );
+    // Qui l'escriu (278) ja consta com a lector; a 278 hi ha dos usuaris.
+    expect(general.adf_reads).toEqual([
+      { adf_id: ADF_278, read_count: 1, user_count: 2 },
+      { adf_id: ADF_279, read_count: 0, user_count: 1 },
+    ]);
+
+    await markRead(voluntariCookie, general.id);
+    await markRead(coord279Cookie, general.id);
+    expect((await list())[0]?.adf_reads).toEqual([
+      { adf_id: ADF_278, read_count: 2, user_count: 2 },
+      { adf_id: ADF_279, read_count: 1, user_count: 1 },
+    ]);
+
+    // Un comunicat destinat només a 279: el lector de 278 no compta fins que algú de 279 el llegeix.
+    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Només 279", [ADF_279]);
+    expect(for279.adf_reads).toEqual([{ adf_id: ADF_279, read_count: 0, user_count: 1 }]);
+    await markRead(coord279Cookie, for279.id);
+    expect((await list()).find((item) => item.id === for279.id)?.adf_reads).toEqual([
+      { adf_id: ADF_279, read_count: 1, user_count: 1 },
+    ]);
+  });
+
+  it("crea i edita un comunicat amb l'adjunt a la mateixa petició", async () => {
+    const federation = await setup();
+    const pdf = Buffer.from("%PDF-1.4\ncontingut del cartell");
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb adjunt",
+        cos: "Text del comunicat",
+        adf_ids: [ADF_278],
+        attachment: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          data_base64: pdf.toString("base64"),
+        },
+      },
+    });
+    expect(response.statusCode).toBe(201);
+    const created = response.json<FederationAnnouncement>();
+    expect(created.attachment).toMatchObject({
+      filename: "cartell.pdf",
+      mime_type: "application/pdf",
+      size: pdf.length,
+    });
+
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]);
+    const updated = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${created.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb adjunt nou",
+        attachment: {
+          filename: "imatge.png",
+          mime_type: "image/png",
+          data_base64: png.toString("base64"),
+        },
+      },
+    });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json<FederationAnnouncement>()).toMatchObject({
+      titol: "Amb adjunt nou",
+      attachment: { filename: "imatge.png", mime_type: "image/png", size: png.length },
+    });
+
+    // Un adjunt invàlid no crea ni modifica el comunicat.
+    const invalid = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "No ha de quedar",
+        cos: "Text",
+        adf_ids: [ADF_278],
+        attachment: {
+          filename: "fals.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("aixo no es un pdf").toString("base64"),
+        },
+      },
+    });
+    expect(invalid.statusCode).toBe(400);
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(list.json<FederationAnnouncement[]>().map((item) => item.titol)).toEqual([
+      "Amb adjunt nou",
+    ]);
+
+    const invalidPatch = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${created.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Tampoc no ha de quedar",
+        attachment: {
+          filename: "fals.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("aixo no es un pdf").toString("base64"),
+        },
+      },
+    });
+    expect(invalidPatch.statusCode).toBe(400);
+    const after = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(after.json<FederationAnnouncement[]>()[0]?.titol).toBe("Amb adjunt nou");
+  });
+
+  it("puja, descarrega, substitueix i esborra l'adjunt d'un comunicat", async () => {
+    const federation = await setup();
+    const announcement = await createAnnouncement(federation.id, coord278Cookie);
+    expect(announcement.attachment).toBeNull();
+    const pdf = Buffer.from("%PDF-1.4\ncontingut del cartell");
+    const url = `/api/federations/${federation.id}/announcements/${announcement.id}/attachment`;
+
+    const upload = await app.inject({
+      method: "PUT",
+      url,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        filename: "cartell.pdf",
+        mime_type: "application/pdf",
+        data_base64: pdf.toString("base64"),
+      },
+    });
+    expect(upload.statusCode).toBe(200);
+    const uploaded = upload.json<FederationAnnouncement>().attachment;
+    expect(uploaded).toMatchObject({
+      filename: "cartell.pdf",
+      mime_type: "application/pdf",
+      size: pdf.length,
+    });
+    expect(typeof uploaded?.uploaded_at).toBe("string");
+
+    const download = await app.inject({ method: "GET", url, headers: { cookie: voluntariCookie } });
+    expect(download.statusCode).toBe(200);
+    expect(download.headers["content-type"]).toBe("application/pdf");
+    expect(download.headers["content-disposition"]).toContain('filename="cartell.pdf"');
+    expect(download.rawPayload.equals(pdf)).toBe(true);
+
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(list.json<FederationAnnouncement[]>()[0]?.attachment?.filename).toBe("cartell.pdf");
+
+    // Un altre usuari de la federació que no gestiona no pot canviar l'adjunt.
+    const forbidden = await app.inject({
+      method: "PUT",
+      url,
+      headers: { cookie: coord279Cookie },
+      payload: {
+        filename: "altre.pdf",
+        mime_type: "application/pdf",
+        data_base64: pdf.toString("base64"),
+      },
+    });
+    expect(forbidden.statusCode).toBe(403);
+
+    // Contingut que no correspon al tipus declarat.
+    const fake = await app.inject({
+      method: "PUT",
+      url,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        filename: "fals.pdf",
+        mime_type: "application/pdf",
+        data_base64: Buffer.from("aixo no es un pdf").toString("base64"),
+      },
+    });
+    expect(fake.statusCode).toBe(400);
+
+    // Un comunicat destinat a una altra ADF no deixa veure l'adjunt.
+    const targeted = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [
+      ADF_279,
+    ]);
+    const targetedUrl = `/api/federations/${federation.id}/announcements/${targeted.id}/attachment`;
+    await app.inject({
+      method: "PUT",
+      url: targetedUrl,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        filename: "imatge.png",
+        mime_type: "image/png",
+        data_base64: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]).toString(
+          "base64",
+        ),
+      },
+    });
+    const hidden = await app.inject({
+      method: "GET",
+      url: targetedUrl,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(hidden.statusCode).toBe(404);
+
+    const removed = await app.inject({
+      method: "DELETE",
+      url,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(removed.statusCode).toBe(204);
+    const missing = await app.inject({ method: "GET", url, headers: { cookie: voluntariCookie } });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json<ErrorBody>().code).toBe("ATTACHMENT_NOT_FOUND");
+  });
+
+  it("avisa per Telegram els grups de les ADFs de la federació", async () => {
+    const federation = await setup();
+    createTelegramBot();
+    createTelegramBot({
+      id: "bot-2",
+      adf_id: ADF_279,
+      bot_id: 556,
+      bot_username: "bot_279",
+      chat_id: 778,
+      webhook_secret: "secret-2",
+    });
+
+    const created = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Assemblea <important>",
+      [ADF_278, ADF_279],
+    );
+    expect(notifyAdf.mock.calls.map(([adfId]) => adfId).sort()).toEqual([ADF_278, ADF_279]);
+    const text = notifyAdf.mock.calls[0]?.[1] ?? "";
+    expect(text).toContain("Comunicat de federació");
+    expect(text).toContain("Assemblea &lt;important&gt;");
+    expect(text).toContain("Comarcal");
+    // Cada grup rep un enllaç amb la seva ADF per obrir el comunicat.
+    expect(text).toContain(`adf=${ADF_278}&amp;comunicat=${created.id}`);
+    expect(text).toContain('<a href="');
+    const textFor279 = notifyAdf.mock.calls.find(([adfId]) => adfId === ADF_279)?.[1] ?? "";
+    expect(textFor279).toContain(`adf=${ADF_279}&amp;comunicat=${created.id}`);
+
+    notifyAdf.mockClear();
+    const targeted = await createAnnouncement(federation.id, coord278Cookie, "Només 279", [
+      ADF_279,
+    ]);
+    expect(notifyAdf.mock.calls.map(([adfId]) => adfId)).toEqual([ADF_279]);
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Per a ADF Prova 279");
+
+    notifyAdf.mockClear();
+    const general = await createAnnouncement(
+      federation.id,
+      coord278Cookie,
+      "Per a tota la federació",
+      null,
+    );
+    expect(notifyAdf.mock.calls.map(([adfId]) => adfId).sort()).toEqual([ADF_278, ADF_279]);
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Per a totes les ADFs de la federació");
+
+    // Passar de totes les ADFs a una de concreta avisa; repetir-ho no.
+    notifyAdf.mockClear();
+    const narrowed = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${general.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { adf_ids: [ADF_278] },
+    });
+    expect(narrowed.statusCode).toBe(200);
+    expect(narrowed.json<FederationAnnouncement>().all_adfs).toBe(false);
+    expect(notifyAdf.mock.calls.map(([adfId]) => adfId)).toEqual([ADF_278]);
+    notifyAdf.mockClear();
+    await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${general.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { adf_ids: [ADF_278] },
+    });
+    expect(notifyAdf).not.toHaveBeenCalled();
+
+    // L'adjunt surt a l'avís i editar-lo o canviar el text torna a avisar.
+    notifyAdf.mockClear();
+    const withAttachment = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Amb cartell",
+        cos: "Text",
+        adf_ids: [ADF_278, ADF_279],
+        attachment: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("%PDF-1.4\ntext").toString("base64"),
+        },
+      },
+    });
+    expect(withAttachment.statusCode).toBe(201);
+    const attached = withAttachment.json<FederationAnnouncement>();
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Adjunt: cartell.pdf");
+
+    notifyAdf.mockClear();
+    await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Amb cartell", cos: "Text", adf_ids: [ADF_278, ADF_279] },
+    });
+    expect(notifyAdf).not.toHaveBeenCalled();
+
+    const edited = await app.inject({
+      method: "PATCH",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Cartell corregit" },
+    });
+    expect(edited.statusCode).toBe(200);
+    expect(notifyAdf.mock.calls.length).toBeGreaterThan(0);
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Comunicat de federació actualitzat");
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Cartell corregit");
+
+    notifyAdf.mockClear();
+    await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}/announcements/${targeted.id}/attachment`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(notifyAdf).not.toHaveBeenCalled();
+    await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}/announcements/${attached.id}/attachment`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(notifyAdf.mock.calls[0]?.[1]).toContain("Comunicat de federació actualitzat");
   });
 
   it("audita les mutacions de federació i comunicats", async () => {
@@ -679,6 +1266,16 @@ describe("comunicats de federació", () => {
     await addMember(federation.id, COORD_278_ID);
     const cookie = await loginCookie(app, "278/001");
     const announcement = await createAnnouncement(federation.id, cookie);
+    await app.inject({
+      method: "PUT",
+      url: `/api/federations/${federation.id}/announcements/${announcement.id}/attachment`,
+      headers: { cookie },
+      payload: {
+        filename: "cartell.pdf",
+        mime_type: "application/pdf",
+        data_base64: Buffer.from("%PDF-1.4\ntext").toString("base64"),
+      },
+    });
     await app.inject({
       method: "PATCH",
       url: `/api/federations/${federation.id}/announcements/${announcement.id}`,
@@ -702,19 +1299,26 @@ describe("comunicats de federació", () => {
       { entity: "comunicat", action: "comunicat.create" },
       { entity: "comunicat", action: "comunicat.update" },
       { entity: "comunicat", action: "comunicat.delete" },
+      { entity: "comunicat", action: "comunicat.attachment" },
     ]) {
       expect(rows).toContainEqual(expected);
     }
+    const deletedAnnouncement = db
+      .select({ adf_id: auditLog.adf_id })
+      .from(auditLog)
+      .where(and(eq(auditLog.entity, "comunicat"), eq(auditLog.action, "comunicat.delete")))
+      .get();
+    expect(deletedAnnouncement?.adf_id).toBe(ADF_278);
   });
 });
 
 describe("«veure com» i federacions", () => {
-  it("la vista de coordinador veu els comunicats de la federació de l'ADF efectiva, sense rol de federació", async () => {
+  it("un admin amb rol de federació el conserva i pot crear comunicats com a coordinador o voluntari", async () => {
     const federation = await createFederation("Comarcal", [ADF_278, ADF_279]);
     await addMember(federation.id, COORD_278_ID);
     const general = await createAnnouncement(federation.id, coord278Cookie, "General");
-    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", ADF_278);
-    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", ADF_279);
+    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", [ADF_278]);
+    const for279 = await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [ADF_279]);
 
     // Un admin que és d'una ADF de la federació i hi té el rol de federació.
     createUser({ id: "user-admin-278", username: "278/admin", role: "admin", adfId: ADF_278 });
@@ -740,18 +1344,9 @@ describe("«veure com» i federacions", () => {
         .json<FederationAnnouncement[]>()
         .map((item) => item.id)
         .sort(),
-    ).toEqual([general.id, for278.id].sort());
+    ).toEqual([general.id, for278.id, for279.id].sort());
 
-    // La vista no hereta el rol de federació: no pot crear comunicats.
-    const create = await app.inject({
-      method: "POST",
-      url: `/api/federations/${federation.id}/announcements`,
-      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
-      payload: { titol: "No permès", cos: "Text" },
-    });
-    expect(create.statusCode).toBe(403);
-
-    // Si l'ADF efectiva és una altra de la federació, veu la part d'aquella ADF.
+    // Si l'ADF efectiva és de la mateixa federació, conserva el rol i ho veu tot.
     const as279 = await app.inject({
       method: "GET",
       url: `/api/federations/${federation.id}/announcements`,
@@ -767,7 +1362,18 @@ describe("«veure com» i federacions", () => {
         .json<FederationAnnouncement[]>()
         .map((item) => item.id)
         .sort(),
-    ).toEqual([general.id, for279.id].sort());
+    ).toEqual([general.id, for278.id, for279.id].sort());
+
+    // La vista conserva el rol de federació: pot crear comunicats.
+    for (const viewRole of ["coordinador", "voluntari"] as const) {
+      const create = await app.inject({
+        method: "POST",
+        url: `/api/federations/${federation.id}/announcements`,
+        headers: { cookie: admin278Cookie, "x-view-role": viewRole },
+        payload: { titol: `Nou com a ${viewRole}`, cos: "Text", adf_ids: [ADF_278] },
+      });
+      expect(create.statusCode).toBe(201);
+    }
 
     // Una ADF fora de la federació no veu els comunicats ni la federació.
     addUser280();
@@ -791,7 +1397,42 @@ describe("«veure com» i federacions", () => {
       },
     });
     expect(noFederation.statusCode).toBe(200);
-    expect(noFederation.json<{ federation: null }>()).toEqual({ federation: null });
+    expect(noFederation.json<{ federation: null; unread_announcements: number }>()).toEqual({
+      federation: null,
+      unread_announcements: 0,
+    });
+  });
+
+  it("sense rol de federació la vista de coordinador només veu la seva ADF i no pot crear comunicats", async () => {
+    const federation = await createFederation("Comarcal", [ADF_278, ADF_279]);
+    await addMember(federation.id, COORD_278_ID);
+    const general = await createAnnouncement(federation.id, coord278Cookie, "General");
+    const for278 = await createAnnouncement(federation.id, coord278Cookie, "Per a 278", [ADF_278]);
+    await createAnnouncement(federation.id, coord278Cookie, "Per a 279", [ADF_279]);
+
+    createUser({ id: "user-admin-278", username: "278/admin", role: "admin", adfId: ADF_278 });
+    const admin278Cookie = await loginCookie(app, "278/admin");
+
+    const list = await app.inject({
+      method: "GET",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(
+      list
+        .json<FederationAnnouncement[]>()
+        .map((item) => item.id)
+        .sort(),
+    ).toEqual([general.id, for278.id].sort());
+
+    const create = await app.inject({
+      method: "POST",
+      url: `/api/federations/${federation.id}/announcements`,
+      headers: { cookie: admin278Cookie, "x-view-role": "coordinador" },
+      payload: { titol: "No permès", cos: "Text", adf_ids: [ADF_278] },
+    });
+    expect(create.statusCode).toBe(403);
   });
 });
 

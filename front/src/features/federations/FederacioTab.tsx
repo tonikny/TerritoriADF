@@ -23,6 +23,8 @@ export function FederacioTab() {
 
   const federationId = user.federation_id;
   const canManageAnnouncements = can(user.permissions, "manage_federation_announcements");
+  const announcementsTone =
+    user.role === "admin" ? "admin" : user.role === "coordinador" ? "coord" : undefined;
   const federations = federationsQuery.data ?? [];
   const adminFederationId = canAdmin
     ? (federations.find((item) => item.id === selectedId)?.id ?? federations[0]?.id ?? null)
@@ -32,7 +34,11 @@ export function FederacioTab() {
   return (
     <div className="p-4 space-y-6">
       {!canAdmin && federationId !== null && (
-        <FederationAnnouncements federationId={federationId} canManage={canManageAnnouncements} />
+        <FederationAnnouncements
+          federationId={federationId}
+          canManage={canManageAnnouncements}
+          tone={announcementsTone}
+        />
       )}
       {adminFederationId !== null && (
         <div className="space-y-3">
@@ -53,6 +59,7 @@ export function FederacioTab() {
           <FederationAnnouncements
             federationId={adminFederationId}
             canManage={canManageAnnouncements}
+            tone={announcementsTone}
             federation={
               adminFederation ? { nom: adminFederation.nom, adfs: adminFederation.adfs } : null
             }

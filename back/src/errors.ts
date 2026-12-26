@@ -51,7 +51,8 @@ export type ErrorCode =
   | "FEDERATION_ADF_CONFLICT"
   | "FEDERATION_MEMBER_CONFLICT"
   | "FEDERATION_MEMBER_NOT_FOUND"
-  | "COMUNICAT_NOT_FOUND";
+  | "COMUNICAT_NOT_FOUND"
+  | "ATTACHMENT_NOT_FOUND";
 
 export class AppError extends Error {
   public readonly statusCode: number;

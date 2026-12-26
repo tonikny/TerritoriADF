@@ -300,12 +300,26 @@ const checkRules: Array<{ table: string; columns: string; where: string }> = [
   },
   {
     table: "federation_announcements",
-    columns: "titol, cos, adf_id",
+    columns: "titol, cos",
     where: `length(trim(titol)) = 0 OR length(trim(cos)) = 0
-       OR (adf_id IS NOT NULL AND NOT EXISTS (
-         SELECT 1 FROM adfs WHERE adfs.id = federation_announcements.adf_id
-           AND adfs.federation_id = federation_announcements.federation_id
+       OR (all_adfs = 1 AND EXISTS (
+         SELECT 1 FROM federation_announcement_adfs
+         WHERE federation_announcement_adfs.announcement_id = federation_announcements.id
+       ))
+       OR (all_adfs = 0 AND NOT EXISTS (
+         SELECT 1 FROM federation_announcement_adfs
+         WHERE federation_announcement_adfs.announcement_id = federation_announcements.id
        ))`,
+  },
+  {
+    table: "federation_announcement_adfs",
+    columns: "announcement_id, adf_id",
+    where: `NOT EXISTS (
+         SELECT 1 FROM federation_announcements
+         JOIN adfs ON adfs.id = federation_announcement_adfs.adf_id
+         WHERE federation_announcements.id = federation_announcement_adfs.announcement_id
+           AND adfs.federation_id = federation_announcements.federation_id
+       )`,
   },
 ];
 

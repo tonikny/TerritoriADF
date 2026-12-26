@@ -2,6 +2,7 @@ import { count, eq, inArray } from "drizzle-orm";
 import type { AdfBbox, AdfBoundaryFeature, AdfCenter } from "@territoriadf/contracts/adfs";
 import { db } from "../index.js";
 import { adfs, hidrants, incidencies, telegramBots, users } from "../schema.js";
+import { FederationAnnouncementsRepository } from "./federationAnnouncementsRepository.js";
 
 export type AdfRow = typeof adfs.$inferSelect;
 export type AdfInsert = typeof adfs.$inferInsert;
@@ -101,6 +102,9 @@ export const AdfsRepository = {
 
   delete(id: number): void {
     db.delete(adfs).where(eq(adfs.id, id)).run();
+    // Les destinatàries de la ADF cauen per la FK; els comunicats que s'han
+    // quedat sense cap ADF destinatària també s'esborren.
+    FederationAnnouncementsRepository.deleteAnnouncementsWithoutTargets();
   },
 
   /** Files associades que impedeixen esborrar una ADF. */

@@ -62,6 +62,7 @@ function makeUser(permissions: Permission[], role: SessionUser["role"] = "admin"
     adf_id: null,
     role,
     federation_id: null,
+    federation_nom: null,
     federation_role: null,
     permissions,
     mqtt_enabled: false,

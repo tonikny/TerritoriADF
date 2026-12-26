@@ -119,24 +119,24 @@ A sota del calendari hi ha la llista **Tasques**: cada tasca té títol, descrip
 
 <!-- min: voluntari -->
 
-Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació. Aquesta pestanya no té cap llista d'ADFs: les ADFs de la federació es trien a la fitxa de la federació, en crear-la o en editar-la.
+Si la teva ADF forma part d'una federació, a **Més → Federació** hi trobaràs els **comunicats** de la federació. Aquesta pestanya no té cap llista d'ADFs: les ADFs de la federació es trien a la fitxa de la federació, en crear-la o en editar-la. A la llista, cada comunicat mostra la data de creació i, si s'ha editat, la data d'actualització; només en mostra les primeres línies del text i, si és llarg, prem **Més…** per llegir-lo sencer i **Menys** per plegar-lo. Els comunicats que encara no has llegit porten la marca **Nou** i un botó **Marca com a llegit**; també es marquen sols quan en desplegues el text amb **Més…**, i **Marca-ho tot com a llegit** els marca tots de cop. Si n'hi ha molts, pots cercar-los per títol o text i triar **Només els no llegits** (la tria es recorda en aquest navegador); la llista en mostra deu i en pots carregar més amb **Carrega'n més**. El nombre de comunicats nous surt també a la targeta **Federació** de **Més** i s'actualitza sol mentre la pestanya és oberta. Si un comunicat porta un adjunt (un PDF o una imatge), en veuràs una miniatura; prem-la per obrir l'adjunt. Cada comunicat porta la llista de destinataris plegada sota **Destinataris**: prem-la per desplegar-la i veure a quines ADFs va adreçat. A cada ADF s'indica el ràtio d'usuaris que l'han llegit sobre el total d'usuaris de l'ADF (per exemple, 3/12), i el títol de **Destinataris** afegeix **(llegit per 3/5)**, amb les ADFs que l'han llegit i el total d'ADFs destinatàries.
 
-- Els comunicats generals els veu tothom qui és en una ADF de la federació. Si un comunicat és per a una ADF concreta, només el veuen els usuaris d'aquella ADF; qui gestiona la federació els veu tots.
+- Cada comunicat es pot enviar a totes les ADFs de la federació o a una o més ADFs concretes de la federació. Només el veuen els usuaris de les ADFs destinatàries (si va a totes, tots els de la federació); qui gestiona la federació els veu tots.
 - Els esdeveniments d'agenda amb visibilitat **Tota la federació** surten a l'agenda de totes les ADFs de la federació. Els veu tothom que és en una ADF de la federació; els gestiona qui porta la federació.
 - Si canvies a una altra ADF de la federació des del selector d'ADF de l'app, només en veuràs les activitats compartides (**Totes les ADFs** i **Tota la federació**), mai les privades, i no les podràs modificar des d'allà.
 - Les incidències públiques i les compartides amb totes les ADFs també es veuen, però no les privades d'una altra ADF.
 - Qui gestiona la federació també pot crear esdeveniments de federació des de l'**Agenda** de la seva ADF: a **Visibilitat** hi tria **Tota la federació**.
-- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat. Al formulari pot triar si el comunicat és per a totes les ADFs de la federació o només per a una ADF concreta.
+- Qui gestiona els comunicats de la federació els pot crear, editar i esborrar amb **Nou comunicat** i els botons de llapis i paperera de cada comunicat. Al formulari, per defecte s'envia a totes les ADFs de la federació (la casella **Totes les ADFs de la federació** surt marcada); si la desmarques, es desplega la llista per triar una o més **ADFs destinatàries** de la federació. No es pot enviar a ADFs d'altres federacions ni sense federació. Hi pots afegir un adjunt (un PDF o una imatge JPG, PNG o WebP, màxim 2 MB), al camp que surt per sobre dels destinataris. Quan es crea un comunicat, l'aplicació n'envia un avís als grups de Telegram configurats de les ADFs destinatàries (si va a totes les ADFs de la federació, els de totes les ADFs de la federació). L'avís porta un enllaç per obrir el comunicat a l'app. Si edites el text, els destinataris o l'adjunt, també s'envia un avís d'actualització. En editar un comunicat amb adjunt, el formulari en mostra la miniatura i el nom del fitxer a sota; amb **Canviar el fitxer** el pots substituir i amb la X el pots treure. La X només surt en editar el comunicat.
 
 ## Gestionar federacions (admin) {#gestionar-federacions}
 
 <!-- min: admin -->
 
-A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera. En crear o editar un comunicat pots triar l'**ADF destinatària** (o totes les ADFs de la federació).
+A **Més → Federació** l'admin té la **Gestió de federacions** i la secció de **comunicats**; la targeta del subpanell ho indica només per a l'admin. Tria la federació a la llista **Federació dels comunicats** per llegir-ne els comunicats i crear-ne, editar-los o esborrar-los amb **Nou comunicat** i els botons de llapis i paperera. En crear o editar un comunicat s'envia per defecte a totes les ADFs de la federació; si desmarques **Totes les ADFs de la federació**, pots triar una o més **ADFs destinatàries** de la federació. També pots afegir-hi un adjunt o, en editar-lo, substituir-lo o treure'l amb la X.
 
 1. Crea una federació escrivint-ne el nom i prem **Crea**. La fitxa nova s'obre en edició: prem **Afegir ADFs**, marca les ADFs (una ADF només pot ser en una federació) i prem **Desa**.
 2. A la fitxa de la federació, prem el llapis per canviar-ne el nom. Per canviar les ADFs, prem **Canvia les ADFs**, marca o desmarca les que calgui i desa.
-3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació i els comunicats destinats només a aquella ADF s'esborren.
+3. Per donar el **rol de federació** a algú, tria'l a la llista d'usuaris de les ADFs federades i prem **Afegeix**. La X de cada membre li retira el rol. Si una ADF surt de la federació, els seus membres perden el rol de federació i deixa de ser destinatària dels comunicats. Els comunicats destinats a ADFs concretes que es queden sense cap ADF destinatària s'esborren; els que van a totes les ADFs de la federació es conserven.
 4. La paperera esborra la federació; les ADFs es queden sense federació i els comunicats i els esdeveniments d'agenda de federació s'esborren.
 
 ## 8. Ajustos {#ajustos}
@@ -160,7 +160,7 @@ L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
 
 ## 10. Privacitat i límits {#privacitat-limits}
 
-- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text i motor) i l'ADF que has triat.
+- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda i filtre dels comunicats) i l'ADF que has triat.
 - Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències ni veure dades privades de les ADFs.
 - Les posicions de les unitats no són públiques i no surten sense sessió.
 - Cal connexió a internet per carregar les dades.
@@ -424,7 +424,7 @@ A **ADF**, el resum de la teva ADF mostra **Seguiment compartit: Sí / No**.
 
 <!-- min: coordinador -->
 
-Ves a **Més → Usuaris**. A sota de la teva targeta surt **Gestió d'usuaris** amb la teva ADF i la gent que hi ha.
+Ves a **Més → Usuaris**. A la teva targeta hi veuràs el nom de la federació de la teva ADF, si en forma part. A sota surt **Gestió d'usuaris** amb la teva ADF i la gent que hi ha.
 
 ### Donar d'alta un voluntari o un coordinador
 
@@ -560,7 +560,7 @@ En desar, l'app calcula els **límits territorials** a partir de les relacions i
 
 <!-- min: admin -->
 
-A **Més → Usuaris → Gestió d'usuaris** veus tots els usuaris agrupats per ADF, amb els que no tenen ADF al grup «Sense ADF».
+A **Més → Usuaris → Gestió d'usuaris** veus tots els usuaris agrupats per ADF, amb els que no tenen ADF al grup «Sense ADF». A cada fila hi surt el nom de la federació de la seva ADF, si en té.
 
 - Pots fer el mateix que un coordinador (alta, rol, enllaç d'accés, esborrar, contrasenya) **a qualsevol ADF**.
 - Els rols que pots assignar són els tres: **admin, coordinador, voluntari**.
@@ -591,7 +591,7 @@ A la targeta de dalt de **Més → Usuaris** tens el selector **Veure com**. Ser
 - **Públic (sense sessió)** mostra el mapa tal com el veu qui no ha entrat: només dades públiques i cap acció d'edició.
 - Torna a **Administrador** per recuperar els teus permisos. Amb la vista pública, el formulari d'entrada queda desactivat i el selector és a **Més → Usuaris**.
 - Els canvis que facis mentre «veus com» queden registrats amb qui ets de debò i amb el rol simulat (queda a l'auditoria).
-- Si l'ADF activa és en una federació, la vista de coordinador o voluntari també en veu els comunicats i els esdeveniments d'agenda de federació, però no els pot gestionar.
+- Si l'ADF activa és en una federació, la vista de coordinador o voluntari també en veu els comunicats i els esdeveniments d'agenda de federació. Si l'admin té rol de federació i l'ADF efectiva és de la mateixa federació, els pot gestionar.
 
 ---
 

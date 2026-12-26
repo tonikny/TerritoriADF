@@ -7,14 +7,22 @@ import {
   createAnnouncement,
   createFederation,
   deleteAnnouncement,
+  deleteAnnouncementAttachment,
   deleteFederation,
   getAnnouncements,
   getFederations,
   getMyFederation,
+  markAllAnnouncementsRead,
+  markAnnouncementRead,
   removeFederationMember,
   updateAnnouncement,
   updateFederation,
+  type AnnouncementCreateInput,
+  type AnnouncementUpdateInput,
 } from "./api";
+
+/** Cada minut es refresquen el comptador de nous i la llista mentre la pestanya és visible. */
+const REFRESH_INTERVAL_MS = 60_000;
 
 export function useMyFederation(enabled = true) {
   const { user } = useAuth();
@@ -22,63 +30,66 @@ export function useMyFederation(enabled = true) {
     queryKey: queryKeys.myFederation(viewerKey(user)),
     queryFn: ({ signal }) => getMyFederation(signal),
     enabled: enabled && user !== null,
+    refetchInterval: REFRESH_INTERVAL_MS,
   });
 }
 
-export function useAnnouncements(federationId: number | null) {
+export function useAnnouncements(federationId: number) {
   const { user } = useAuth();
   return useQuery({
     queryKey: queryKeys.federationAnnouncements(federationId, viewerKey(user)),
-    queryFn: ({ signal }) =>
-      federationId === null ? Promise.resolve([]) : getAnnouncements(federationId, signal),
-    enabled: federationId !== null && user !== null,
+    queryFn: ({ signal }) => getAnnouncements(federationId, signal),
+    enabled: user !== null,
+    refetchInterval: REFRESH_INTERVAL_MS,
   });
 }
 
-export function useAnnouncementMutations(federationId: number | null) {
+export function useAnnouncementMutations(federationId: number) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const key = queryKeys.federationAnnouncements(federationId, viewerKey(user));
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: key });
+  // També refresca la federació de la sessió: el comptador de comunicats nous
+  // de la targeta de «Més» en surt.
+  const invalidate = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: key }),
+      queryClient.invalidateQueries({ queryKey: ["federation"] }),
+    ]);
+  };
 
   const create = useMutation({
-    mutationFn: (input: { titol: string; cos: string; adf_id?: number | null }) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return createAnnouncement(federationId, input);
-    },
+    mutationFn: (input: AnnouncementCreateInput) => createAnnouncement(federationId, input),
     onSuccess: invalidate,
   });
 
   const update = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: { titol?: string; cos?: string; adf_id?: number | null };
-    }) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return updateAnnouncement(federationId, id, input);
-    },
+    mutationFn: ({ id, input }: { id: string; input: AnnouncementUpdateInput }) =>
+      updateAnnouncement(federationId, id, input),
     onSuccess: invalidate,
   });
 
   const remove = useMutation({
-    mutationFn: (id: string) => {
-      if (federationId === null) {
-        throw new Error("No hi ha cap federació");
-      }
-      return deleteAnnouncement(federationId, id);
-    },
+    mutationFn: (id: string) => deleteAnnouncement(federationId, id),
     onSuccess: invalidate,
   });
 
-  return { create, update, remove };
+  const markRead = useMutation({
+    mutationFn: (id: string) => markAnnouncementRead(federationId, id),
+    onSuccess: invalidate,
+  });
+
+  const markAllRead = useMutation({
+    mutationFn: () => markAllAnnouncementsRead(federationId),
+    onSuccess: invalidate,
+  });
+
+  const removeAttachment = useMutation({
+    mutationFn: (id: string) => deleteAnnouncementAttachment(federationId, id),
+    onSuccess: invalidate,
+  });
+
+  return { create, update, remove, markRead, markAllRead, removeAttachment };
 }
 
 export function useFederationsAdmin(enabled: boolean) {

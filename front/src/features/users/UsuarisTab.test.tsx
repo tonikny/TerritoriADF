@@ -15,6 +15,7 @@ type MockUser = {
   username: string;
   adf_id: number | null;
   role: "admin" | "coordinador" | "voluntari";
+  federation_nom?: string | null;
 };
 
 const state = vi.hoisted(() => ({
@@ -72,8 +73,22 @@ vi.mock("react-toastify", () => ({
 }));
 
 const ROWS: ManagedUser[] = [
-  { id: "a", username: "278/001", adf_id: 278, role: "voluntari", created_at: null },
-  { id: "b", username: "279/001", adf_id: 279, role: "voluntari", created_at: null },
+  {
+    id: "a",
+    username: "278/001",
+    adf_id: 278,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
+  {
+    id: "b",
+    username: "279/001",
+    adf_id: 279,
+    role: "voluntari",
+    federation_nom: null,
+    created_at: null,
+  },
 ];
 
 afterEach(() => {
@@ -150,6 +165,22 @@ describe("UsuarisTab", () => {
 
     expect(screen.getByText(/Accés a/)).toBeTruthy();
     expect(screen.queryByText("Veure com:")).toBeNull();
+  });
+
+  it("mostra la federació pròpia i la dels usuaris de la llista", () => {
+    state.user = {
+      id: "u1",
+      username: "278/GI/001",
+      adf_id: 278,
+      role: "admin",
+      federation_nom: "Federació Comarcal",
+    };
+    state.rows = [{ ...ROWS[0]!, federation_nom: "Federació Comarcal" }];
+    render(<UsuarisTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Berguedà/ }));
+    expect(screen.getAllByText("Federació Comarcal")).toHaveLength(2);
+    expect(screen.queryByText("Rol de federació")).toBeNull();
   });
 
   it("el voluntari no veu cap gestió d'usuaris", () => {

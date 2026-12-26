@@ -57,7 +57,9 @@ export function UsuarisTab() {
       </button>
 
       {m.canManage && (
-        <div className={`mt-4 p-3 ${roleSurfaceClass("coord")}`}>
+        <div
+          className={`mt-4 p-3 ${roleSurfaceClass(m.user?.role === "admin" ? "admin" : "coord")}`}
+        >
           <h4 className="m-0 mb-2 text-sm font-semibold">Gestió d'usuaris</h4>
 
           {m.accessLink && (

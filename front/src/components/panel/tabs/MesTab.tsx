@@ -8,6 +8,7 @@ import {
   loadUsuarisTab,
 } from "@/components/panel/tabModules";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMyFederation } from "@/features/federations/useFederations";
 import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
@@ -32,7 +33,7 @@ const ITEMS: { id: SubId; label: string; description: string; glyph: GlyphName }
   {
     id: "federacio",
     label: "Federació",
-    description: "Comunicats i gestió de federacions",
+    description: "Comunicats de la federació",
     glyph: "megaphone",
   },
   {
@@ -66,11 +67,11 @@ export function MesTab({
   onEngineChange?: ((choice: EngineChoice) => void) | undefined;
 } = {}) {
   const { user } = useAuth();
+  const isAdmin = user !== null && can(user.permissions, "manage_federations");
+  const unreadAnnouncements = useMyFederation().data?.unread_announcements ?? 0;
   const items = ITEMS.filter(
     (item) =>
-      item.id !== "federacio" ||
-      (user !== null &&
-        (user.federation_id !== null || can(user.permissions, "manage_federations"))),
+      item.id !== "federacio" || (user !== null && (user.federation_id !== null || isAdmin)),
   );
   const [storedOpen, setOpen] = useLocalStorage<SubId | null>(storageKey("mes_subtab"), null);
   const open = items.some((item) => item.id === storedOpen) ? storedOpen : null;
@@ -160,13 +161,27 @@ export function MesTab({
                 type="button"
                 data-subtab={item.id}
                 onClick={() => setOpen(item.id)}
-                className="flex items-center gap-3 w-full text-left border border-border rounded-lg p-3 bg-white hover:bg-soft cursor-pointer"
+                className="flex items-center gap-3 w-full text-left border border-border rounded-xl p-3 bg-white hover:border-primary hover:bg-soft cursor-pointer"
               >
-                <Glyph name={item.glyph} size={20} />
-                <span className="flex-1 min-w-0">
-                  <span className="block text-sm font-semibold text-ink">{item.label}</span>
-                  <span className="block text-xs text-muted">{item.description}</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Glyph name={item.glyph} size={22} />
                 </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-base font-bold text-ink">{item.label}</span>
+                  <span className="block text-xs text-muted">
+                    {item.id === "federacio" && isAdmin
+                      ? "Comunicats i gestió de federacions"
+                      : item.description}
+                  </span>
+                </span>
+                {item.id === "federacio" && unreadAnnouncements > 0 && (
+                  <span
+                    aria-label={`${unreadAnnouncements} comunicats nous`}
+                    className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white"
+                  >
+                    {unreadAnnouncements}
+                  </span>
+                )}
                 <Glyph name="chevron" size={16} />
               </button>
             ))}

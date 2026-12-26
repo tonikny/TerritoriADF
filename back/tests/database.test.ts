@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(23);
+    expect(tables.map((table) => table.name)).toHaveLength(26);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -355,7 +355,7 @@ describe("claus CHECK (0020)", () => {
     expect(row.federation_id).toBeNull();
   });
 
-  it("esborrar una ADF esborra els comunicats destinats només a ella", () => {
+  it("esborrar una ADF esborra les seves destinatàries i deixa les dels altres comunicats", () => {
     const handle = migrated();
     handle.sqlite.prepare("INSERT INTO federations (id, nom) VALUES (1, 'Comarcal')").run();
     handle.sqlite
@@ -365,21 +365,67 @@ describe("claus CHECK (0020)", () => {
       .run();
     handle.sqlite
       .prepare(
-        "INSERT INTO federation_announcements (id, federation_id, adf_id, titol, cos) VALUES ('general', 1, NULL, 'General', 'Text')",
+        "INSERT INTO adfs (id, nom, osm_relations, federation_id) VALUES (279, 'ADF 279', '[]', 1)",
       )
       .run();
     handle.sqlite
       .prepare(
-        "INSERT INTO federation_announcements (id, federation_id, adf_id, titol, cos) VALUES ('targeted', 1, 278, 'Per a 278', 'Text')",
+        "INSERT INTO federation_announcements (id, federation_id, titol, cos) VALUES ('only278', 1, 'Per a 278', 'Text')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcements (id, federation_id, titol, cos) VALUES ('both', 1, 'Per a les dues', 'Text')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcement_adfs (announcement_id, adf_id) VALUES ('only278', 278), ('both', 278), ('both', 279)",
       )
       .run();
 
     handle.sqlite.prepare("DELETE FROM adfs WHERE id = 278").run();
 
     const rows = handle.sqlite
-      .prepare("SELECT id FROM federation_announcements ORDER BY id")
-      .all() as Array<{ id: string }>;
-    expect(rows.map((row) => row.id)).toEqual(["general"]);
+      .prepare(
+        "SELECT announcement_id, adf_id FROM federation_announcement_adfs ORDER BY announcement_id",
+      )
+      .all() as Array<{ announcement_id: string; adf_id: number }>;
+    expect(rows).toEqual([{ announcement_id: "both", adf_id: 279 }]);
+  });
+
+  it("esborrar un comunicat esborra les seves lectures i el seu adjunt", () => {
+    const handle = migrated();
+    handle.sqlite.prepare("INSERT INTO federations (id, nom) VALUES (1, 'Comarcal')").run();
+    handle.sqlite
+      .prepare("INSERT INTO users (id, username, password_hash) VALUES ('u1', 'u1', 'x')")
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcements (id, federation_id, titol, cos) VALUES ('a1', 1, 'Títol', 'Text')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcement_reads (announcement_id, user_id, read_at) VALUES ('a1', 'u1', '2026-12-20T10:00:00.000Z')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO federation_announcement_attachments (announcement_id, filename, mime_type, size, data) VALUES ('a1', 'cartell.pdf', 'application/pdf', 4, X'00')",
+      )
+      .run();
+
+    handle.sqlite.prepare("DELETE FROM federation_announcements WHERE id = 'a1'").run();
+
+    const reads = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM federation_announcement_reads")
+      .get() as { c: number };
+    const attachments = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM federation_announcement_attachments")
+      .get() as { c: number };
+    expect(reads.c).toBe(0);
+    expect(attachments.c).toBe(0);
   });
 
   it("rebutja el motiu retirat `preference` a map_engine_daily", () => {

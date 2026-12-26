@@ -9,6 +9,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./styles/index.css";
 import "react-toastify/dist/ReactToastify.css";
 import { getFontScale, setFontScale } from "./utils/fontScale";
+import { applyAnnouncementLink } from "./features/federations/announcementLink";
 import { clearLegacyEnginePreference, resolveEngineDecision } from "./map/core/engineSelection";
 import { reportEngineUsage } from "./map/core/engineUsage";
 import { ENGINE_LOADERS } from "./map/engines/registry";
@@ -16,6 +17,7 @@ import { AppErrorBoundary } from "./shared/errors/AppErrorBoundary";
 import { installClientErrorReporting } from "./shared/errors/clientErrorReporter";
 
 setFontScale(getFontScale());
+applyAnnouncementLink();
 clearLegacyEnginePreference();
 
 /**

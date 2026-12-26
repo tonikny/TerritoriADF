@@ -1,36 +1,29 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, ne, notInArray } from "drizzle-orm";
 
 import type {
   FederationAdf,
-  FederationAnnouncement,
   FederationMember,
   FederationWithMembers,
 } from "@territoriadf/contracts/federations";
 import type { FederationRole } from "@territoriadf/contracts/permissions";
 
 import { db } from "../index.js";
-import { adfs, federationAnnouncements, federationMembers, federations, users } from "../schema.js";
+import {
+  adfs,
+  federationAnnouncementAdfs,
+  federationAnnouncements,
+  federationMembers,
+  federations,
+  users,
+} from "../schema.js";
 
 export type FederationRow = typeof federations.$inferSelect;
 export type FederationMemberRow = typeof federationMembers.$inferSelect;
-export type FederationAnnouncementRow = typeof federationAnnouncements.$inferSelect;
-
-const announcementFields = {
-  id: federationAnnouncements.id,
-  federation_id: federationAnnouncements.federation_id,
-  adf_id: federationAnnouncements.adf_id,
-  titol: federationAnnouncements.titol,
-  cos: federationAnnouncements.cos,
-  creat_per: federationAnnouncements.creat_per,
-  creat_at: federationAnnouncements.creat_at,
-  actualitzat_at: federationAnnouncements.actualitzat_at,
-  autor: users.username,
-  adf_nom: adfs.nom,
-};
 
 /**
- * Accés a les federacions, les seves ADFs, els membres amb rol de federació i
- * els comunicats. Cap altra capa no importa l'esquema.
+ * Accés a les federacions, les seves ADFs i els membres amb rol de federació.
+ * Els comunicats viuen a `federationAnnouncementsRepository.ts`. Cap altra capa
+ * no importa l'esquema.
  */
 export const FederationRepository = {
   findAll(): FederationRow[] {
@@ -205,8 +198,8 @@ export const FederationRepository = {
   /**
    * Substitueix les ADFs de la federació. Treure una ADF de la federació també
    * li retira el rol de federació als seus usuaris, perquè el rol no sobrevisqui
-   * a la pertinença, i esborra els comunicats destinats només a aquella ADF
-   * (els comunicats generals es queden).
+   * a la pertinença, i la treu de les destinatàries dels comunicats; els
+   * comunicats que es queden sense cap ADF destinatària s'esborren.
    */
   setAdfs(federationId: number, adfIds: number[]): void {
     const unique = [...new Set(adfIds)];
@@ -217,25 +210,41 @@ export const FederationRepository = {
           .where(and(eq(adfs.federation_id, federationId), notInArray(adfs.id, unique)))
           .run();
         tx.update(adfs).set({ federation_id: federationId }).where(inArray(adfs.id, unique)).run();
-        tx.delete(federationAnnouncements)
-          .where(
-            and(
-              eq(federationAnnouncements.federation_id, federationId),
-              isNotNull(federationAnnouncements.adf_id),
-              notInArray(federationAnnouncements.adf_id, unique),
-            ),
-          )
-          .run();
       } else {
         tx.update(adfs)
           .set({ federation_id: null })
           .where(eq(adfs.federation_id, federationId))
           .run();
+      }
+      const own = tx
+        .select({ id: federationAnnouncements.id })
+        .from(federationAnnouncements)
+        .where(eq(federationAnnouncements.federation_id, federationId))
+        .all()
+        .map((row) => row.id);
+      if (own.length > 0) {
+        tx.delete(federationAnnouncementAdfs)
+          .where(
+            and(
+              inArray(federationAnnouncementAdfs.announcement_id, own),
+              unique.length > 0 ? notInArray(federationAnnouncementAdfs.adf_id, unique) : undefined,
+            ),
+          )
+          .run();
+        const withTargets = tx
+          .select({ id: federationAnnouncementAdfs.announcement_id })
+          .from(federationAnnouncementAdfs)
+          .where(inArray(federationAnnouncementAdfs.announcement_id, own))
+          .all()
+          .map((row) => row.id);
         tx.delete(federationAnnouncements)
           .where(
             and(
               eq(federationAnnouncements.federation_id, federationId),
-              isNotNull(federationAnnouncements.adf_id),
+              eq(federationAnnouncements.all_adfs, false),
+              withTargets.length > 0
+                ? notInArray(federationAnnouncements.id, withTargets)
+                : undefined,
             ),
           )
           .run();
@@ -255,92 +264,5 @@ export const FederationRepository = {
         tx.delete(federationMembers).where(inArray(federationMembers.user_id, remove)).run();
       }
     });
-  },
-
-  /**
-   * Comunicats de la federació. Sense filtre retorna tots els comunicats (admin
-   * i rol de federació); amb `visible.adfId` només els generals i els destinats
-   * a aquella ADF.
-   */
-  findAnnouncements(
-    federationId: number,
-    visible?: { adfId: number | null },
-  ): FederationAnnouncement[] {
-    const visibility =
-      visible === undefined
-        ? undefined
-        : visible.adfId === null
-          ? isNull(federationAnnouncements.adf_id)
-          : or(
-              isNull(federationAnnouncements.adf_id),
-              eq(federationAnnouncements.adf_id, visible.adfId),
-            );
-    return db
-      .select(announcementFields)
-      .from(federationAnnouncements)
-      .leftJoin(users, eq(federationAnnouncements.creat_per, users.id))
-      .leftJoin(adfs, eq(federationAnnouncements.adf_id, adfs.id))
-      .where(and(eq(federationAnnouncements.federation_id, federationId), visibility))
-      .orderBy(desc(federationAnnouncements.creat_at))
-      .all()
-      .map((row) => ({ ...row, autor: row.autor ?? null, adf_nom: row.adf_nom ?? null }));
-  },
-
-  findAnnouncementById(id: string): FederationAnnouncement | undefined {
-    const row = db
-      .select(announcementFields)
-      .from(federationAnnouncements)
-      .leftJoin(users, eq(federationAnnouncements.creat_per, users.id))
-      .leftJoin(adfs, eq(federationAnnouncements.adf_id, adfs.id))
-      .where(eq(federationAnnouncements.id, id))
-      .get();
-    return row ? { ...row, autor: row.autor ?? null, adf_nom: row.adf_nom ?? null } : undefined;
-  },
-
-  insertAnnouncement(row: FederationAnnouncementRow): void {
-    db.insert(federationAnnouncements)
-      .values({
-        id: row.id,
-        federation_id: row.federation_id,
-        adf_id: row.adf_id,
-        titol: row.titol,
-        cos: row.cos,
-        creat_per: row.creat_per,
-        creat_at: row.creat_at,
-        actualitzat_at: row.actualitzat_at,
-      })
-      .run();
-  },
-
-  updateAnnouncement(
-    id: string,
-    changes: {
-      titol?: string | undefined;
-      cos?: string | undefined;
-      adf_id?: number | null | undefined;
-    },
-    actualitzatAt: string,
-  ): FederationAnnouncement | undefined {
-    const update: Partial<typeof federationAnnouncements.$inferInsert> = {
-      actualitzat_at: actualitzatAt,
-    };
-    if (changes.titol !== undefined) {
-      update.titol = changes.titol;
-    }
-    if (changes.cos !== undefined) {
-      update.cos = changes.cos;
-    }
-    if (changes.adf_id !== undefined) {
-      update.adf_id = changes.adf_id;
-    }
-    db.update(federationAnnouncements).set(update).where(eq(federationAnnouncements.id, id)).run();
-    return this.findAnnouncementById(id);
-  },
-
-  deleteAnnouncement(id: string): number {
-    return (
-      db.delete(federationAnnouncements).where(eq(federationAnnouncements.id, id)).run().changes ??
-      0
-    );
   },
 };

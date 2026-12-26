@@ -9,7 +9,12 @@ export function UserAccountCard({
   setViewRole,
   adfNom,
 }: {
-  user: { username: string; adf_id: number | null; role: string | null };
+  user: {
+    username: string;
+    adf_id: number | null;
+    role: string | null;
+    federation_nom?: string | null;
+  };
   actualRole: string | null;
   viewRole: ViewRole | null;
   setViewRole: (role: ViewRole | null) => void;
@@ -21,7 +26,12 @@ export function UserAccountCard({
       <h3 className="panel-title mb-2">Usuari</h3>
       <div className="border border-border rounded-lg p-3 bg-soft">
         <div className="font-semibold text-ink">{user.username}</div>
-        <div className={`mt-0.5 ${roleTagClass(shownRole)}`}>{shownRole}</div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+          <span className={roleTagClass(shownRole)}>{shownRole}</span>
+          {user.federation_nom ? (
+            <span className={roleTagClass("federacio")}>{user.federation_nom}</span>
+          ) : null}
+        </div>
         {user.adf_id !== null && (
           <div className="text-muted text-sm mt-0.5">{adfNom(user.adf_id)}</div>
         )}

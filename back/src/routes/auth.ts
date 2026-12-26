@@ -5,6 +5,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 
 import { AdfsRepository } from "../db/repositories/adfsRepository.js";
+import { FederationRepository } from "../db/repositories/federationsRepository.js";
 import { MqttUsersRepository } from "../db/repositories/mqttUsersRepository.js";
 import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { effectivePermissions } from "../permissions.js";
@@ -31,6 +32,10 @@ export function toPublicUser(user: {
 
   const mqttRow = MqttUsersRepository.findEnabledByUserId(user.id);
   const federation = federationContextForUser({ id: user.id, adf_id: user.adf_id });
+  const federationNom =
+    federation.federation_id !== null
+      ? (FederationRepository.findById(federation.federation_id)?.nom ?? null)
+      : null;
 
   return {
     id: user.id,
@@ -38,6 +43,7 @@ export function toPublicUser(user: {
     adf_id: user.adf_id,
     role,
     federation_id: federation.federation_id,
+    federation_nom: federationNom,
     federation_role: federation.federation_role,
     mqtt_enabled: !!mqttRow,
     permissions: effectivePermissions(role, federation.federation_role),
