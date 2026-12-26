@@ -144,7 +144,7 @@ A **Més → Federació** l'admin té la **Gestió de federacions** i la secció
 A **Més → Ajustos** pots:
 
 - Canviar la **mida del text** de l'app.
-- Triar el **motor de mapa**: automàtic, MapLibre o Leaflet. L'automàtic va bé a la majoria de dispositius.
+- Triar el **motor de mapa** (només administració): MapLibre o Leaflet. Per defecte s'usa MapLibre si el dispositiu admet WebGL2 i Leaflet si no.
 
 ---
 
@@ -163,7 +163,7 @@ L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
 - Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda i filtre dels comunicats) i l'ADF que has triat.
 - Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències ni veure dades privades de les ADFs.
 - Les posicions de les unitats no són públiques i no surten sense sessió.
-- Cal connexió a internet per carregar les dades.
+- La primera visita i les dades noves necessiten connexió. Les dades de l'ADF ja carregades i el mapa baixat es poden consultar sense connexió.
 
 ---
 

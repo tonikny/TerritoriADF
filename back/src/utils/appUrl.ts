@@ -1,7 +1,7 @@
 import os from "node:os";
 import { config } from "./config.js";
 
-/** Troba la primera IP IPv4 no interna del servidor (ex. 192.168.1.138). */
+/** Troba la primera IP IPv4 no interna del servidor (ex. 192.0.2.10). */
 function lanIp(): string | null {
   const ifaces = os.networkInterfaces();
   for (const list of Object.values(ifaces)) {
