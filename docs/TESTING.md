@@ -63,8 +63,8 @@ escrita a mà caduca.
 
 Cobertura (`npm run test:coverage -w back`): es mesura sobre `src/**`, exclosos
 `src/scripts/**`, `src/server.ts` i `src/types.ts`. El CI aplica un llindar del
-80 % de línies i sentències, 83 % de funcions i 68 % de branques per evitar
-regressions; és un ratchet per sota de la mesura real (~88 % línies), no
+87 % de línies, 86 % de sentències, 89 % de funcions i 77 % de branques per
+evitar regressions; és un ratchet per sota de la mesura real (~88 % línies), no
 l'objectiu final. El percentatge exacte és el que dona la comanda, no aquesta
 pàgina.
 
@@ -349,10 +349,11 @@ fan servir `scripts/migrate.ts` i `tests/setupDb.ts`; ja no hi ha dues còpies.
 4. **Codis d'error propis** per als casos que avui comparteixen codi genèric
    (`BAD_REQUEST`, `FORBIDDEN`): quan el client hagi de distingir-los, el codi
    és el lloc on fer-ho, no el text.
-5. **Pujar el llindar de cobertura** (mig dia per esglaó): ara és 80 % de línies
-   i sentències, 83 % de funcions i 68 % de branques, per sota de la mesura real (88 % de línies, 90 % de funcions i 78 % de branques).
-   Cada àrea nova que es cobreixi ha de pujar el ratchet; no cal exigir 100 %.
-   `test:coverage` i el proveïdor v8 ja estan configurats i el CI els executa.
+5. **Fet (V9-02): llindars de cobertura pujats** a 87 % de línies, 86 % de
+   sentències, 89 % de funcions i 77 % de branques al back, i a 67/67/61/63 al
+   front amb terra per carpeta (`utils/**` inclòs). Cada àrea nova que es
+   cobreixi ha de pujar el ratchet; no cal exigir 100 %. `test:coverage` i el
+   proveïdor v8 ja estan configurats i el CI els executa.
 6. **Més fixtures d'Overpass** (mig dia): nodes sense tags, respostes grans o
    malformades; el circuit bàsic (importació, conflicte, MISSING, fallades
    parcials) ja està cobert.
