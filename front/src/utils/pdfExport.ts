@@ -197,7 +197,7 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
           return;
         }
 
-        const align = table.columns[index]?.align;
+        const align = table.columns[index]!.align;
         const x = align === "right" ? offsetX + width - 2 : offsetX + 2;
         lines.forEach((line, lineIndex) => {
           doc.text(

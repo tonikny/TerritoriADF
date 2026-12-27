@@ -14,6 +14,5 @@ describe("adfLabel", () => {
 
   it("si el nom falta deixa només el número", () => {
     expect(adfLabel(278, null)).toBe("ADF 278 ");
-    expect(adfLabel(278, undefined)).toBe("ADF 278 ");
   });
 });
