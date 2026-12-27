@@ -86,6 +86,24 @@ describe("parseManual", () => {
     expect(parseManual(markdown, "admin").sections[0]!.minRole).toBe("admin");
   });
 
+  it("conserva un bloc de codi a la introducció sense tractar-ne els títols com a secció", () => {
+    const markdown = `Text inicial\n\n\`\`\`\n## no és secció\n\`\`\`\n\n## 1. Públic {#public}\nText\n`;
+    const parsed = parseManual(markdown, "public");
+
+    expect(parsed.intro).toContain("```\n## no és secció\n```");
+    expect(parsed.sections.map((section) => section.id)).toEqual(["public"]);
+  });
+
+  it("distingeix les seccions que comparteixen títol amb un sufix", () => {
+    const markdown = `## Obrir el mapa\nU\n## Obrir el mapa\nDos\n## Obrir el mapa\nTres\n`;
+
+    expect(parseManual(markdown, "public").sections.map((section) => section.id)).toEqual([
+      "obrir-el-mapa",
+      "obrir-el-mapa-2",
+      "obrir-el-mapa-3",
+    ]);
+  });
+
   it("no tracta com a secció un títol dins d'un bloc de codi", () => {
     const markdown = `## 1. Públic {#public}\nText\n\n\`\`\`\n## no és secció\n\`\`\`\n\n## 2. Administració {#admin}\n<!-- min: admin -->\nText admin\n`;
 

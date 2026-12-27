@@ -20,7 +20,7 @@ const partsFormatter = new Intl.DateTimeFormat("en-US", {
 function madridParts(date: Date): DateParts {
   const parts = partsFormatter.formatToParts(date);
   const get = (type: Intl.DateTimeFormatPartTypes) =>
-    Number(parts.find((part) => part.type === type)?.value ?? "0");
+    Number(parts.find((part) => part.type === type)!.value);
   return {
     year: get("year"),
     month: get("month"),
@@ -52,8 +52,8 @@ function dayKeyOf(date: Date): string {
 }
 
 export function parseDayKey(key: string): { year: number; month: number; day: number } {
-  const [year, month, day] = key.split("-").map(Number);
-  return { year: year ?? 1970, month: month ?? 1, day: day ?? 1 };
+  const [year, month, day] = key.split("-");
+  return { year: Number(year), month: Number(month ?? 1), day: Number(day ?? 1) };
 }
 
 export function addDays(key: string, delta: number): string {
@@ -100,8 +100,8 @@ export function monthGrid(anchorKey: string): string[] {
 /** Rang UTC que cobreix tota la graella del mes. */
 export function monthRangeIso(anchorKey: string): { from: string; to: string } {
   const days = monthGrid(anchorKey);
-  const first = days[0] ?? anchorKey;
-  const last = days[days.length - 1] ?? anchorKey;
+  const first = days[0]!;
+  const last = days[days.length - 1]!;
   return { from: dayBoundsIso(first).from, to: dayBoundsIso(last).to };
 }
 
@@ -118,8 +118,8 @@ export function weekGrid(dayKey: string): string[] {
 export function weekRangeIso(dayKey: string): { from: string; to: string } {
   const days = weekGrid(dayKey);
   return {
-    from: dayBoundsIso(days[0] ?? dayKey).from,
-    to: dayBoundsIso(days[days.length - 1] ?? dayKey).to,
+    from: dayBoundsIso(days[0]!).from,
+    to: dayBoundsIso(days[days.length - 1]!).to,
   };
 }
 
@@ -145,7 +145,7 @@ export function localDateTimeToIso(value: string): string | null {
   }
   const [, y, m, d, h, min] = match;
   const date = madridWallTimeToUtc(Number(y), Number(m), Number(d), Number(h), Number(min));
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  return date.toISOString();
 }
 
 /** Valor `datetime-local` del formulari a partir d'un instant UTC. */
@@ -219,8 +219,8 @@ export function formatDateKey(key: string): string {
 /** Text de la setmana: «15 – 21 de desembre» o «29 des. – 4 de gener». */
 export function formatWeek(dayKey: string): string {
   const days = weekGrid(dayKey);
-  const first = days[0] ?? dayKey;
-  const last = days[days.length - 1] ?? dayKey;
+  const first = days[0]!;
+  const last = days[days.length - 1]!;
   const a = parseDayKey(first);
   const b = parseDayKey(last);
   if (a.year === b.year && a.month === b.month) {

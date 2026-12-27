@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 import {
@@ -10,8 +10,12 @@ import {
   formatDateKey,
   formatEventWhen,
   formatMonth,
+  formatRecordatori,
   formatWeek,
   localDateTimeToIso,
+  parseDateInput,
+  parseDayKey,
+  todayKeyOf,
   weekGrid,
   weekRangeIso,
   monthGrid,
@@ -21,6 +25,27 @@ import {
   upcomingRangeIso,
 } from "./calendar";
 
+function eventAt(inici: string, fi: string, extra: Partial<AgendaEvent> = {}): AgendaEvent {
+  return {
+    id: "e1",
+    adf_id: 278,
+    federation_id: null,
+    titol: "Guàrdia",
+    descripcio: null,
+    tipus: "guardia",
+    inici,
+    fi,
+    tot_el_dia: false,
+    lloc: null,
+    visibilitat: "ADF_PRIVADA",
+    recordatori_minuts: null,
+    creat_per: null,
+    creat_at: "2026-12-01T00:00:00.000Z",
+    actualitzat_at: "2026-12-01T00:00:00.000Z",
+    ...extra,
+  };
+}
+
 describe("calendar", () => {
   it("la graella del mes té 42 dies i comença pel dilluns", () => {
     const days = monthGrid("2026-12-01");
@@ -29,6 +54,22 @@ describe("calendar", () => {
     expect(days[0]).toBe("2026-11-30");
     expect(days[41]).toBe("2027-01-10");
     expect(new Date(`${days[0]}T00:00:00Z`).getUTCDay()).toBe(1);
+    expect(monthGrid("2026-11-01")[0]).toBe("2026-10-26");
+  });
+
+  it("tracta els components que falten d'una data com el primer dia", () => {
+    expect(parseDayKey("2026-12")).toEqual({ year: 2026, month: 12, day: 1 });
+    expect(parseDayKey("2026")).toEqual({ year: 2026, month: 1, day: 1 });
+  });
+
+  it("avui surt del rellotge quan no es passa cap data", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-16T23:30:00.000Z"));
+    try {
+      expect(todayKeyOf()).toBe("2026-12-17");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("canvia de mes sense perdre el dia 1", () => {
@@ -67,27 +108,15 @@ describe("calendar", () => {
     });
   });
 
-  it("reparteix els esdeveniments pels dies locals que toquen", () => {
-    const event: AgendaEvent = {
-      id: "e1",
-      adf_id: 278,
-      federation_id: null,
-      titol: "Guàrdia",
-      descripcio: null,
-      tipus: "guardia",
-      inici: "2026-12-16T09:00:00.000Z",
-      fi: "2026-12-16T12:00:00.000Z",
-      tot_el_dia: false,
-      lloc: null,
-      visibilitat: "ADF_PRIVADA",
-      recordatori_minuts: null,
-      creat_per: null,
-      creat_at: "2026-12-01T00:00:00.000Z",
-      actualitzat_at: "2026-12-01T00:00:00.000Z",
-    };
+  it("reparteix els esdeveniments pels dies locals que toquen, en ordre d'inici", () => {
+    const event = eventAt("2026-12-16T09:00:00.000Z", "2026-12-16T12:00:00.000Z");
+    const later = eventAt("2026-12-16T14:00:00.000Z", "2026-12-16T16:00:00.000Z", {
+      id: "e2",
+    });
 
     expect(eventsOnDay([event], "2026-12-16")).toHaveLength(1);
     expect(eventsOnDay([event], "2026-12-17")).toHaveLength(0);
+    expect(eventsOnDay([later, event], "2026-12-16").map((item) => item.id)).toEqual(["e1", "e2"]);
     expect(formatEventWhen(event)).toContain("10:00–13:00");
   });
 
@@ -144,5 +173,34 @@ describe("calendar", () => {
         tot_el_dia: true,
       }),
     ).toBe("16 de desembre");
+
+    const multiDay = allDayRangeIso("2026-12-16", "2026-12-17");
+    expect(
+      formatEventWhen({
+        inici: multiDay.from,
+        fi: multiDay.to,
+        tot_el_dia: true,
+      }),
+    ).toBe("16 de desembre – 17 de desembre");
+  });
+
+  it("formata els esdeveniments amb hora que passen de dia", () => {
+    const when = formatEventWhen(eventAt("2026-12-16T22:30:00.000Z", "2026-12-17T01:00:00.000Z"));
+
+    expect(when).toContain("16 de des.");
+    expect(when).toContain("17 de des.");
+    expect(when).toContain("23:30");
+    expect(when).toContain("02:00");
+  });
+
+  it("accepta només dates `YYYY-MM-DD` als camps de data", () => {
+    expect(parseDateInput("2026-12-16")).toBe("2026-12-16");
+    expect(parseDateInput("16/12/2026")).toBeNull();
+  });
+
+  it("mostra l'etiqueta del recordatori conegut o els minuts si no ho és", () => {
+    expect(formatRecordatori(null)).toBe("Cap");
+    expect(formatRecordatori(1440)).toBe("1 dia abans");
+    expect(formatRecordatori(45)).toBe("45 minuts abans");
   });
 });
