@@ -122,6 +122,14 @@ describe("connectivity", () => {
     expect(connectivity.isOnline()).toBe(true);
   });
 
+  it("sense navigator arrenca en línia", async () => {
+    vi.stubGlobal("navigator", undefined);
+    vi.resetModules();
+    const { isOnline } = await import("./connectivity");
+
+    expect(isOnline()).toBe(true);
+  });
+
   it("markDataSynced no actualitza la marca mentre el servidor no respon i sí quan respon", async () => {
     mockFetch("error");
     const { connectivity, offlineData } = await loadModules();

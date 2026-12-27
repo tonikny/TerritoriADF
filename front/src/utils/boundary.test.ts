@@ -66,5 +66,37 @@ describe("isPointInBoundary", () => {
   it("una frontera trencada no bloqueja res", () => {
     expect(isPointInBoundary(1, 1, "{no és json")).toBe(true);
     expect(isPointInBoundary(1, 1, JSON.stringify({}))).toBe(true);
+    expect(
+      isPointInBoundary(1, 1, JSON.stringify({ geometry: { type: "Polygon", coordinates: [] } })),
+    ).toBe(true);
+    expect(
+      isPointInBoundary(
+        1,
+        1,
+        JSON.stringify({ geometry: { type: "Polygon", coordinates: [[null]] } }),
+      ),
+    ).toBe(false);
+    expect(
+      isPointInBoundary(1, 1, JSON.stringify({ geometry: { type: "Point", coordinates: [1, 1] } })),
+    ).toBe(true);
+    expect(
+      isPointInBoundary(
+        1,
+        1,
+        JSON.stringify({ geometry: { type: "MultiPolygon", coordinates: [[]] } }),
+      ),
+    ).toBe(false);
+  });
+
+  it("salta els vèrtexs incomplets d'un anell", () => {
+    const ring = JSON.stringify({
+      geometry: {
+        type: "Polygon",
+        coordinates: [[[], [0, 0], [0, 2], [2, 2], [2, 0], null]],
+      },
+    });
+
+    expect(isPointInBoundary(1, 1, ring)).toBe(true);
+    expect(isPointInBoundary(5, 5, ring)).toBe(false);
   });
 });

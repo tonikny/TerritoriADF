@@ -116,8 +116,8 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
       doc.setFontSize(8.5);
       doc.setTextColor(255);
       table.columns.forEach((column, index) => {
-        const offsetX = offsets[index] ?? MARGIN;
-        const width = widths[index] ?? 0;
+        const offsetX = offsets[index]!;
+        const width = widths[index]!;
         if (column.align === "center") {
           doc.text(column.header, offsetX + width / 2, y + 4.7, {
             align: "center",
@@ -167,7 +167,7 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
         }
         return doc.splitTextToSize(
           String(cell ?? "").trim() || "—",
-          (widths[index] ?? 0) - 4,
+          widths[index]! - 4,
         ) as string[];
       });
       const linesHeight = Math.max(1, ...wrapped.map((lines) => lines.length)) * LINE_HEIGHT;
@@ -186,8 +186,8 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
 
       wrapped.forEach((lines, index) => {
         const cell = row[index];
-        const offsetX = offsets[index] ?? MARGIN;
-        const width = widths[index] ?? 0;
+        const offsetX = offsets[index]!;
+        const width = widths[index]!;
         if (isLinkCell(cell)) {
           const iconX = offsetX + (width - LINK_ICON_SIZE) / 2;
           const iconY = y + (rowHeight - LINK_ICON_SIZE) / 2;
@@ -197,7 +197,7 @@ export async function exportTablesToPdf({ title, subtitle, fileName, tables }: P
           return;
         }
 
-        const align = table.columns[index]?.align;
+        const align = table.columns[index]!.align;
         const x = align === "right" ? offsetX + width - 2 : offsetX + 2;
         lines.forEach((line, lineIndex) => {
           doc.text(

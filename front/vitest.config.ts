@@ -20,7 +20,12 @@ import viteConfigFactory from "./vite.config.ts";
  * el forat. `src/features/**` (pantalles i formularis que escriuen dades) té un
  * objectiu propi lluny del global perquè, si no, el conjunt podria pujar a base
  * de codi pur de `map/core` mentre els formularis continuen sense executar-se
- * mai. `src/map/core/**` i `src/shared/**` són el nucli estable i hi van alts.
+ * mai. `src/utils/**` té un terra propi perquè els informes PDF, les rutes, el
+ * mapa natiu, l'estat dels hidrants, les constants d'incidències, les dades
+ * offline, l'escala de lletra, el temps relatiu, les regles de contrasenya, els
+ * límits de l'ADF, el manual i el calendari són codi pur que es pot doblar i
+ * provar. `src/map/core/**` i
+ * `src/shared/**` són el nucli estable i hi van alts.
  *
  * `reporter: ["text"]` com al back: el CI llegeix el resum del log i no es
  * generen artefactes (`coverage/`) al disc.
@@ -52,47 +57,59 @@ export default mergeConfig(
         // i els tests no són codi de l'aplicació.
         exclude: ["src/main.tsx", "src/vite-env.d.ts", "src/**/*.test.{ts,tsx}"],
         thresholds: {
-          statements: 59,
-          branches: 52,
-          functions: 55,
-          lines: 59,
+          statements: 67,
+          branches: 61,
+          functions: 63,
+          lines: 67,
           // Formularis i pantalles: tenen un terra propi, uns punts per sota
           // del global. Si no, el conjunt podria pujar a base de codi pur de
           // `map/core` mentre els formularis continuen sense executar-se mai.
           "src/features/**": {
-            statements: 57,
-            branches: 48,
-            functions: 52,
-            lines: 57,
+            statements: 64,
+            branches: 58,
+            functions: 58,
+            lines: 64,
           },
           // Shell del mapa i llistes: el `BottomSheet` i els avisos de la PWA.
           "src/components/**": {
-            statements: 36,
-            branches: 40,
-            functions: 32,
-            lines: 37,
+            statements: 42,
+            branches: 46,
+            functions: 39,
+            lines: 42,
+          },
+          // Utilitats: informes PDF, rutes, mapa natiu, estat d'hidrants,
+          // constants d'incidències, dades offline, escala de lletra, temps
+          // relatiu, regles de contrasenya, límits de l'ADF, manual i
+          // calendari. És codi pur que es dobla i es prova; el terra propi
+          // evita que els fitxers sense tests tornin a quedar per sota de la
+          // mitjana.
+          "src/utils/**": {
+            statements: 99,
+            branches: 99,
+            functions: 99,
+            lines: 99,
           },
           // Adaptadors de mapa: el mapa natiu es dobla i es prova el que decideix
           // l'adaptador (càmera, capes, esdeveniments, errors), no el pintat WebGL.
           "src/map/engines/**": {
-            statements: 91,
-            branches: 87,
-            functions: 89,
-            lines: 91,
+            statements: 93,
+            branches: 89,
+            functions: 92,
+            lines: 93,
           },
           // Nucli neutral i transversal: ha de ser el més cobert de l'app.
           "src/map/core/**": {
-            statements: 85,
-            branches: 88,
-            functions: 87,
-            lines: 84,
+            statements: 90,
+            branches: 93,
+            functions: 93,
+            lines: 90,
           },
           // Client d'API, caché i UI compartida.
           "src/shared/**": {
-            statements: 75,
-            branches: 65,
-            functions: 73,
-            lines: 75,
+            statements: 79,
+            branches: 69,
+            functions: 79,
+            lines: 78,
           },
         },
       },

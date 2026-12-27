@@ -32,14 +32,15 @@ export default defineConfig({
       // Scripts d'operació i el punt d'entrada no formen part de la superfície
       // que es prova; `types.ts` només té tipus (0 % executable).
       exclude: ["src/scripts/**", "src/server.ts", "src/types.ts"],
-      // Ratchet per sota de la mesura actual (~82 % línies): pot apujar-se, però
-      // no ha de baixar sense justificar-ho. Les zones sense xarxa són el stream
-      // SSE de tracking i els scripts d'operació.
+      // Ratchet per sota de la mesura actual (~88 % línies; 87,9 % sentències,
+      // 78,5 % branques i 90,5 % funcions): pot apujar-se, però no ha de baixar
+      // sense justificar-ho. Les zones sense xarxa són el stream SSE de tracking
+      // i els scripts d'operació.
       thresholds: {
-        statements: 80,
-        branches: 68,
-        functions: 83,
-        lines: 80,
+        statements: 86,
+        branches: 77,
+        functions: 89,
+        lines: 87,
       },
     },
   },
