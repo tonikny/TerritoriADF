@@ -21,8 +21,9 @@ import viteConfigFactory from "./vite.config.ts";
  * objectiu propi lluny del global perquè, si no, el conjunt podria pujar a base
  * de codi pur de `map/core` mentre els formularis continuen sense executar-se
  * mai. `src/utils/**` té un terra propi perquè els informes PDF, les rutes, el
- * mapa natiu, l'estat dels hidrants, les constants d'incidències i les dades
- * offline són codi pur que es pot doblar i provar. `src/map/core/**` i
+ * mapa natiu, l'estat dels hidrants, les constants d'incidències, les dades
+ * offline, l'escala de lletra, el temps relatiu, les regles de contrasenya i
+ * els límits de l'ADF són codi pur que es pot doblar i provar. `src/map/core/**` i
  * `src/shared/**` són el nucli estable i hi van alts.
  *
  * `reporter: ["text"]` com al back: el CI llegeix el resum del log i no es
@@ -76,14 +77,15 @@ export default mergeConfig(
             lines: 42,
           },
           // Utilitats: informes PDF, rutes, mapa natiu, estat d'hidrants,
-          // constants d'incidències i dades offline. És codi pur que es dobla i
-          // es prova; el terra propi evita que els fitxers sense tests tornin a
-          // quedar per sota de la mitjana.
+          // constants d'incidències, dades offline, escala de lletra, temps
+          // relatiu, regles de contrasenya i límits de l'ADF. És codi pur que
+          // es dobla i es prova; el terra propi evita que els fitxers sense
+          // tests tornin a quedar per sota de la mitjana.
           "src/utils/**": {
-            statements: 95,
-            branches: 85,
-            functions: 97,
-            lines: 95,
+            statements: 97,
+            branches: 89,
+            functions: 98,
+            lines: 97,
           },
           // Adaptadors de mapa: el mapa natiu es dobla i es prova el que decideix
           // l'adaptador (càmera, capes, esdeveniments, errors), no el pintat WebGL.
