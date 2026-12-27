@@ -188,6 +188,24 @@ describe("exportTablesToPdf", () => {
     expect(texts).toContain("Adeu");
   });
 
+  it("accepta columnes amb pes zero sense dividir per zero", async () => {
+    await exportTablesToPdf({
+      title: "Pes zero",
+      fileName: "zero.pdf",
+      tables: [
+        {
+          title: "Taula",
+          columns: [{ header: "Buit", weight: 0 }],
+          rows: [["x"]],
+        },
+      ],
+    });
+
+    const doc = lastDoc();
+    expect(doc.saved).toEqual(["zero.pdf"]);
+    expect(textsOf(doc)).toContain("x");
+  });
+
   it("sense subtítol no reserva espai per a ell", async () => {
     await exportTablesToPdf({
       title: "Només títol",

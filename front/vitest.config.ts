@@ -85,7 +85,7 @@ export default mergeConfig(
           // mitjana.
           "src/utils/**": {
             statements: 99,
-            branches: 95,
+            branches: 99,
             functions: 99,
             lines: 99,
           },
