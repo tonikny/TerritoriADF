@@ -42,8 +42,18 @@ export const FederationRepository = {
     db.update(federations).set({ nom }).where(eq(federations.id, id)).run();
   },
 
-  delete(id: number): void {
-    db.delete(federations).where(eq(federations.id, id)).run();
+  /** Esborra la federació i retorna els ids dels comunicats que cauen amb ella. */
+  delete(id: number): string[] {
+    return db.transaction((tx) => {
+      const announcementIds = tx
+        .select({ id: federationAnnouncements.id })
+        .from(federationAnnouncements)
+        .where(eq(federationAnnouncements.federation_id, id))
+        .all()
+        .map((row) => row.id);
+      tx.delete(federations).where(eq(federations.id, id)).run();
+      return announcementIds;
+    });
   },
 
   findAdfs(federationId: number): FederationAdf[] {
@@ -201,8 +211,9 @@ export const FederationRepository = {
    * a la pertinença, i la treu de les destinatàries dels comunicats; els
    * comunicats que es queden sense cap ADF destinatària s'esborren.
    */
-  setAdfs(federationId: number, adfIds: number[]): void {
+  setAdfs(federationId: number, adfIds: number[]): string[] {
     const unique = [...new Set(adfIds)];
+    let removedAnnouncementIds: string[] = [];
     db.transaction((tx) => {
       if (unique.length > 0) {
         tx.update(adfs)
@@ -237,17 +248,20 @@ export const FederationRepository = {
           .where(inArray(federationAnnouncementAdfs.announcement_id, own))
           .all()
           .map((row) => row.id);
-        tx.delete(federationAnnouncements)
-          .where(
-            and(
-              eq(federationAnnouncements.federation_id, federationId),
-              eq(federationAnnouncements.all_adfs, false),
-              withTargets.length > 0
-                ? notInArray(federationAnnouncements.id, withTargets)
-                : undefined,
-            ),
-          )
-          .run();
+        const orphanWhere = and(
+          eq(federationAnnouncements.federation_id, federationId),
+          eq(federationAnnouncements.all_adfs, false),
+          withTargets.length > 0 ? notInArray(federationAnnouncements.id, withTargets) : undefined,
+        );
+        removedAnnouncementIds = tx
+          .select({ id: federationAnnouncements.id })
+          .from(federationAnnouncements)
+          .where(orphanWhere)
+          .all()
+          .map((row) => row.id);
+        if (removedAnnouncementIds.length > 0) {
+          tx.delete(federationAnnouncements).where(orphanWhere).run();
+        }
       }
 
       const members = tx
@@ -264,5 +278,6 @@ export const FederationRepository = {
         tx.delete(federationMembers).where(inArray(federationMembers.user_id, remove)).run();
       }
     });
+    return removedAnnouncementIds;
   },
 };

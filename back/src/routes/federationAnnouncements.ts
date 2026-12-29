@@ -14,6 +14,7 @@ import { requireAuth, requireFederationScope, requirePermission } from "../plugi
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
+import { removeAttachmentFile } from "../services/federationAttachmentStore.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
@@ -22,6 +23,7 @@ import {
   decodedAttachment,
   findAnnouncementOrThrow,
   sameAdfIds,
+  saveAnnouncementAttachment,
   seesAllAnnouncements,
   targetAdfIds,
 } from "./federationAnnouncementShared.js";
@@ -115,14 +117,12 @@ export function registerFederationAnnouncementRoutes(
       // Qui l'escriu ja l'ha llegit.
       FederationAnnouncementsRepository.markAnnouncementRead(id, user.id, timestamp);
       if (attachment && decoded) {
-        FederationAnnouncementsRepository.upsertAnnouncementAttachment({
-          announcement_id: id,
-          filename: attachment.filename,
-          mime_type: attachment.mime_type,
-          size: decoded.bytes.length,
-          data: decoded.bytes,
-          uploaded_at: timestamp,
-        });
+        try {
+          saveAnnouncementAttachment(id, attachment, decoded.bytes, timestamp);
+        } catch (err) {
+          FederationAnnouncementsRepository.deleteAnnouncement(id);
+          throw err;
+        }
         audit(request, {
           action: "comunicat.attachment",
           entity: "comunicat",
@@ -190,14 +190,7 @@ export function registerFederationAnnouncementRoutes(
         throw new NotFoundError("Comunicat no trobat", "COMUNICAT_NOT_FOUND");
       }
       if (attachment && decoded) {
-        FederationAnnouncementsRepository.upsertAnnouncementAttachment({
-          announcement_id: updated.id,
-          filename: attachment.filename,
-          mime_type: attachment.mime_type,
-          size: decoded.bytes.length,
-          data: decoded.bytes,
-          uploaded_at: timestamp,
-        });
+        saveAnnouncementAttachment(updated.id, attachment, decoded.bytes, timestamp);
         audit(request, {
           action: "comunicat.attachment",
           entity: "comunicat",
@@ -251,6 +244,7 @@ export function registerFederationAnnouncementRoutes(
       const adfId =
         FederationAnnouncementsRepository.findAnnouncementAdfIds(existing.id)[0] ?? null;
       FederationAnnouncementsRepository.deleteAnnouncement(existing.id);
+      removeAttachmentFile(existing.id);
       audit(request, {
         action: "comunicat.delete",
         entity: "comunicat",

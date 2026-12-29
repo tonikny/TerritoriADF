@@ -9,6 +9,7 @@ import { requireAuth, requireFederationScope, requirePermission } from "../plugi
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 import { notifyFederationAnnouncement } from "../services/federationAnnouncements.js";
+import { readAttachmentFile, removeAttachmentFile } from "../services/federationAttachmentStore.js";
 import { appBaseUrl } from "../utils/appUrl.js";
 import {
   ATTACHMENT_BODY_LIMIT,
@@ -16,6 +17,7 @@ import {
   assertAnnouncementVisible,
   decodedAttachment,
   findAnnouncementOrThrow,
+  saveAnnouncementAttachment,
 } from "./federationAnnouncementShared.js";
 
 /** Adjunt d'un comunicat: pujar/substituir, descarregar i esborrar. */
@@ -45,14 +47,7 @@ export function registerFederationAnnouncementAttachmentRoutes(
     async (request, reply) => {
       const existing = findAnnouncementOrThrow(request.params.id, request.params.announcementId);
       const decoded = decodedAttachment(request.body);
-      FederationAnnouncementsRepository.upsertAnnouncementAttachment({
-        announcement_id: existing.id,
-        filename: request.body.filename,
-        mime_type: request.body.mime_type,
-        size: decoded.bytes.length,
-        data: decoded.bytes,
-        uploaded_at: deps.clock.nowIso(),
-      });
+      saveAnnouncementAttachment(existing.id, request.body, decoded.bytes, deps.clock.nowIso());
       audit(request, {
         action: "comunicat.attachment",
         entity: "comunicat",
@@ -93,14 +88,18 @@ export function registerFederationAnnouncementAttachmentRoutes(
       if (!attachment) {
         throw new NotFoundError("Adjunt no trobat", "ATTACHMENT_NOT_FOUND");
       }
+      const bytes = readAttachmentFile(existing.id);
+      if (!bytes) {
+        throw new NotFoundError("Adjunt no trobat", "ATTACHMENT_NOT_FOUND");
+      }
       const safeName = attachment.filename.replace(/["\r\n]/g, "_");
       return reply
         .header("Content-Type", attachment.mime_type)
         .header("Content-Disposition", `inline; filename="${safeName}"`)
-        .header("Content-Length", String(attachment.size))
+        .header("Content-Length", String(bytes.length))
         .header("X-Content-Type-Options", "nosniff")
         .header("Cache-Control", "private, no-store")
-        .send(attachment.data);
+        .send(bytes);
     },
   );
 
@@ -119,6 +118,7 @@ export function registerFederationAnnouncementAttachmentRoutes(
       if (FederationAnnouncementsRepository.deleteAnnouncementAttachment(existing.id) === 0) {
         throw new NotFoundError("Adjunt no trobat", "ATTACHMENT_NOT_FOUND");
       }
+      removeAttachmentFile(existing.id);
       audit(request, {
         action: "comunicat.attachment",
         entity: "comunicat",

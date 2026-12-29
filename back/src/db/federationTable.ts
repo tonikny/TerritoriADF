@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, blob } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 import { FEDERATION_ROLES } from "@territoriadf/contracts/permissions";
@@ -108,8 +108,9 @@ export const federationAnnouncementReads = sqliteTable(
 );
 
 /**
- * Adjunt d'un comunicat (com a molt un): PDF o imatge. El contingut viu a la
- * mateixa BD perquè es faci còpia i esborrat amb la resta de dades del comunicat.
+ * Adjunt d'un comunicat (com a molt un): PDF o imatge. Ací només hi ha les
+ * metadades; el contingut viu en un fitxer `back/data/attachments/<announcementId>`
+ * (ADR 0041), amb el camí derivat sempre de l'id del comunicat.
  */
 export const federationAnnouncementAttachments = sqliteTable(
   "federation_announcement_attachments",
@@ -120,7 +121,6 @@ export const federationAnnouncementAttachments = sqliteTable(
     filename: text("filename").notNull(),
     mime_type: text("mime_type").notNull(),
     size: integer("size").notNull(),
-    data: blob("data", { mode: "buffer" }).notNull(),
     uploaded_at: text("uploaded_at")
       .notNull()
       .default(sql`CURRENT_TIMESTAMP`),

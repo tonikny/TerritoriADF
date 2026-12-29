@@ -1,6 +1,10 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { ACCOUNTS, ADF_NEIGHBOUR, ADF_PRIMARY } from "./fixtures/accounts";
 import { openMesSubtab } from "./fixtures/navigation";
 import { expect, test } from "./fixtures/test";
+import { E2E_DIR } from "./servers";
 
 /**
  * Recorregut de comunicats i adjunts amb el backend de debò: alta amb imatge,
@@ -61,6 +65,20 @@ test.describe("comunicats de federació i adjunts", () => {
     });
     expect(created.status()).toBe(201);
     const federationId = (await created.json()).id as number;
+    const attachmentFile = (announcementId: string): string =>
+      path.join(E2E_DIR, "attachments", announcementId);
+    const announcementIdByTitle = async (title: string): Promise<string> => {
+      const response = await page.request.get(`/api/federations/${federationId}/announcements`);
+      expect(response.status()).toBe(200);
+      const items = (await response.json()) as Array<{ id: string; titol: string }>;
+      const found = items.find((item) => item.titol === title);
+      if (!found) {
+        throw new Error(`No s'ha trobat el comunicat «${title}»`);
+      }
+      return found.id;
+    };
+    let cartellId = "";
+    let pdfId = "";
 
     try {
       await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
@@ -101,6 +119,8 @@ test.describe("comunicats de federació i adjunts", () => {
       const firstUrl = await image.getAttribute("src");
       expect(firstUrl).toContain(`/api/federations/${federationId}/announcements/`);
       expect(firstUrl).toContain("?v=");
+      cartellId = await announcementIdByTitle("Cartell de la trobada");
+      expect(fs.existsSync(attachmentFile(cartellId))).toBe(true);
 
       // Edició: nom sota la miniatura i X per treure l'adjunt existent.
       await article
@@ -129,6 +149,7 @@ test.describe("comunicats de federació i adjunts", () => {
         .toBeGreaterThan(0);
       const secondUrl = await updatedImage.getAttribute("src");
       expect(secondUrl).not.toBe(firstUrl);
+      expect(fs.existsSync(attachmentFile(cartellId))).toBe(true);
 
       // Edició: la X treu l'adjunt del servidor i la publicació queda sense miniatura.
       await article
@@ -146,6 +167,7 @@ test.describe("comunicats de federació i adjunts", () => {
       await form.getByRole("button", { name: "Desa els canvis" }).click();
       await expect(article.getByRole("button", { name: /^Obre l'adjunt/ })).toHaveCount(0);
       await expect(article.getByRole("img")).toHaveCount(0);
+      expect(fs.existsSync(attachmentFile(cartellId))).toBe(false);
 
       // També admet un PDF: el formulari en preveu la miniatura i, en publicar,
       // la publicació en mostra el botó amb la vista incrustada.
@@ -164,6 +186,8 @@ test.describe("comunicats de federació i adjunts", () => {
       await expect(
         pdfArticle.getByRole("button", { name: "Obre l'adjunt circular.pdf" }),
       ).toBeVisible();
+      pdfId = await announcementIdByTitle("Circular en PDF");
+      expect(fs.existsSync(attachmentFile(pdfId))).toBe(true);
       const pdfThumbnail = pdfArticle.getByRole("img", { name: "circular.pdf" });
       await expect(pdfThumbnail).toBeVisible();
       // El requadre del PDF és blau: comprova que la pàgina s'ha pintat al canvas.
@@ -216,10 +240,6 @@ test.describe("comunicats de federació i adjunts", () => {
       ).toBeVisible();
 
       // Un usuari de cada ADF el marca com a llegit: el ràtio de cada ADF i el títol s'actualitzen.
-      const cartellId = announcements.find((item) => item.titol === "Cartell de la trobada")?.id;
-      if (!cartellId) {
-        throw new Error("No s'ha trobat el comunicat «Cartell de la trobada»");
-      }
       const markReadAs = async (storageState: string): Promise<void> => {
         const context = await browser.newContext({ storageState });
         try {
@@ -258,6 +278,12 @@ test.describe("comunicats de federació i adjunts", () => {
       ).toBeVisible();
     } finally {
       await page.request.delete(`/api/federations/${federationId}`);
+      if (cartellId) {
+        expect(fs.existsSync(attachmentFile(cartellId))).toBe(false);
+      }
+      if (pdfId) {
+        expect(fs.existsSync(attachmentFile(pdfId))).toBe(false);
+      }
     }
   });
 });

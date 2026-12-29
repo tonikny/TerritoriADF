@@ -182,4 +182,22 @@ export const CORE_RULES: readonly Rule[] = [
         "Què mirar: la llista d'errors del panell; si ve d'un desplegament, la pàgina o el chunk que s'ha trencat",
       ].join("\n"),
   },
+  {
+    // El límit de 50 MB és el d'un document de Telegram (ADR 0011). Els adjunts
+    // viuen fora de la BD (ADR 0041), però la còpia local i el creixement del
+    // volum es miren junts: a partir de 40 MB convé esborrar adjunts vells.
+    key: "storage_near_limit",
+    level: "P2",
+    ticks: 1,
+    high: 40,
+    low: 35,
+    value: (s) => (s.storageBytes === null ? null : s.storageBytes / (1024 * 1024)),
+    fire: (mb) =>
+      [
+        "🟠 P2 · Les dades s'acosten al límit de Telegram",
+        `Valor: ${mb.toFixed(1).replace(".", ",")} MB de dades (llindar 40 MB; límit de Telegram 50 MB)`,
+        `Panell: ${escapeHtml(panelUrl())}`,
+        "Què mirar: els adjunts dels comunicats i la mida de la BD; esborra adjunts vells o mou-los fora",
+      ].join("\n"),
+  },
 ];

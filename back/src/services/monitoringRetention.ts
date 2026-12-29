@@ -6,6 +6,7 @@ import { JobsRepository } from "../db/repositories/jobsRepository.js";
 import { MonitoringRepository } from "../db/repositories/monitoringRepository.js";
 import { logger } from "../utils/logger.js";
 import { defaultDeps, type ServiceDeps } from "./deps.js";
+import { reconcileAttachmentFiles } from "./federationAttachmentStore.js";
 import { dayOf, subtractDays } from "./monitoring/dates.js";
 
 const log = logger.child({ module: "monitoring", operation: "retention" });
@@ -78,6 +79,15 @@ export function runRetentionIfDue(deps: ServiceDeps = defaultDeps): boolean {
   );
   // Els jobs vius (cua o en curs) no s'esborren mai; només els acabats i vells.
   const jobRows = JobsRepository.purgeFinishedBefore(subtractDays(today, RETENTION_DAYS.jobs));
+
+  // Reconciliació diària dels adjunts de comunicats (ADR 0041): esborra els
+  // fitxers orfes sense fila a la BD.
+  try {
+    const attachments = reconcileAttachmentFiles();
+    log.info({ attachments }, "Adjunts reconciliats");
+  } catch (err) {
+    log.warn({ err }, "No s'han pogut reconciliar els adjunts");
+  }
 
   log.info(
     { ...result, audit: auditRows, auditHidrants: hidrantRows, jobs: jobRows },

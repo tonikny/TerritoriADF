@@ -6,6 +6,7 @@ import { defaultDeps, type ServiceDeps } from "../deps.js";
 import { HOST_RAW_DAYS, latestHostSampleAt, readHostSnapshot } from "../hostSeries.js";
 import { mqttService } from "../mqtt.js";
 import { p95FromBuckets, recentTotals } from "../requestWindow.js";
+import { storageStats } from "../storageStats.js";
 import { minutesSinceTick, SILENCE_KEY } from "./alerts.js";
 import { dayOf, daysBefore, isoAgo } from "./text.js";
 import type { AlertSnapshot } from "./types.js";
@@ -53,6 +54,7 @@ export function buildSnapshot(deps: ServiceDeps = defaultDeps): AlertSnapshot {
       isoAgo(now, 24 * 60 * 60_000),
     ),
     minutesSinceTick: minutesSinceTick(lastTick, now, PROCESS_STARTED_AT),
+    storageBytes: storageStats().totalBytes,
     mqttDown: !mqttService.isAvailable(),
     newIssues5m: issues.total,
     newIssueOccurrences5m: issues.occurrences,

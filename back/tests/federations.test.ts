@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +12,7 @@ import type { SessionUser } from "@territoriadf/contracts/users";
 import { db } from "../src/db/index.js";
 import { agendaEvents, auditLog, incidencies } from "../src/db/schema.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
+import { attachmentFilePath } from "../src/services/federationAttachmentStore.js";
 import { createTelegramBot } from "./helpers/telegram.js";
 import type { ErrorBody } from "./helpers/types.js";
 import {
@@ -1064,6 +1066,7 @@ describe("comunicats de federació", () => {
       size: pdf.length,
     });
     expect(typeof uploaded?.uploaded_at).toBe("string");
+    expect(fs.readFileSync(attachmentFilePath(announcement.id)).equals(pdf)).toBe(true);
 
     const download = await app.inject({ method: "GET", url, headers: { cookie: voluntariCookie } });
     expect(download.statusCode).toBe(200);
@@ -1134,6 +1137,7 @@ describe("comunicats de federació", () => {
       headers: { cookie: coord278Cookie },
     });
     expect(removed.statusCode).toBe(204);
+    expect(fs.existsSync(attachmentFilePath(announcement.id))).toBe(false);
     const missing = await app.inject({ method: "GET", url, headers: { cookie: voluntariCookie } });
     expect(missing.statusCode).toBe(404);
     expect(missing.json<ErrorBody>().code).toBe("ATTACHMENT_NOT_FOUND");
@@ -1309,6 +1313,67 @@ describe("comunicats de federació", () => {
       .where(and(eq(auditLog.entity, "comunicat"), eq(auditLog.action, "comunicat.delete")))
       .get();
     expect(deletedAnnouncement?.adf_id).toBe(ADF_278);
+  });
+});
+
+describe("fitxers dels adjunts en esborrar", () => {
+  it("esborrar el comunicat, treure l'ADF o esborrar la federació esborra el fitxer", async () => {
+    const federation = await createFederation("Comarcal", [ADF_278, ADF_279]);
+    await addMember(federation.id, COORD_278_ID);
+    const upload = async (id: string): Promise<void> => {
+      const response = await app.inject({
+        method: "PUT",
+        url: `/api/federations/${federation.id}/announcements/${id}/attachment`,
+        headers: { cookie: coord278Cookie },
+        payload: {
+          filename: "cartell.pdf",
+          mime_type: "application/pdf",
+          data_base64: Buffer.from("%PDF-1.4\ntext").toString("base64"),
+        },
+      });
+      expect(response.statusCode).toBe(200);
+    };
+
+    const deleted = await createAnnouncement(federation.id, coord278Cookie);
+    await upload(deleted.id);
+    expect(fs.existsSync(attachmentFilePath(deleted.id))).toBe(true);
+    const remove = await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}/announcements/${deleted.id}`,
+      headers: { cookie: coord278Cookie },
+    });
+    expect(remove.statusCode).toBe(204);
+    expect(fs.existsSync(attachmentFilePath(deleted.id))).toBe(false);
+
+    // Un comunicat només per a 279 cau quan 279 surt de la federació.
+    const orphan = await createAnnouncement(federation.id, coord278Cookie, "Només 279", [ADF_279]);
+    await upload(orphan.id);
+    const narrowed = await updateFederation(federation.id, { adf_ids: [ADF_278] });
+    expect(narrowed.adfs.map((adf) => adf.id)).toEqual([ADF_278]);
+    expect(fs.existsSync(attachmentFilePath(orphan.id))).toBe(false);
+
+    // Esborrar una ADF fa caure els comunicats que es queden sense destinatàries.
+    createAdf(280);
+    await updateFederation(federation.id, { adf_ids: [ADF_278, 280] });
+    const adfOnly = await createAnnouncement(federation.id, coord278Cookie, "Només 280", [280]);
+    await upload(adfOnly.id);
+    const adfDeleted = await app.inject({
+      method: "DELETE",
+      url: "/api/adfs/280",
+      headers: { cookie: adminCookie },
+    });
+    expect(adfDeleted.statusCode).toBe(200);
+    expect(fs.existsSync(attachmentFilePath(adfOnly.id))).toBe(false);
+
+    const cascaded = await createAnnouncement(federation.id, coord278Cookie);
+    await upload(cascaded.id);
+    const federationDeleted = await app.inject({
+      method: "DELETE",
+      url: `/api/federations/${federation.id}`,
+      headers: { cookie: adminCookie },
+    });
+    expect(federationDeleted.statusCode).toBe(204);
+    expect(fs.existsSync(attachmentFilePath(cascaded.id))).toBe(false);
   });
 });
 
