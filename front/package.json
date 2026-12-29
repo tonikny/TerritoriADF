@@ -16,7 +16,7 @@
     "@fontsource/barlow": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-query": "^5.108.8",
+    "@tanstack/react-query": "^5.108.10",
     "@territoriadf/contracts": "*",
     "@turf/area": "^7.5.1",
     "@turf/circle": "^7.5.1",
@@ -48,7 +48,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "jsdom": "^31.3.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4",
+    "vite": "^8.4.6",
     "vite-plugin-mkcert": "^2.0.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
