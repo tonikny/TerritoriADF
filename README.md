@@ -29,6 +29,10 @@ TerritoriADF reuneix en una sola aplicació el que una ADF necessita per tenir c
 - **Mapa i hidrants** — Consulta la xarxa d'hidrants, crea'n de nous o edita'ls, i comparteix un enllaç a qualsevol punt. Amb límits territorials, capes base, relleu 3D i cerca ràpida.
 - **Incidències** — Registra incidències als hidrants i decideix qui les pot veure: tothom, només les ADF o només la teva.
 - **Seguiment d'unitats** — Segueix en temps real la posició de les unitats al mapa. Cada ADF decideix si comparteix el seu seguiment amb les altres.
+- **Agenda i tasques** — Calendari mensual, vista setmanal i properes activitats amb recordatoris per Telegram, i una llista de tasques de l'ADF.
+- **Federacions i comunicats** — Comunicats de la federació amb destinataris múltiples, adjunts PDF o imatge, marques de llegit, ràtio de lectura per ADF i avís per Telegram.
+- **Mesura i rumb** — Mesura distàncies i orientació sobre el mapa amb extrems GPS, i consulta la distància i el rumb a qualsevol hidrant o incidència.
+- **Mapa offline** — Descarrega les tessel·les del mapa d'una ADF per consultar-les sense connexió.
 - **Avisos per Telegram** — Cada ADF pot connectar el seu bot i rebre avisos al grup quan hi ha una incidència o quan es crea o s'edita un hidrant.
 - **Rutes i exportació** — Calcula com arribar a un hidrant i exporta els canvis a OpenStreetMap, o prepara'ls per importar-los amb JOSM.
 - **Rols i permisos** — Admin, coordinador, voluntari i consulta pública, cadascú amb el que li toca.
