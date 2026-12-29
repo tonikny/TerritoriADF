@@ -1,32 +1,31 @@
-import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import { createDatabase, type DatabaseHandle } from "../../src/db/database.js";
 
-/** Amb WAL la BD viu en tres fitxers; s'han d'esborrar junts. */
-const DB_SUFFIXES = ["", "-wal", "-shm"];
-
 /**
  * Obre una BD temporal buida (sense migrar) per a un test.
  *
- * El nom porta el PID i un UUID, i el prefix `territoriadf-vitest` que exigeix
- * la barrera de seguretat de `tests/helpers/db.ts`.
+ * Cada fitxer té el seu propi directori temporal `territoriadf-vitest-*`, que és
+ * el prefix que exigeix la barrera de seguretat de `tests/helpers/db.ts`. La BD
+ * i el directori d'adjunts (al costat de la BD) viuen dins d'aquest directori.
  */
 export function openTempDatabase(label: string): { handle: DatabaseHandle; dbPath: string } {
-  const dbPath = path.join(os.tmpdir(), `territoriadf-vitest-${label}-${randomUUID()}.db`);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `territoriadf-vitest-${label}-`));
+  const dbPath = path.join(dir, "territoriadf.db");
   return { handle: createDatabase(dbPath), dbPath };
 }
 
-/** Tanca la connexió (si encara és oberta) i esborra la BD i els seus journals. */
+/** Tanca la connexió (si encara és oberta) i esborra el directori temporal sencer. */
 export function discardTempDatabase(handle: DatabaseHandle, dbPath: string): void {
   try {
     handle.close();
   } catch {
     // Ja tancada pel propi test.
   }
-  for (const suffix of DB_SUFFIXES) {
-    fs.rmSync(`${dbPath}${suffix}`, { force: true });
+  const dir = path.dirname(dbPath);
+  if (path.basename(dir).startsWith("territoriadf-vitest-")) {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }

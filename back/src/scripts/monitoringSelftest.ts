@@ -21,6 +21,7 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     blocked1h: 0,
     staleOsmErrors: 0,
     minutesSinceTick: 1,
+    storageBytes: 0,
     mqttDown: false,
     newIssues5m: 0,
     newIssueOccurrences5m: 0,

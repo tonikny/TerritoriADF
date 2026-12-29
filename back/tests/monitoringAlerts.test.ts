@@ -41,6 +41,7 @@ function snapshot(overrides: Partial<AlertSnapshot> = {}): AlertSnapshot {
     blocked1h: 0,
     staleOsmErrors: 0,
     minutesSinceTick: 1,
+    storageBytes: 0,
     mqttDown: false,
     newIssues5m: 0,
     newIssueOccurrences5m: 0,
@@ -425,6 +426,16 @@ describe("digest", () => {
 
     expect(text).toContain("sense dades de peticions");
     expect(text).not.toContain("Ahir: 0 peticions");
+  });
+
+  it("inclou la mida dels adjunts i el total de dades al digest", () => {
+    expect(digestText(AT)).toContain("Adjunts: 0 fitxers");
+  });
+
+  it("avisa quan les dades s'acosten al límit de Telegram", () => {
+    const result = evaluate(snapshot({ storageBytes: 45 * 1024 * 1024 }), {});
+    expect(result.messages.map((message) => message.key)).toEqual(["storage_near_limit"]);
+    expect(result.messages[0]?.text).toContain("45,0 MB");
   });
 
   it("el p95 és el de les rutes de lectura, sense <unmatched> ni <other>", () => {

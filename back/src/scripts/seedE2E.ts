@@ -79,6 +79,8 @@ export function prepareE2EDatabase(dbPath = process.env.DB_PATH): string {
   for (const suffix of DB_SUFFIXES) {
     fs.rmSync(`${resolved}${suffix}`, { force: true });
   }
+  // Els adjunts dels comunicats viuen al costat de la BD (ADR 0041).
+  fs.rmSync(path.join(path.dirname(resolved), "attachments"), { recursive: true, force: true });
 
   const handle = createDatabase(resolved);
   try {

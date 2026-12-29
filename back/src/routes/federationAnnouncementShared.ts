@@ -8,6 +8,10 @@ import {
 } from "../db/repositories/federationAnnouncementsRepository.js";
 import { BadRequestError, NotFoundError } from "../errors.js";
 import { decodeAttachment } from "../services/federationAttachments.js";
+import {
+  removeAttachmentFile,
+  writeAttachmentFile,
+} from "../services/federationAttachmentStore.js";
 
 export const announcementParamsSchema = z.object({
   id: z.coerce.number().int().positive(),
@@ -45,6 +49,31 @@ export function decodedAttachment(attachment: { mime_type: string; data_base64: 
     throw new BadRequestError(decoded.error);
   }
   return decoded;
+}
+
+/**
+ * Desa el fitxer de l'adjunt (escriptura atòmica) i les seves metadades. Si la
+ * BD falla, el fitxer es retira perquè no quedi orfe.
+ */
+export function saveAnnouncementAttachment(
+  announcementId: string,
+  attachment: { filename: string; mime_type: string },
+  bytes: Buffer,
+  timestamp: string,
+): void {
+  writeAttachmentFile(announcementId, bytes);
+  try {
+    FederationAnnouncementsRepository.upsertAnnouncementAttachment({
+      announcement_id: announcementId,
+      filename: attachment.filename,
+      mime_type: attachment.mime_type,
+      size: bytes.length,
+      uploaded_at: timestamp,
+    });
+  } catch (err) {
+    removeAttachmentFile(announcementId);
+    throw err;
+  }
 }
 
 export function findAnnouncementOrThrow(federationId: number, announcementId: string) {

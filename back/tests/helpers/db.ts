@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import bcrypt from "bcryptjs";
 import type { AdfBoundaryFeature } from "@territoriadf/contracts/adfs";
 
@@ -28,13 +30,20 @@ import {
  * `src/db/index.ts` apuntaria a `back/data/territoriadf.db` i `resetWorld()`
  * esborraria la BD real. Millor fallar el test que tocar dades de desenvolupament.
  */
-const configuredDbPath = process.env.DB_PATH;
-if (!configuredDbPath || !configuredDbPath.includes("territoriadf-vitest")) {
-  throw new Error(
-    "La suite necessita DB_PATH apuntant a una BD temporal `territoriadf-vitest-*`; " +
-      `valor actual: ${configuredDbPath ?? "(sense definir)"}`,
-  );
-}
+const TEST_DB_DIR = (() => {
+  const configured = process.env.DB_PATH;
+  if (!configured || !configured.includes("territoriadf-vitest")) {
+    throw new Error(
+      "La suite necessita DB_PATH apuntant a una BD temporal `territoriadf-vitest-*`; " +
+        `valor actual: ${configured ?? "(sense definir)"}`,
+    );
+  }
+  const dir = path.dirname(configured);
+  if (!path.basename(dir).startsWith("territoriadf-vitest-")) {
+    throw new Error(`El directori de la BD de test no és temporal: ${dir}`);
+  }
+  return dir;
+})();
 
 /** Contrasenya única de tots els usuaris de test. */
 export const TEST_PASSWORD = "ProvaSegura123";
@@ -128,9 +137,11 @@ function seedStandardWorld(): void {
 
 /**
  * Deixa la BD com al principi en **una sola transacció**: cap test no pot veure
- * el món a mitges entre el reset i el seed.
+ * el món a mitges entre el reset i el seed. També buida el directori d'adjunts
+ * del test (al costat de la BD temporal).
  */
 export function resetWorld(): void {
+  fs.rmSync(path.join(TEST_DB_DIR, "attachments"), { recursive: true, force: true });
   db.transaction(() => {
     clearTables();
     seedStandardWorld();

@@ -6,6 +6,7 @@ import { AdfsRepository, type AdfInsert, type AdfRow } from "../db/repositories/
 import { BadRequestError } from "../errors.js";
 import { requireAuth, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
+import { removeAttachmentFiles } from "../services/federationAttachmentStore.js";
 import { adfIdParamsSchema, adfIdSchema } from "../utils/identifiers.js";
 import type { Adf } from "@territoriadf/contracts/adfs";
 
@@ -247,7 +248,7 @@ export function registerAdfRoutes(app: FastifyInstance): void {
         adfId,
         summary: `ADF ${adfId} «${target?.nom ?? "?"}» esborrada`,
       });
-      AdfsRepository.delete(adfId);
+      removeAttachmentFiles(AdfsRepository.delete(adfId));
       return reply.send({ success: true });
     },
   );

@@ -15,6 +15,7 @@ import { UsersRepository } from "../db/repositories/usersRepository.js";
 import { BadRequestError, ConflictError, NotFoundError } from "../errors.js";
 import { requireAuth, requirePermission } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
+import { removeAttachmentFiles } from "../services/federationAttachmentStore.js";
 import { seesAllAnnouncements } from "./federationAnnouncementShared.js";
 
 const idParamsSchema = z.object({ id: z.coerce.number().int().positive() });
@@ -155,7 +156,9 @@ export function registerFederationRoutes(app: FastifyInstance): void {
       const { nom, adf_ids } = request.body;
 
       if (adf_ids !== undefined) {
-        FederationRepository.setAdfs(existing.id, validatedAdfIds(adf_ids, existing.id));
+        removeAttachmentFiles(
+          FederationRepository.setAdfs(existing.id, validatedAdfIds(adf_ids, existing.id)),
+        );
       }
 
       if (nom !== undefined && nom !== existing.nom) {
@@ -196,7 +199,7 @@ export function registerFederationRoutes(app: FastifyInstance): void {
         adfId: null,
         summary: `Federació «${existing.nom}» esborrada`,
       });
-      FederationRepository.delete(existing.id);
+      removeAttachmentFiles(FederationRepository.delete(existing.id));
       return reply.code(204).send();
     },
   );

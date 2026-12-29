@@ -22,6 +22,8 @@ export interface AlertSnapshot {
   staleOsmErrors: number;
   /** Minuts des de l'últim tick del buffer; `null` si encara no n'hi ha hagut. */
   minutesSinceTick: number | null;
+  /** Bytes de `back/data/` (BD, WAL i adjunts); `null` si no es pot mesurar. */
+  storageBytes: number | null;
   mqttDown: boolean;
   /** Fingerprints nous dels últims 5 min i les seves ocurrències. */
   newIssues5m: number;

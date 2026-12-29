@@ -1,7 +1,4 @@
 // Digest diari (i resum setmanal dels dilluns) i la mida de la BD.
-import fs from "node:fs";
-import path from "node:path";
-
 import { HidrantsRepository } from "../../db/repositories/hidrantsRepository.js";
 import { MonitoringRepository } from "../../db/repositories/monitoringRepository.js";
 import { telegramConfigured } from "../../utils/telegram.js";
@@ -9,6 +6,7 @@ import { defaultDeps, type ServiceDeps } from "../deps.js";
 import { panelUrl } from "../monitoring.js";
 import { mqttService } from "../mqtt.js";
 import { p95FromBuckets } from "../requestWindow.js";
+import { databaseBytes, storageStats } from "../storageStats.js";
 import { log } from "./alerts.js";
 import {
   DATE_FORMAT,
@@ -24,23 +22,6 @@ import {
 
 /** Hora local a partir de la qual surt el digest (mitja hora després del host). */
 export const DIGEST_MINUTE_OF_DAY = 9 * 60 + 30;
-
-/** Mida de la BD (i del WAL) per al digest: el creixement que es paga. */
-function databaseBytes(): number | null {
-  const pathToDb =
-    process.env.DB_PATH ?? path.resolve(import.meta.dirname, "../../data/territoriadf.db");
-  try {
-    let total = fs.statSync(pathToDb).size;
-    try {
-      total += fs.statSync(`${pathToDb}-wal`).size;
-    } catch {
-      // Sense WAL o amb el fitxer tancat: només compta el .db.
-    }
-    return total;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Desar la mida d'avui a `monitoring_meta` (`db_size:<day>`). El digest la
@@ -106,7 +87,8 @@ export function digestText(now: string): string {
   const ignoredNews = MonitoringRepository.countIgnoredWithNews();
   const osm = osmCounts();
   const staleErrors = HidrantsRepository.countSyncStatusOlderThan("ERROR", from24h);
-  const dbBytes = databaseBytes();
+  const storage = storageStats();
+  const dbBytes = storage.databaseBytes;
   const dbYesterday = MonitoringRepository.getMeta(`db_size:${yesterday}`);
   const growth =
     dbBytes !== null && dbYesterday !== null && Number(dbYesterday) > 0
@@ -135,6 +117,7 @@ export function digestText(now: string): string {
     dbBytes === null
       ? "BD: mida no disponible"
       : `BD: ${bytesText(dbBytes)}${growth === null ? "" : ` (${growth >= 0 ? "+" : ""}${growth.toFixed(1).replace(".", ",")} % en 24 h)`}`,
+    `Adjunts: ${intText(storage.attachmentCount)} fitxers (${bytesText(storage.attachmentBytes)})${storage.totalBytes === null ? "" : ` · Dades: ${bytesText(storage.totalBytes)}`}`,
     `Monitor: últim tick ${lastTick ? `fa ${Math.max(0, Math.round((Date.parse(now) - Date.parse(lastTick)) / 60_000))} min` : "encara no"}`,
     `Panell: ${escapeHtml(panelUrl())}`,
   ];

@@ -412,7 +412,7 @@ describe("claus CHECK (0020)", () => {
       .run();
     handle.sqlite
       .prepare(
-        "INSERT INTO federation_announcement_attachments (announcement_id, filename, mime_type, size, data) VALUES ('a1', 'cartell.pdf', 'application/pdf', 4, X'00')",
+        "INSERT INTO federation_announcement_attachments (announcement_id, filename, mime_type, size) VALUES ('a1', 'cartell.pdf', 'application/pdf', 4)",
       )
       .run();
 

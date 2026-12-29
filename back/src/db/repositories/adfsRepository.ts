@@ -100,11 +100,17 @@ export const AdfsRepository = {
     db.update(adfs).set({ tracking_shared: shared }).where(eq(adfs.id, id)).run();
   },
 
-  delete(id: number): void {
-    db.delete(adfs).where(eq(adfs.id, id)).run();
-    // Les destinatàries de la ADF cauen per la FK; els comunicats que s'han
-    // quedat sense cap ADF destinatària també s'esborren.
-    FederationAnnouncementsRepository.deleteAnnouncementsWithoutTargets();
+  /**
+   * Esborra l'ADF i, a la mateixa transacció, els comunicats que es queden sense
+   * destinatàries. Retorna els ids d'aquests comunicats perquè la ruta retiri els
+   * fitxers d'adjunt.
+   */
+  delete(id: number): string[] {
+    return db.transaction((tx) => {
+      tx.delete(adfs).where(eq(adfs.id, id)).run();
+      // Les destinatàries de la ADF cauen per la FK.
+      return FederationAnnouncementsRepository.deleteAnnouncementsWithoutTargets(tx);
+    });
   },
 
   /** Files associades que impedeixen esborrar una ADF. */

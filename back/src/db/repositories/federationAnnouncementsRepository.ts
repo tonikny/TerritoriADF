@@ -1,7 +1,8 @@
-import { and, asc, count, desc, eq, notExists, notInArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, notExists, notInArray } from "drizzle-orm";
 
 import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
 
+import type { Db } from "../database.js";
 import { db } from "../index.js";
 import {
   federationAnnouncementAdfs,
@@ -183,24 +184,32 @@ export const FederationAnnouncementsRepository = {
     );
   },
 
-  /** Esborra els comunicats destinats a ADFs concretes que s'han quedat sense cap. */
-  deleteAnnouncementsWithoutTargets(): number {
-    return (
-      db
-        .delete(federationAnnouncements)
-        .where(
-          and(
-            eq(federationAnnouncements.all_adfs, false),
-            notExists(
-              db
-                .select({ id: federationAnnouncementAdfs.announcement_id })
-                .from(federationAnnouncementAdfs)
-                .where(eq(federationAnnouncementAdfs.announcement_id, federationAnnouncements.id)),
-            ),
+  /**
+   * Esborra els comunicats destinats a ADFs concretes que s'han quedat sense cap,
+   * dins la transacció de qui crida. Retorna els ids esborrats perquè pugui
+   * treure els seus fitxers d'adjunt.
+   */
+  deleteAnnouncementsWithoutTargets(tx: Pick<Db, "select" | "delete">): string[] {
+    const ids = tx
+      .select({ id: federationAnnouncements.id })
+      .from(federationAnnouncements)
+      .where(
+        and(
+          eq(federationAnnouncements.all_adfs, false),
+          notExists(
+            tx
+              .select({ id: federationAnnouncementAdfs.announcement_id })
+              .from(federationAnnouncementAdfs)
+              .where(eq(federationAnnouncementAdfs.announcement_id, federationAnnouncements.id)),
           ),
-        )
-        .run().changes ?? 0
-    );
+        ),
+      )
+      .all()
+      .map((row) => row.id);
+    if (ids.length > 0) {
+      tx.delete(federationAnnouncements).where(inArray(federationAnnouncements.id, ids)).run();
+    }
+    return ids;
   },
 
   /** Marca un comunicat com a llegit per a l'usuari (idempotent: no sobreescriu la data). */
@@ -251,7 +260,7 @@ export const FederationAnnouncementsRepository = {
     );
   },
 
-  /** Crea o substitueix l'adjunt d'un comunicat. */
+  /** Crea o substitueix les metadades de l'adjunt d'un comunicat. */
   upsertAnnouncementAttachment(row: FederationAnnouncementAttachmentRow): void {
     db.insert(federationAnnouncementAttachments)
       .values({
@@ -259,7 +268,6 @@ export const FederationAnnouncementsRepository = {
         filename: row.filename,
         mime_type: row.mime_type,
         size: row.size,
-        data: row.data,
         uploaded_at: row.uploaded_at,
       })
       .onConflictDoUpdate({
@@ -268,7 +276,6 @@ export const FederationAnnouncementsRepository = {
           filename: row.filename,
           mime_type: row.mime_type,
           size: row.size,
-          data: row.data,
           uploaded_at: row.uploaded_at,
         },
       })
@@ -292,5 +299,14 @@ export const FederationAnnouncementsRepository = {
         .where(eq(federationAnnouncementAttachments.announcement_id, announcementId))
         .run().changes ?? 0
     );
+  },
+
+  /** Ids dels comunicats que tenen adjunt, per reconciliar els fitxers. */
+  findAnnouncementAttachmentIds(): string[] {
+    return db
+      .select({ announcement_id: federationAnnouncementAttachments.announcement_id })
+      .from(federationAnnouncementAttachments)
+      .all()
+      .map((row) => row.announcement_id);
   },
 };
