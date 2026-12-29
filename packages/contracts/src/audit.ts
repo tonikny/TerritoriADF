@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod.js";
 
 /** Entitats que poden tenir files a l'historial d'auditoria (llista única). */
 export const AUDIT_ENTITIES = [

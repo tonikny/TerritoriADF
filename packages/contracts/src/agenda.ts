@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod.js";
 
 /** Tipus d'activitat de l'agenda d'una ADF. */
 export const AGENDA_TIPUS = ["guardia", "formacio", "assemblea", "manteniment", "altre"] as const;
