@@ -14,6 +14,7 @@ import { flushLeafletCases } from "../../services/engineUsage.js";
 import { dayOf, subtractDays } from "../../services/monitoring/dates.js";
 import { monitorHealth } from "../../services/monitoringAlerts.js";
 import { p95FromBuckets } from "../../services/requestWindow.js";
+import { storageStats } from "../../services/storageStats.js";
 import { dailySeries, monitoringGuard, NO_STORE } from "./shared.js";
 
 const overviewQuery = z.object({
@@ -95,6 +96,7 @@ export function registerOverviewRoutes(
         }),
       );
 
+      const storage = storageStats();
       const body: MonitoringOverview = {
         days,
         from,
@@ -126,6 +128,12 @@ export function registerOverviewRoutes(
         users,
         leaflet: MonitoringRepository.engineUsage(from, today),
         monitor: monitorHealth(),
+        storage: {
+          database_bytes: storage.databaseBytes,
+          attachment_count: storage.attachmentCount,
+          attachment_bytes: storage.attachmentBytes,
+          total_bytes: storage.totalBytes,
+        },
       };
 
       return reply.headers(NO_STORE).send(body);

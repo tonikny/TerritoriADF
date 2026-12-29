@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod.js";
 
 // --- Enums (Zod és la font única: valida al backend i tipa al frontend) ---
 

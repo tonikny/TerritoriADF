@@ -23,6 +23,11 @@ export function clockText(iso: string | null | undefined): string {
   });
 }
 
+/** Mida en MB amb una decimal i coma: «1,5 MB». */
+export function bytesText(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
 /** Durada en mil·lisegons, arrodonida: «12 ms». */
 export function msText(ms: number): string {
   return `${Math.round(ms)} ms`;

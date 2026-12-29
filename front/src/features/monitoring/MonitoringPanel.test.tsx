@@ -61,6 +61,12 @@ const fixtures = vi.hoisted(() => {
         host_series: "ok",
         proxy_trusted: true,
       },
+      storage: {
+        database_bytes: 10_485_760,
+        attachment_count: 7,
+        attachment_bytes: 1_572_864,
+        total_bytes: 12_058_624,
+      },
     },
     issue: {
       id: 1,
@@ -251,6 +257,9 @@ describe("MonitoringPanel", () => {
     expect(screen.getByText("GET /api/hidrants")).toBeTruthy();
     // La taxa porta la seva base: les peticions d'API, no tot el tràfic.
     expect(screen.getByText(/118 peticions d'API/)).toBeTruthy();
+    // Els adjunts en fitxers: nombre i mida al panell.
+    expect(screen.getByText("Fitxers d'adjunts").parentElement?.textContent).toContain("7");
+    expect(screen.getByText("Mida dels adjunts").parentElement?.textContent).toContain("1,5 MB");
   });
 
   it("el resum passa els casos de Leaflet a una ràtio per cada 100 usuaris", () => {

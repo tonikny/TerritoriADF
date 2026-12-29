@@ -7,6 +7,7 @@ import { compactSelectClass } from "@/styles/uiStyles";
 import {
   agoText,
   barWidth,
+  bytesText,
   clockText,
   ENGINE_REASON_LABELS,
   msText,
@@ -81,6 +82,8 @@ export function MonitoringSummary() {
               <Metric label="Errors oberts" value={data.counters.open_issues} />
               <Metric label="Logins fallits" value={data.counters.failed_logins} />
               <Metric label="Bloquejos" value={data.counters.blocked_logins} />
+              <Metric label="Fitxers d'adjunts" value={data.storage.attachment_count} />
+              <Metric label="Mida dels adjunts" value={bytesText(data.storage.attachment_bytes)} />
             </div>
 
             <div className="text-xs text-muted leading-snug">

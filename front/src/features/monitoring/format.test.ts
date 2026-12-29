@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { agoText, barWidth, clockText, msText, perHundredText, rateText } from "./format";
+import {
+  agoText,
+  barWidth,
+  bytesText,
+  clockText,
+  msText,
+  perHundredText,
+  rateText,
+} from "./format";
 
 describe("formats del monitoratge", () => {
   it("deixa un guió quan no hi ha hora", () => {
@@ -27,6 +35,11 @@ describe("formats del monitoratge", () => {
     expect(msText(12.4)).toBe("12 ms");
     expect(rateText(1.28)).toBe("1,3 ‰");
     expect(rateText(0)).toBe("0,0 ‰");
+  });
+
+  it("formata bytes en MB amb coma decimal", () => {
+    expect(bytesText(0)).toBe("0,0 MB");
+    expect(bytesText(1_572_864)).toBe("1,5 MB");
   });
 
   it("passa els casos de Leaflet a una ràtio per cada 100 usuaris", () => {

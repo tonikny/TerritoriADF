@@ -223,6 +223,18 @@ export interface MonitoringMonitorHealth {
   proxy_trusted: boolean;
 }
 
+/** Mida de les dades del servei: BD, WAL i fitxers d'adjunts. */
+export interface MonitoringStorage {
+  /** BD i WAL; `null` si no es pot mesurar. */
+  database_bytes: number | null;
+  /** Fitxers d'adjunts de comunicats al directori d'adjunts. */
+  attachment_count: number;
+  /** Bytes de tots els fitxers d'adjunts. */
+  attachment_bytes: number;
+  /** BD i WAL més adjunts; `null` si no es pot mesurar la BD. */
+  total_bytes: number | null;
+}
+
 /** Resposta de `GET /api/monitoring/overview?days=7|30`. */
 export interface MonitoringOverview {
   days: number;
@@ -245,6 +257,8 @@ export interface MonitoringOverview {
   leaflet: MonitoringLeafletCase[];
   /** Salut del propi monitor: últim tick, digest, retenció i alertes. */
   monitor: MonitoringMonitorHealth;
+  /** Ocupació de `back/data/`: BD, WAL i fitxers d'adjunts. */
+  storage: MonitoringStorage;
 }
 
 /** Resposta de `GET /api/monitoring/issues`. */

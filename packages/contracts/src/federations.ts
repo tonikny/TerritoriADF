@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod.js";
 import type { FederationRole } from "./permissions.js";
 
 /** Federació d'ADFs (normalment una comarca). */

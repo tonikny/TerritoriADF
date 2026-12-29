@@ -18,6 +18,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "../src/db/index.js";
 import { MonitoringRepository } from "../src/db/repositories/monitoringRepository.js";
 import {
+  removeAttachmentFile,
+  writeAttachmentFile,
+} from "../src/services/federationAttachmentStore.js";
+import {
   accessEvents,
   monitoringEvents,
   monitoringIssues,
@@ -217,6 +221,26 @@ describe("overview", () => {
 
     // Salut del monitor: la IP del registre només és la del client amb `TRUST_PROXY`.
     expect(body.monitor.proxy_trusted).toBe(config.TRUST_PROXY);
+  });
+
+  it("inclou el nombre i la mida dels fitxers d'adjunts", async () => {
+    writeAttachmentFile("prova-adjunt", Buffer.alloc(1234));
+    try {
+      const response = await app.inject({
+        method: "GET",
+        url: "/api/monitoring/overview?days=7",
+        headers: { cookie: adminCookie },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const { storage } = response.json<MonitoringOverview>();
+      expect(storage.attachment_count).toBe(1);
+      expect(storage.attachment_bytes).toBe(1234);
+      expect(storage.database_bytes).toBeGreaterThan(0);
+      expect(storage.total_bytes).toBe((storage.database_bytes ?? 0) + 1234);
+    } finally {
+      removeAttachmentFile("prova-adjunt");
+    }
   });
 
   it("accepta la finestra de 30 dies", async () => {
