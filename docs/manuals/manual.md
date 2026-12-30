@@ -1,11 +1,11 @@
 # Manual d'ús
 
-Aquest manual explica com fer servir TerritoriADF: el mapa, els hidrants, les incidències, l'agenda i el seguiment.
+Aquest manual explica com fer servir TerritoriADF: el mapa, els hidrants, les incidències, els punts d'interès, l'agenda i el seguiment.
 
 **Què pots fer**
 
 - Veure el mapa d'una ADF i moure't per la zona.
-- Consultar els hidrants i les incidències.
+- Consultar els hidrants, les incidències i els punts d'interès.
 - Consultar l'agenda de la teva ADF i, si et toca, gestionar-ne les activitats.
 - Canviar el mapa base, les capes i la mida del text.
 - Instal·lar-ho com una app al mòbil.
@@ -16,7 +16,7 @@ Aquest manual explica com fer servir TerritoriADF: el mapa, els hidrants, les in
 
 1. Obre l'adreça de la instància al navegador. Te la pot donar qualsevol persona que faci servir l'app.
 2. A la pestanya **ADF**, tria l'ADF que vols consultar a la llista desplegable.
-3. El mapa carrega els hidrants i les incidències públiques d'aquella ADF.
+3. El mapa carrega els hidrants i les incidències públiques d'aquella ADF. Amb sessió, també carrega els punts d'interès de l'ADF i els compartits amb totes les ADFs.
 
 No cal iniciar sessió. La pestanya **Seguiment** et demanarà un compte; no el necessites per consultar el mapa.
 
@@ -29,7 +29,7 @@ No cal iniciar sessió. La pestanya **Seguiment** et demanarà un compte; no el 
 
 Pestanyes: **ADF**, **Agenda**, **Seguiment**, **Informes** i **Més**. Dins **Més** hi tens **Usuaris**, **Federació** (si en formes part o ets qui la gestiona), **Ajustos** i **Ajuda**. Sense sessió, **Agenda** no surt i **Seguiment** et demanarà un compte.
 
-Quan obres un hidrant o una incidència, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
+Quan obres un hidrant, una incidència o un punt d'interès, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
 
 ---
 
@@ -37,8 +37,8 @@ Quan obres un hidrant o una incidència, el contingut del panell canvia per la s
 
 - **Zoom:** botons `+` i `−`, o els dits (pinça) al mòbil.
 - **Moure't:** arrossega el mapa.
-- **Capes** (icona de capes, a dalt a la dreta): mapa base (OpenStreetMap, OpenTopoMap, Raster IGN, Ortoimagen IGN), superposicions tècniques (risc d'incendi, perill, probabilitat d'ignició, biomassa) i què es veu (hidrants i incidències). Amb el motor MapLibre també hi ha **Relleu 3D** i el seu botó **x2**.
-- **Mesura i rumb** (icona de regla, a dalt a la dreta): toca el mapa per marcar l'inici i torna-hi per marcar el final. Al panell petit surt la distància i l'orientació en graus (0° = nord, 90° = est). El botó de GPS de cada fila posa aquell extrem a la teva posició, la paperera esborra els dos punts i la X tanca la mesura. Amb el GPS actiu, la fitxa d'un hidrant i la d'una incidència també diu a quina distància i en quin rumb tens el punt, i la xifra es mou mentre camines. Al teclat, `Esc` tanca la mesura i `Supr` esborra els punts.
+- **Capes** (icona de capes, a dalt a la dreta): mapa base (OpenStreetMap, OpenTopoMap, Raster IGN, Ortoimagen IGN), superposicions tècniques (risc d'incendi, perill, probabilitat d'ignició, biomassa) i **Nodes** (hidrants, incidències, punts d'interès amb la casella **Títols** i posicions OwnTracks). Amb el motor MapLibre també hi ha **Relleu 3D** i el seu botó **x2**.
+- **Mesura i rumb** (icona de regla, a dalt a la dreta): toca el mapa per marcar l'inici i torna-hi per marcar el final. Al panell petit surt la distància i l'orientació en graus (0° = nord, 90° = est). El botó de GPS de cada fila posa aquell extrem a la teva posició, la paperera esborra els dos punts i la X tanca la mesura. Amb el GPS actiu, la fitxa d'un hidrant, d'una incidència i d'un punt d'interès també diu a quina distància i en quin rumb tens el punt, i la xifra es mou mentre camines. Al teclat, `Esc` tanca la mesura i `Supr` esborra els punts.
 - **Pantalla completa:** amplia el mapa a tota la pantalla. Es torna a prémer per sortir.
 - **Escala i zoom** es mostren a baix a l'esquerra.
 
@@ -95,11 +95,12 @@ Si una incidència no surt al mapa, no és pública per a aquesta ADF. Les incid
 
 ## 7. Buscar a les llistes (Informes) {#buscar-llistes}
 
-La pestanya **Informes** té dues llistes plegables: **Hidrants** i **Incidències**.
+La pestanya **Informes** té tres llistes plegables: **Hidrants**, **Incidències** i **Punts d'interès**.
 
 - A **Hidrants** pots escriure a **Cerca per carrer/barri...** i filtrar per estat.
 - A **Incidències** pots filtrar per estat i per prioritat.
-- Toca qualsevol fila per obrir aquell hidrant o aquella incidència al mapa.
+- Amb sessió, a **Punts d'interès** pots cercar per títol o descripció.
+- Toca qualsevol fila per obrir aquell hidrant, aquella incidència o aquell punt d'interès al mapa.
 
 ---
 
@@ -161,7 +162,7 @@ L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
 ## 10. Privacitat i límits {#privacitat-limits}
 
 - Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda i filtre dels comunicats) i l'ADF que has triat.
-- Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències ni veure dades privades de les ADFs.
+- Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències o punts d'interès ni veure dades privades de les ADFs (els punts d'interès no surten sense sessió).
 - Les posicions de les unitats no són públiques i no surten sense sessió.
 - La primera visita i les dades noves necessiten connexió. Les dades de l'ADF ja carregades i el mapa baixat es poden consultar sense connexió.
 
@@ -300,6 +301,21 @@ El camp de visibilitat surt en gris: les teves incidències es queden a la teva 
 
 ---
 
+## Punts d'interès {#punts-interes}
+
+<!-- min: voluntari -->
+
+Els punts d'interès són anotacions de servei al mapa (aigua, trobada, zona de càrrega, risc, taller…). No són hidrants ni incidències i no van a OpenStreetMap.
+
+1. **Crear-ne un:** fes **clic dret** o **pulsació llarga** al punt del mapa i tria **Punt d'interès**. Escriu un **títol**, tria una **icona** de la graella, afegeix una descripció si cal i prem **Crea el punt**. Només es pot crear dins del límit de la teva ADF.
+2. **Veure'ls:** surten com una rodona blanca amb la icona a dins i una punta. A **Capes → Nodes** pots amagar-los o marcar **Títols** per veure el nom per damunt de la rodona. Toca'n un per obrir la fitxa.
+3. **Compartir i navegar:** a la fitxa tens **Compartir ubicació** (enllaç amb el punt obert), **Mostra ruta** i **Obre a l'app de mapes**.
+4. **Editar-lo:** prem el llapis, canvia el que calgui i, si ho necessites, arrossega el marcador fins a la posició correcta. Prem **Guardar**. Si tanques amb canvis sense desar, l'app t'avisa.
+5. **Esborrar-lo:** a l'edició, prem **Esborrar punt** i confirma. El botó surt per als punts que has creat tu; també el pot esborrar qui gestiona la teva ADF.
+6. **Visibilitat:** per defecte és **🔒 Només la pròpia ADF**. Si la teva ADF t'ha donat permís per compartir, al formulari també pots triar **👥 Totes les ADFs**. Els punts compartits d'una altra ADF surten al mapa, però no els pots editar.
+
+---
+
 ## 18. Visibilitat de les incidències {#visibilitat-incidencies}
 
 <!-- min: coordinador -->
@@ -398,7 +414,7 @@ L'esborrat queda pendent de publicar a OpenStreetMap; no has de fer res més.
 
 <!-- min: coordinador -->
 
-1. A **Informes**, obre **Hidrants** o **Incidències** i filtra el que vulguis.
+1. A **Informes**, obre **Hidrants**, **Incidències** o **Punts d'interès** i cerca o filtra el que vulguis.
 2. Prem el botó **PDF** al costat del filtre.
 
 El PDF porta el nom de l'ADF, el filtre aplicat, el total i la llista. Serveix per imprimir la revisió anual o per portar-la al camp.

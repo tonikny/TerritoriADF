@@ -92,6 +92,7 @@ export function buildTabs({
           <InformesTab
             features={features}
             puntInteresFeatures={puntInteresFeatures}
+            hasSession={hasSession}
             onSelectNode={onSelectNode}
             onSelectIncidencia={onSelectIncidencia}
             onSelectPuntInteres={onSelectPuntInteres}

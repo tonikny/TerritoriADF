@@ -15,12 +15,14 @@ import { useIncidenciaReport } from "@/features/incidencies/useIncidencies";
 export function InformesTab({
   features,
   puntInteresFeatures,
+  hasSession,
   onSelectNode,
   onSelectIncidencia,
   onSelectPuntInteres,
 }: {
   features: HidrantFeature[];
   puntInteresFeatures: PuntInteresFeature[];
+  hasSession: boolean;
   onSelectNode?: ((feature: HidrantFeature) => void) | undefined;
   onSelectIncidencia?: ((feature: IncidenciaFeature) => void) | undefined;
   onSelectPuntInteres?: ((feature: PuntInteresFeature) => void) | undefined;
@@ -39,9 +41,11 @@ export function InformesTab({
       <CollapsibleSection title="Incidències" count={incidenciaFilters.filtered.length}>
         <IncidenciaList filters={incidenciaFilters} onSelectIncidencia={onSelectIncidencia} />
       </CollapsibleSection>
-      <CollapsibleSection title="Punts d'interès" count={puntInteresFilters.filtered.length}>
-        <PuntInteresList filters={puntInteresFilters} onSelectPuntInteres={onSelectPuntInteres} />
-      </CollapsibleSection>
+      {hasSession && (
+        <CollapsibleSection title="Punts d'interès" count={puntInteresFilters.filtered.length}>
+          <PuntInteresList filters={puntInteresFilters} onSelectPuntInteres={onSelectPuntInteres} />
+        </CollapsibleSection>
+      )}
     </div>
   );
 }

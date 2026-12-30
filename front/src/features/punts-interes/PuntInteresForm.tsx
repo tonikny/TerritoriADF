@@ -1,5 +1,4 @@
-import type React from "react";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { toast } from "react-toastify";
 import { can } from "@territoriadf/contracts/permissions";
 import type {
@@ -47,8 +46,14 @@ export function PuntInteresForm({
   const { create, update, remove } = usePuntsInteres();
   const canPublish = can(user?.permissions, "publish_punt_interes");
   const canDelete =
-    can(user?.permissions, "delete_punt_interes") &&
-    (can(user?.permissions, "delete_any_punt_interes") || punt?.properties.creat_per === user?.id);
+    punt !== undefined &&
+    !!user &&
+    can(user.permissions, "delete_punt_interes") &&
+    (user.role === "admin" ||
+      (user.adf_id !== null &&
+        user.adf_id === punt.properties.adf_id &&
+        (can(user.permissions, "delete_any_punt_interes") ||
+          punt.properties.creat_per === user.id)));
   const isEdit = punt !== undefined;
   const [titol, setTitol] = useState(punt?.properties.titol ?? "");
   const [descripcio, setDescripcio] = useState(punt?.properties.descripcio ?? "");
@@ -79,7 +84,7 @@ export function PuntInteresForm({
     onClose();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!titol.trim()) {
       setError("Escriu un títol per al punt d'interès.");
@@ -88,25 +93,19 @@ export function PuntInteresForm({
     setError(null);
     setBusy(true);
     try {
+      const payload = {
+        titol: titol.trim(),
+        descripcio: descripcio.trim() || null,
+        icona,
+        lat,
+        lon,
+        ...(canPublish ? { visibilitat } : {}),
+      };
       if (isEdit) {
-        await update(punt.id, punt.properties.adf_id, {
-          titol: titol.trim(),
-          descripcio: descripcio.trim() || null,
-          icona,
-          lat,
-          lon,
-          ...(canPublish ? { visibilitat } : {}),
-        });
+        await update(punt.id, punt.properties.adf_id, payload);
         toast.success("Punt d'interès actualitzat");
       } else {
-        await create({
-          titol: titol.trim(),
-          descripcio: descripcio.trim() || null,
-          icona,
-          lat,
-          lon,
-          ...(canPublish ? { visibilitat } : {}),
-        });
+        await create(payload);
         toast.success("Punt d'interès creat");
       }
       onClose();
@@ -241,7 +240,7 @@ export function PuntInteresForm({
         </button>
       </div>
 
-      {isEdit && canDelete && punt && (
+      {punt && canDelete && (
         <div className={`p-2 ${roleSurfaceClass("coord")}`}>
           <button
             type="button"

@@ -77,17 +77,24 @@ export function useMapDeepLinks({
     if (existing) {
       handledPunt.current = puntId;
       selectPuntInteres(existing);
+    }
+  }, [puntId, puntInteresFeatures, selectPuntInteres]);
+
+  // La petició de detall no s'ha de cancel·lar quan arriba la llista: si no,
+  // un enllaç `?punt=` obert mentre la llista encara carrega es perdria.
+  useEffect(() => {
+    if (!puntId || handledPunt.current === puntId) {
       return;
     }
-    handledPunt.current = puntId;
     let cancelled = false;
     void fetchPuntInteres(puntId).then((feature) => {
-      if (!cancelled && feature) {
+      if (!cancelled && feature && handledPunt.current !== puntId) {
+        handledPunt.current = puntId;
         selectPuntInteres(feature);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [puntId, puntInteresFeatures, fetchPuntInteres, selectPuntInteres]);
+  }, [puntId, fetchPuntInteres, selectPuntInteres]);
 }
