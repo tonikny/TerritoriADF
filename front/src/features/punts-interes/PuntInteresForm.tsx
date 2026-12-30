@@ -9,6 +9,7 @@ import type {
 } from "@territoriadf/contracts/puntsInteres";
 
 import { useAuth } from "@/contexts/AuthContext";
+import { usePreventLeave } from "@/hooks/usePreventLeave";
 import { CoordinatesLabel } from "@/shared/ui/CoordinatesLabel";
 import { ActionGlyph } from "@/shared/ui/Glyphs";
 import {
@@ -55,6 +56,26 @@ export function PuntInteresForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const hasChanges =
+    isEdit &&
+    (titol !== punt.properties.titol ||
+      descripcio !== (punt.properties.descripcio ?? "") ||
+      icona !== punt.properties.icona ||
+      (canPublish && visibilitat !== punt.properties.visibilitat) ||
+      lat !== punt.properties.lat ||
+      lon !== punt.properties.lon);
+  usePreventLeave(hasChanges);
+
+  const handleCancel = () => {
+    if (
+      hasChanges &&
+      !window.confirm("Hi ha canvis sense desar. Si tanques ara, es perdran. Vols continuar?")
+    ) {
+      return;
+    }
+    onClose();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -113,19 +134,22 @@ export function PuntInteresForm({
   };
 
   return (
+    // Els clics del formulari no han d'arribar al mapa ni al panell.
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- el clic no fa cap acció, només atura la propagació
     <form
       noValidate
       onSubmit={(e) => {
         void handleSubmit(e);
       }}
+      onClick={(e) => e.stopPropagation()}
       className="flex flex-col gap-2 px-2"
     >
-      <CoordinatesLabel lat={lat} lon={lon} />
       {isEdit && (
-        <p className="text-xs text-muted">
-          Pots arrossegar el marcador del mapa per moure el punt.
-        </p>
+        <div className="text-sm flex flex-col gap-1 rounded-lg text-center text-ink bg-accent px-2 py-1">
+          Pots arrossegar el marcador per corregir la ubicació del punt d'interès
+        </div>
       )}
+      <CoordinatesLabel lat={lat} lon={lon} />
 
       <label className="text-sm text-muted">
         Títol del punt d'interès:
@@ -143,20 +167,31 @@ export function PuntInteresForm({
       </label>
       {error && <p className="text-xs text-alert">{error}</p>}
 
-      <label className="text-sm text-muted">
-        Icona:
-        <select
-          value={icona}
-          onChange={(e) => setIcona(e.target.value as PuntInteresIcona)}
-          className={selectClass}
-        >
+      <fieldset className="m-0 p-0 border-0">
+        <legend className="text-sm text-muted mb-1">Icona:</legend>
+        <div className="grid grid-cols-6 gap-1">
           {ICONES_PUNT_INTERES.map((i) => (
-            <option key={i.value} value={i.value}>
-              {i.value} {i.label}
-            </option>
+            <label
+              key={i.value}
+              title={i.label}
+              className={`flex h-9 cursor-pointer items-center justify-center rounded-lg border text-lg focus-within:ring-2 focus-within:ring-primary ${
+                icona === i.value ? "border-primary bg-primary/10" : "border-border bg-white"
+              }`}
+            >
+              <input
+                type="radio"
+                name="punt-interes-icona"
+                value={i.value}
+                checked={icona === i.value}
+                onChange={() => setIcona(i.value)}
+                className="sr-only"
+                aria-label={i.label}
+              />
+              <span aria-hidden="true">{i.value}</span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
 
       <label className="text-sm text-muted">
         Descripció:
@@ -199,7 +234,7 @@ export function PuntInteresForm({
         >
           {busy ? "Desant..." : isEdit ? "Guardar" : "Crea el punt"}
         </button>
-        <button type="button" onClick={onClose} className={`${secondaryButtonClass} flex-1`}>
+        <button type="button" onClick={handleCancel} className={`${secondaryButtonClass} flex-1`}>
           Cancel·lar
         </button>
       </div>
@@ -215,7 +250,7 @@ export function PuntInteresForm({
             className={`${dangerButtonClass} disabled:opacity-70`}
           >
             <ActionGlyph name="trash" />
-            Esborra el punt
+            Esborrar punt
           </button>
         </div>
       )}

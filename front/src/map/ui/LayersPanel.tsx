@@ -200,9 +200,10 @@ export function LayersPanel({
                   <span>{layer.label}</span>
                 </label>
               ))}
+            </fieldset>
 
-              <div className="my-1 border-t border-soft" />
-
+            <fieldset className="m-0 mt-1 p-0 border-0 border-t border-soft pt-1.5">
+              <legend className={legendClass}>Nodes</legend>
               <label className={rowClass}>
                 <input
                   type="checkbox"
@@ -219,24 +220,24 @@ export function LayersPanel({
                 />
                 <span>Incidències</span>
               </label>
-              <label className={rowClass}>
-                <input
-                  type="checkbox"
-                  checked={puntsInteresVisible}
-                  onChange={(event) => onPuntsInteresVisibleChange(event.target.checked)}
-                />
-                <span>Punts d'interès</span>
-              </label>
-              {puntsInteresVisible && (
-                <label className="flex cursor-pointer items-center gap-2 py-0.5 pl-5 text-xs text-muted">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <label className={rowClass}>
+                  <input
+                    type="checkbox"
+                    checked={puntsInteresVisible}
+                    onChange={(event) => onPuntsInteresVisibleChange(event.target.checked)}
+                  />
+                  <span>Punts d'interès</span>
+                </label>
+                <label className={rowClass}>
                   <input
                     type="checkbox"
                     checked={puntsInteresTitols}
                     onChange={(event) => onPuntsInteresTitolsChange(event.target.checked)}
                   />
-                  <span>Mostra els títols</span>
+                  <span>Títols</span>
                 </label>
-              )}
+              </div>
               {canTrack && (
                 <label className={rowClass}>
                   <input

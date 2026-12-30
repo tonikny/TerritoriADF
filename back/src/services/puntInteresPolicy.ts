@@ -25,14 +25,14 @@ export function findPuntInteresOrThrow(id: string): PuntInteres {
  * Un punt el pot veure l'admin, l'ADF creadora o qualsevol sessió si és
  * `TOTES_ADFS`. Un d'ADF_PRIVADA d'una altra ADF no se'n revela l'existència.
  */
+function ownsOrAdmin(punt: PuntInteres, requester: PuntInteresRequester): boolean {
+  return (
+    requester.role === "admin" || (requester.adf_id !== null && punt.adf_id === requester.adf_id)
+  );
+}
+
 export function assertPuntInteresVisible(punt: PuntInteres, requester: PuntInteresRequester): void {
-  if (requester.role === "admin") {
-    return;
-  }
-  if (requester.adf_id !== null && punt.adf_id === requester.adf_id) {
-    return;
-  }
-  if (punt.visibilitat === "TOTES_ADFS") {
+  if (ownsOrAdmin(punt, requester) || punt.visibilitat === "TOTES_ADFS") {
     return;
   }
   throw new NotFoundError(NOT_FOUND_MESSAGE, "PUNT_INTERES_NOT_FOUND");
@@ -46,10 +46,7 @@ export function assertPuntInteresManageable(
   punt: PuntInteres,
   requester: PuntInteresRequester,
 ): void {
-  if (requester.role === "admin") {
-    return;
-  }
-  if (requester.adf_id !== null && punt.adf_id === requester.adf_id) {
+  if (ownsOrAdmin(punt, requester)) {
     return;
   }
   if (punt.visibilitat === "TOTES_ADFS") {

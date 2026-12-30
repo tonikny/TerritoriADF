@@ -55,7 +55,6 @@ export const puntInteresCreateSchema = z.object({
 export type PuntInteresCreate = z.infer<typeof puntInteresCreateSchema>;
 
 export const puntInteresUpdateSchema = z.object({
-  adf_id: z.coerce.number().int().positive().optional(),
   titol: z.string().trim().min(1).max(200).optional(),
   descripcio: z.string().max(2000).nullable().optional(),
   icona: puntInteresIconaSchema.optional(),

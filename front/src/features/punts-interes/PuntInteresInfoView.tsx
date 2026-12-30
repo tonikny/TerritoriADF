@@ -3,12 +3,7 @@ import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import { bearingLabel } from "@/map/core/bearing";
 import type { LatLon } from "@/map/core/types";
 import { NodeActions } from "@/shared/ui/NodeActions";
-import {
-  labelIcona,
-  emojiIcona,
-  labelVisibilitatPuntInteres,
-  emojiVisibilitatPuntInteres,
-} from "@/utils/puntInteresConstants";
+import { formatVisibilitatPuntInteres } from "@/utils/puntInteresConstants";
 import { getPuntInteresShareUrl } from "@/utils/urlParams";
 
 function formatDate(dateStr: string): string {
@@ -40,11 +35,7 @@ export function PuntInteresInfoView({
   const [lon, lat] = punt.geometry.coordinates;
   const ownLabel = ownPosition ? bearingLabel(ownPosition, { lat, lon }) : null;
   const rows: Array<[string, string]> = [
-    ["Icona", `${emojiIcona(p.icona)} ${labelIcona(p.icona)}`],
-    [
-      "Visibilitat",
-      `${emojiVisibilitatPuntInteres(p.visibilitat)} ${labelVisibilitatPuntInteres(p.visibilitat)}`,
-    ],
+    ["Visibilitat", formatVisibilitatPuntInteres(p.visibilitat)],
     ["Creada", formatDate(p.creat_at)],
     ["Actualitzada", formatDate(p.actualitzat_at)],
   ];

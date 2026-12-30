@@ -7,7 +7,6 @@ import { createTitle } from "@/components/panel/createTitle";
 import type { useMapSheet } from "@/features/map-view/useMapSheet";
 import type { LatLon } from "@/map/core/types";
 import { emojiPrioritatIncidencia } from "@/utils/incidenciaConstants";
-import { emojiIcona } from "@/utils/puntInteresConstants";
 
 import type { PanelNode } from "./types";
 
@@ -104,7 +103,7 @@ export function buildNodeSheet({
       canEditPuntInteres && (isAdmin || (userAdfId !== null && userAdfId === punt.adf_id));
     return {
       id: selectedPuntInteres.id,
-      title: `${emojiIcona(punt.icona)} ${punt.titol}`,
+      title: `${punt.icona} ${punt.titol}`,
       content: (
         <PuntInteresInfo
           key={selectedPuntInteres.id}

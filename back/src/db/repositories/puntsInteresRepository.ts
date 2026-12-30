@@ -67,7 +67,7 @@ export const PuntsInteresRepository = {
     actualitzatAt: string,
   ): PuntInteres | undefined {
     db.update(puntsInteres)
-      .set({ ...stripAdf(changes), actualitzat_at: actualitzatAt })
+      .set({ ...changes, actualitzat_at: actualitzatAt })
       .where(eq(puntsInteres.id, id))
       .run();
     return this.findById(id);
@@ -77,10 +77,3 @@ export const PuntsInteresRepository = {
     return db.delete(puntsInteres).where(eq(puntsInteres.id, id)).run().changes;
   },
 };
-
-/** L'ADF creadora no es canvia mai amb un PATCH. */
-function stripAdf(changes: Partial<PuntInteresUpdate>): Partial<PuntInteresUpdate> {
-  const copy = { ...changes };
-  delete copy.adf_id;
-  return copy;
-}

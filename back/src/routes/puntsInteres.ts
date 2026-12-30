@@ -31,7 +31,6 @@ import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
 
 const idParamsSchema = z.object({ id: z.string().min(1) });
-const adfQuerySchema = z.object({ adf: z.coerce.number().int().positive().optional() });
 
 export function registerPuntInteresRoutes(
   app: FastifyInstance,
@@ -96,7 +95,7 @@ export function registerPuntInteresRoutes(
       schema: {
         tags: ["punts-interes"],
         summary: "Crea un punt d'interès",
-        querystring: adfQuerySchema,
+        querystring: puntsInteresQuerySchema,
         body: puntInteresCreateSchema,
       },
     },
@@ -145,7 +144,7 @@ export function registerPuntInteresRoutes(
         tags: ["punts-interes"],
         summary: "Edita un punt d'interès",
         params: idParamsSchema,
-        querystring: adfQuerySchema,
+        querystring: puntsInteresQuerySchema,
         body: puntInteresUpdateSchema,
       },
     },
@@ -185,7 +184,7 @@ export function registerPuntInteresRoutes(
         tags: ["punts-interes"],
         summary: "Esborra un punt d'interès",
         params: idParamsSchema,
-        querystring: adfQuerySchema,
+        querystring: puntsInteresQuerySchema,
       },
     },
     async (request, reply) => {

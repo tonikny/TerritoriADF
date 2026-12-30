@@ -9,7 +9,6 @@ import type {
 
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { apiErrorMessage } from "@/shared/api/client";
 import { queryKeys, viewerKey } from "@/shared/query/keys";
 import {
   createPuntInteres,
@@ -96,10 +95,6 @@ export function usePuntsInteres() {
 
   return {
     features,
-    loading: adfId !== null && user !== null && (listQuery.isPending || listQuery.isFetching),
-    error: listQuery.error
-      ? apiErrorMessage(listQuery.error, "Error carregant els punts d'interès")
-      : null,
     getById: getPuntInteresById,
     create,
     update,

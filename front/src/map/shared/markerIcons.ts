@@ -7,7 +7,6 @@ import type {
 } from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
-import { emojiIcona } from "@/utils/puntInteresConstants";
 
 export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
 
@@ -60,7 +59,7 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
  * de la rodona (la punta del punt real).
  */
 export function puntInteresIcon(feature: PuntInteresFeature, showTitol = false): MarkerIcon {
-  const emoji = emojiIcona(feature.properties.icona);
+  const emoji = feature.properties.icona;
   const titol = showTitol ? feature.properties.titol : "";
   const width = titol ? Math.min(180, Math.max(28, Math.ceil(titol.length * 7) + 14)) : 28;
   const height = titol ? 48 : 28;
