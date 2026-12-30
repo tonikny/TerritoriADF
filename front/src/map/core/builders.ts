@@ -113,27 +113,40 @@ export function incidenciaMarkers(
   });
 }
 
+export interface PuntInteresMarkerOptions {
+  selectedId: string | null;
+  /** Punt en edició: només aquest es pot arrossegar. */
+  editingId: string | null;
+  draftPosition: LatLon | null;
+  showTitol: boolean;
+  onSelect: (feature: PuntInteresFeature) => void;
+  onDrag: (feature: PuntInteresFeature, position: LatLon) => void;
+}
+
 /**
  * Marcadors de punts d'interès. Es pinten per sobre d'hidrants i incidències
- * (zIndex 2); l'usuari ja rep la llista filtrada per la capa i el tipus.
+ * (zIndex 2). El punt en edició es pot arrossegar com una incidència.
  */
 export function puntInteresMarkers(
   features: readonly PuntInteresFeature[],
-  {
-    selectedId,
-    onSelect,
-  }: { selectedId: string | null; onSelect: (feature: PuntInteresFeature) => void },
+  { selectedId, editingId, draftPosition, showTitol, onSelect, onDrag }: PuntInteresMarkerOptions,
 ): MapMarkerSpec[] {
-  return features.map((feature) => ({
-    id: `punt-interes-${feature.id}`,
-    position: fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]),
-    icon: puntInteresIcon(feature),
-    label: `Punt d'interès ${feature.properties.titol}`,
-    selected: selectedId === feature.id,
-    ringClassName: HIDRANT_RING,
-    zIndex: 2,
-    onClick: () => onSelect(feature),
-  }));
+  return features.map((feature) => {
+    const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
+    const editingThis = editingId === feature.id;
+    return {
+      id: `punt-interes-${feature.id}`,
+      position: editingThis && draftPosition !== null ? draftPosition : origin,
+      icon: puntInteresIcon(feature, showTitol),
+      label: `Punt d'interès ${feature.properties.titol}`,
+      selected: selectedId === feature.id,
+      ringClassName: HIDRANT_RING,
+      zIndex: 2,
+      draggable: editingThis,
+      onClick: editingThis ? undefined : () => onSelect(feature),
+      onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,
+    };
+  });
 }
 
 /**

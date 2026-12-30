@@ -2,7 +2,6 @@ import type {
   PuntInteres,
   PuntInteresCreate,
   PuntInteresFeature,
-  PuntInteresTipus,
   PuntInteresUpdate,
 } from "@territoriadf/contracts/puntsInteres";
 
@@ -18,13 +17,9 @@ export function toPuntInteresFeature(punt: PuntInteres): PuntInteresFeature {
   };
 }
 
-export async function getPuntsInteres(
-  adfId: number,
-  tipus?: PuntInteresTipus | undefined,
-  signal?: AbortSignal,
-): Promise<PuntInteres[]> {
+export async function getPuntsInteres(adfId: number, signal?: AbortSignal): Promise<PuntInteres[]> {
   return request<PuntInteres[]>("/api/punts-interes", {
-    query: { adf: adfId, tipus },
+    query: { adf: adfId },
     signal,
   });
 }

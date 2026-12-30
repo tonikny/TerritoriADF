@@ -107,8 +107,8 @@ export function MapCanvas({
             onIncidenciesVisibleChange={layers.setIncidenciesVisible}
             puntsInteresVisible={layers.puntsInteresVisible}
             onPuntsInteresVisibleChange={layers.setPuntsInteresVisible}
-            puntInteresTipus={layers.puntInteresTipus}
-            onPuntInteresTipusChange={layers.setPuntInteresTipus}
+            puntsInteresTitols={layers.puntsInteresTitols}
+            onPuntsInteresTitolsChange={layers.setPuntsInteresTitols}
             trackingVisible={layers.trackingVisible}
             onTrackingVisibleChange={layers.setTrackingVisible}
             canTrack={canTrack}

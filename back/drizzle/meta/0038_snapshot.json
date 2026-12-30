@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "6dcc8cfa-b4da-48db-b26a-764093041aa0",
+  "id": "7673e249-cb5e-4bd1-af0c-1435a4159624",
   "prevId": "af6e3eac-6957-449c-96f0-b1ae104f434b",
   "tables": {
     "access_events": {
@@ -2211,8 +2211,8 @@
           "notNull": false,
           "autoincrement": false
         },
-        "tipus": {
-          "name": "tipus",
+        "icona": {
+          "name": "icona",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -2315,9 +2315,9 @@
           "name": "punts_interes_titol_check",
           "value": "length(trim(\"punts_interes\".\"titol\")) > 0"
         },
-        "punts_interes_tipus_check": {
-          "name": "punts_interes_tipus_check",
-          "value": "\"punts_interes\".\"tipus\" IN ('acces', 'aigua', 'carrega', 'trobada', 'taller', 'risc', 'altre')"
+        "punts_interes_icona_check": {
+          "name": "punts_interes_icona_check",
+          "value": "\"punts_interes\".\"icona\" IN ('💧', '🤝', '📦', '🛠️', '🛤️', '⚠️', '🚧', '🏠', '📡', '🚒', '🅿️', '📌')"
         },
         "punts_interes_visibilitat_check": {
           "name": "punts_interes_visibilitat_check",

@@ -49,6 +49,7 @@ export function useMapSheet({
   const [editing, setEditing] = useState(false);
   const [draftPosition, setDraftPosition] = useState<LatLon | null>(null);
   const [incidenciaDraftPosition, setIncidenciaDraftPosition] = useState<LatLon | null>(null);
+  const [puntInteresDraftPosition, setPuntInteresDraftPosition] = useState<LatLon | null>(null);
   const [createPosition, setCreatePosition] = useState<LatLon | null>(null);
   const [createForm, setCreateForm] = useState<CreateType>(null);
 
@@ -63,6 +64,7 @@ export function useMapSheet({
     setEditing(false);
     setDraftPosition(null);
     setIncidenciaDraftPosition(null);
+    setPuntInteresDraftPosition(null);
     setCreatePosition(null);
     setCreateForm(null);
   }, []);
@@ -155,6 +157,7 @@ export function useMapSheet({
     if (editing) {
       setDraftPosition(null);
       setIncidenciaDraftPosition(null);
+      setPuntInteresDraftPosition(null);
     }
     setEditing(!editing);
   }, [editing]);
@@ -205,10 +208,12 @@ export function useMapSheet({
     editing,
     draftPosition,
     incidenciaDraftPosition,
+    puntInteresDraftPosition,
     setEditing,
     toggleEditing,
     setDraftPosition,
     setIncidenciaDraftPosition,
+    setPuntInteresDraftPosition,
     selectNode,
     selectIncidencia,
     selectPuntInteres,

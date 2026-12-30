@@ -1,19 +1,27 @@
 import type {
-  PuntInteresTipus,
+  PuntInteresIcona,
   PuntInteresVisibilitat,
 } from "@territoriadf/contracts/puntsInteres";
 
 import type { IncidenciaOption } from "@/utils/incidenciaConstants";
 
-/** Tipus de punt d'interès amb la icona i l'etiqueta que es mostren a la UI. */
-export const TIPUS_PUNT_INTERES: IncidenciaOption<PuntInteresTipus>[] = [
-  { value: "acces", icon: "🛤️", label: "Accés" },
-  { value: "aigua", icon: "💧", label: "Punt d'aigua" },
-  { value: "carrega", icon: "📦", label: "Zona de càrrega" },
-  { value: "trobada", icon: "🤝", label: "Punt de trobada" },
-  { value: "taller", icon: "🛠️", label: "Taller" },
-  { value: "risc", icon: "⚠️", label: "Risc" },
-  { value: "altre", icon: "📌", label: "Altre" },
+/**
+ * Icones que l'usuari pot triar per a un punt d'interès. El valor és l'emoji
+ * (el mateix que valida el contracte); l'etiqueta només ajuda a triar-lo.
+ */
+export const ICONES_PUNT_INTERES: IncidenciaOption<PuntInteresIcona>[] = [
+  { value: "💧", label: "Aigua" },
+  { value: "🤝", label: "Trobada" },
+  { value: "📦", label: "Càrrega" },
+  { value: "🛠️", label: "Taller" },
+  { value: "🛤️", label: "Accés" },
+  { value: "⚠️", label: "Risc" },
+  { value: "🚧", label: "Obstacle" },
+  { value: "🏠", label: "Refugi" },
+  { value: "📡", label: "Comunicacions" },
+  { value: "🚒", label: "Vehicle" },
+  { value: "🅿️", label: "Aparcament" },
+  { value: "📌", label: "Altre" },
 ];
 
 export const VISIBILITATS_PUNT_INTERES: IncidenciaOption<PuntInteresVisibilitat>[] = [
@@ -21,12 +29,12 @@ export const VISIBILITATS_PUNT_INTERES: IncidenciaOption<PuntInteresVisibilitat>
   { value: "TOTES_ADFS", icon: "👥", label: "Totes les ADFs" },
 ];
 
-export function emojiTipusPuntInteres(tipus?: string | null): string {
-  return TIPUS_PUNT_INTERES.find((t) => t.value === tipus)?.icon ?? "📌";
+export function emojiIcona(value?: string | null): string {
+  return ICONES_PUNT_INTERES.find((i) => i.value === value)?.value ?? "📌";
 }
 
-export function labelTipusPuntInteres(tipus?: string | null): string {
-  return TIPUS_PUNT_INTERES.find((t) => t.value === tipus)?.label ?? tipus ?? "";
+export function labelIcona(value?: string | null): string {
+  return ICONES_PUNT_INTERES.find((i) => i.value === value)?.label ?? "Altre";
 }
 
 export function emojiVisibilitatPuntInteres(visibilitat?: string | null): string {

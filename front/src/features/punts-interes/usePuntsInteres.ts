@@ -35,7 +35,7 @@ export function usePuntsInteres() {
   const listQuery = useQuery({
     queryKey: queryKeys.puntsInteres(adfId, viewer),
     queryFn: ({ signal }) =>
-      adfId === null ? Promise.resolve([]) : getPuntsInteres(adfId, undefined, signal),
+      adfId === null ? Promise.resolve([]) : getPuntsInteres(adfId, signal),
     enabled: adfId !== null && user !== null,
   });
 

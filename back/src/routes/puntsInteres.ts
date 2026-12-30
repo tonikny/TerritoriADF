@@ -58,7 +58,7 @@ export function registerPuntInteresRoutes(
       if (!adfId) {
         throw new BadRequestError("No s'ha pogut identificar l'ADF", "ADF_NOT_IDENTIFIED");
       }
-      return reply.send(PuntsInteresRepository.findByAdf(adfId, request.query.tipus));
+      return reply.send(PuntsInteresRepository.findByAdf(adfId));
     },
   );
 
@@ -112,7 +112,7 @@ export function registerPuntInteresRoutes(
         adf_id: adfId,
         titol: request.body.titol,
         descripcio: request.body.descripcio ?? null,
-        tipus: request.body.tipus,
+        icona: request.body.icona,
         lat: request.body.lat,
         lon: request.body.lon,
         visibilitat: request.body.visibilitat ?? "ADF_PRIVADA",
@@ -126,7 +126,7 @@ export function registerPuntInteresRoutes(
         entity: "punt_interes",
         entityId: punt.id,
         adfId: punt.adf_id,
-        summary: `Punt d'interès «${punt.titol}» creat (${punt.tipus})`,
+        summary: `Punt d'interès «${punt.titol}» creat`,
         details: puntInteresChanges(null, punt),
       });
       return reply.code(201).send(punt);

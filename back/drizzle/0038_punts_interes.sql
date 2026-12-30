@@ -11,7 +11,7 @@ CREATE TABLE `punts_interes` (
 	`adf_id` integer NOT NULL,
 	`titol` text NOT NULL,
 	`descripcio` text,
-	`tipus` text NOT NULL,
+	`icona` text NOT NULL,
 	`lat` real NOT NULL,
 	`lon` real NOT NULL,
 	`visibilitat` text DEFAULT 'ADF_PRIVADA' NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE `punts_interes` (
 	FOREIGN KEY (`adf_id`) REFERENCES `adfs`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`creat_per`) REFERENCES `users`(`id`) ON UPDATE no action ON DELETE set null,
 	CONSTRAINT "punts_interes_titol_check" CHECK(length(trim("punts_interes"."titol")) > 0),
-	CONSTRAINT "punts_interes_tipus_check" CHECK("punts_interes"."tipus" IN ('acces', 'aigua', 'carrega', 'trobada', 'taller', 'risc', 'altre')),
+	CONSTRAINT "punts_interes_icona_check" CHECK("punts_interes"."icona" IN ('💧', '🤝', '📦', '🛠️', '🛤️', '⚠️', '🚧', '🏠', '📡', '🚒', '🅿️', '📌')),
 	CONSTRAINT "punts_interes_visibilitat_check" CHECK("punts_interes"."visibilitat" IN ('ADF_PRIVADA', 'TOTES_ADFS')),
 	CONSTRAINT "punts_interes_lat_check" CHECK("punts_interes"."lat" BETWEEN -90 AND 90),
 	CONSTRAINT "punts_interes_lon_check" CHECK("punts_interes"."lon" BETWEEN -180 AND 180)

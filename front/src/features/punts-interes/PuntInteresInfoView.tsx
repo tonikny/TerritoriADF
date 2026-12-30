@@ -4,9 +4,9 @@ import { bearingLabel } from "@/map/core/bearing";
 import type { LatLon } from "@/map/core/types";
 import { NodeActions } from "@/shared/ui/NodeActions";
 import {
-  labelTipusPuntInteres,
+  labelIcona,
+  emojiIcona,
   labelVisibilitatPuntInteres,
-  emojiTipusPuntInteres,
   emojiVisibilitatPuntInteres,
 } from "@/utils/puntInteresConstants";
 import { getPuntInteresShareUrl } from "@/utils/urlParams";
@@ -40,7 +40,7 @@ export function PuntInteresInfoView({
   const [lon, lat] = punt.geometry.coordinates;
   const ownLabel = ownPosition ? bearingLabel(ownPosition, { lat, lon }) : null;
   const rows: Array<[string, string]> = [
-    ["Tipus", `${emojiTipusPuntInteres(p.tipus)} ${labelTipusPuntInteres(p.tipus)}`],
+    ["Icona", `${emojiIcona(p.icona)} ${labelIcona(p.icona)}`],
     [
       "Visibilitat",
       `${emojiVisibilitatPuntInteres(p.visibilitat)} ${labelVisibilitatPuntInteres(p.visibilitat)}`,

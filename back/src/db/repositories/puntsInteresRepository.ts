@@ -1,10 +1,6 @@
-import { and, asc, eq, or, type SQL } from "drizzle-orm";
+import { asc, eq, or } from "drizzle-orm";
 
-import type {
-  PuntInteres,
-  PuntInteresTipus,
-  PuntInteresUpdate,
-} from "@territoriadf/contracts/puntsInteres";
+import type { PuntInteres, PuntInteresUpdate } from "@territoriadf/contracts/puntsInteres";
 
 import { db } from "../index.js";
 import { puntsInteres } from "../schema.js";
@@ -17,7 +13,7 @@ function toPunt(row: PuntInteresRow): PuntInteres {
     adf_id: row.adf_id,
     titol: row.titol,
     descripcio: row.descripcio,
-    tipus: row.tipus,
+    icona: row.icona,
     lat: row.lat,
     lon: row.lon,
     visibilitat: row.visibilitat,
@@ -32,17 +28,11 @@ export const PuntsInteresRepository = {
    * Punts de l'ADF demanada (privats i compartits) més els `TOTES_ADFS`
    * d'altres ADFs. Ordre estable per data de creació.
    */
-  findByAdf(adfId: number, tipus?: PuntInteresTipus): PuntInteres[] {
-    const conditions: SQL[] = [
-      or(eq(puntsInteres.adf_id, adfId), eq(puntsInteres.visibilitat, "TOTES_ADFS"))!,
-    ];
-    if (tipus) {
-      conditions.push(eq(puntsInteres.tipus, tipus));
-    }
+  findByAdf(adfId: number): PuntInteres[] {
     return db
       .select()
       .from(puntsInteres)
-      .where(and(...conditions))
+      .where(or(eq(puntsInteres.adf_id, adfId), eq(puntsInteres.visibilitat, "TOTES_ADFS")))
       .orderBy(asc(puntsInteres.creat_at), asc(puntsInteres.id))
       .all()
       .map(toPunt);
@@ -60,7 +50,7 @@ export const PuntsInteresRepository = {
         adf_id: row.adf_id,
         titol: row.titol,
         descripcio: row.descripcio,
-        tipus: row.tipus,
+        icona: row.icona,
         lat: row.lat,
         lon: row.lon,
         visibilitat: row.visibilitat,

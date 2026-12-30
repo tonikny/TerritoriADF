@@ -20,7 +20,7 @@ function seedPunt(overrides: Partial<PuntInteres> & { id: string; adf_id: number
     .values({
       titol: `Punt ${overrides.id}`,
       descripcio: null,
-      tipus: "aigua",
+      icona: "💧",
       lat: 41.6,
       lon: 1.5,
       visibilitat: "ADF_PRIVADA",
@@ -56,14 +56,14 @@ beforeEach(() => {
     id: "shared-278",
     adf_id: ADF_278,
     visibilitat: "TOTES_ADFS",
-    tipus: "trobada",
+    icona: "🤝",
   });
   seedPunt({ id: "priv-279", adf_id: ADF_279 });
   seedPunt({
     id: "shared-279",
     adf_id: ADF_279,
     visibilitat: "TOTES_ADFS",
-    tipus: "risc",
+    icona: "⚠️",
   });
 });
 
@@ -94,17 +94,6 @@ describe("GET /api/punts-interes", () => {
 
     expect(response.statusCode).toBe(200);
     expect(ids(response.json<PuntInteres[]>())).toEqual(["priv-278", "shared-278", "shared-279"]);
-  });
-
-  it("filtra per tipus", async () => {
-    const response = await app.inject({
-      method: "GET",
-      url: `/api/punts-interes?adf=${ADF_278}&tipus=risc`,
-      headers: { cookie: voluntariCookie },
-    });
-
-    expect(response.statusCode).toBe(200);
-    expect(ids(response.json<PuntInteres[]>())).toEqual(["shared-279"]);
   });
 
   it("un usuari d'una altra ADF no pot consultar una ADF aliena", async () => {
@@ -168,7 +157,7 @@ describe("POST /api/punts-interes", () => {
       payload: {
         titol: "Presa del camí",
         descripcio: "A l'entrada del bosc",
-        tipus: "aigua",
+        icona: "💧",
         lat: 41.62,
         lon: 1.52,
       },
@@ -179,7 +168,7 @@ describe("POST /api/punts-interes", () => {
     expect(body).toMatchObject({
       adf_id: ADF_278,
       titol: "Presa del camí",
-      tipus: "aigua",
+      icona: "💧",
       visibilitat: "ADF_PRIVADA",
     });
     expect(body.creat_per).toBeTruthy();
@@ -201,7 +190,7 @@ describe("POST /api/punts-interes", () => {
       headers: { cookie: voluntariCookie },
       payload: {
         titol: "Trobada oberta",
-        tipus: "trobada",
+        icona: "🤝",
         lat: 41.62,
         lon: 1.52,
         visibilitat: "TOTES_ADFS",
@@ -218,7 +207,7 @@ describe("POST /api/punts-interes", () => {
       headers: { cookie: coord278Cookie },
       payload: {
         titol: "Punt de trobada",
-        tipus: "trobada",
+        icona: "🤝",
         lat: 41.62,
         lon: 1.52,
         visibilitat: "TOTES_ADFS",
@@ -234,7 +223,7 @@ describe("POST /api/punts-interes", () => {
       method: "POST",
       url: `/api/punts-interes?adf=${ADF_279}`,
       headers: { cookie: coord278Cookie },
-      payload: { titol: "Fora d'abast", tipus: "altre", lat: 41.62, lon: 1.52 },
+      payload: { titol: "Fora d'abast", icona: "📌", lat: 41.62, lon: 1.52 },
     });
 
     expect(response.statusCode).toBe(403);
@@ -245,7 +234,7 @@ describe("POST /api/punts-interes", () => {
       method: "POST",
       url: `/api/punts-interes?adf=${ADF_279}`,
       headers: { cookie: adminCookie },
-      payload: { titol: "Trobada comarcal", tipus: "trobada", lat: 41.62, lon: 1.52 },
+      payload: { titol: "Trobada comarcal", icona: "🤝", lat: 41.62, lon: 1.52 },
     });
 
     expect(response.statusCode).toBe(201);
@@ -253,7 +242,7 @@ describe("POST /api/punts-interes", () => {
   });
 
   it("rebutja coordenades fora de rang i títols buits", async () => {
-    const payload = { titol: "Prova", tipus: "altre", lat: 41.62, lon: 1.52 };
+    const payload = { titol: "Prova", icona: "📌", lat: 41.62, lon: 1.52 };
     const lat = await app.inject({
       method: "POST",
       url: `/api/punts-interes?adf=${ADF_278}`,
@@ -278,13 +267,13 @@ describe("PATCH i DELETE /api/punts-interes/:id", () => {
       method: "PATCH",
       url: "/api/punts-interes/priv-278",
       headers: { cookie: voluntariCookie },
-      payload: { titol: "Presa nova", tipus: "acces" },
+      payload: { titol: "Presa nova", icona: "🛤️" },
     });
 
     expect(response.statusCode).toBe(200);
     const body = response.json<PuntInteres>();
     expect(body.titol).toBe("Presa nova");
-    expect(body.tipus).toBe("acces");
+    expect(body.icona).toBe("🛤️");
 
     const rows = db
       .select()
@@ -292,7 +281,19 @@ describe("PATCH i DELETE /api/punts-interes/:id", () => {
       .where(and(eq(auditLog.entity, "punt_interes"), eq(auditLog.action, "punt_interes.update")))
       .all();
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.details?.changes.map((c) => c.field).sort()).toEqual(["tipus", "titol"]);
+    expect(rows[0]?.details?.changes.map((c) => c.field).sort()).toEqual(["icona", "titol"]);
+  });
+
+  it("un voluntari mou el punt canviant la posició", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: "/api/punts-interes/priv-278",
+      headers: { cookie: voluntariCookie },
+      payload: { lat: 41.71, lon: 1.61 },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<PuntInteres>()).toMatchObject({ lat: 41.71, lon: 1.61 });
   });
 
   it("un voluntari edita el text d'un punt compartit propi sense canviar-ne la visibilitat", async () => {

@@ -2,7 +2,7 @@ import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 
 import {
-  PUNT_INTERES_TIPUS,
+  PUNT_INTERES_ICONES,
   PUNT_INTERES_VISIBILITATS,
 } from "@territoriadf/contracts/puntsInteres";
 
@@ -27,7 +27,7 @@ export const puntsInteres = sqliteTable(
       .references(() => adfs.id, { onDelete: "cascade" }),
     titol: text("titol").notNull(),
     descripcio: text("descripcio"),
-    tipus: text("tipus", { enum: [...PUNT_INTERES_TIPUS] }).notNull(),
+    icona: text("icona", { enum: [...PUNT_INTERES_ICONES] }).notNull(),
     lat: real("lat").notNull(),
     lon: real("lon").notNull(),
     visibilitat: text("visibilitat", { enum: [...PUNT_INTERES_VISIBILITATS] })

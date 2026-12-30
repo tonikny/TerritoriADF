@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 
-import type { PuntInteresTipus } from "@territoriadf/contracts/puntsInteres";
 import { DEFAULT_BASEMAP_ID, getBasemap } from "@/map/shared/basemaps";
 import { technicalLayers } from "@/map/shared/overlays";
 import { storageKey } from "@/utils/storageKeys";
@@ -36,9 +35,9 @@ export function useMapLayers() {
     storageKey("punts_interes_visible"),
     true,
   );
-  const [puntInteresTipus, setPuntInteresTipus] = useLocalStorage<PuntInteresTipus | null>(
-    storageKey("punts_interes_tipus"),
-    null,
+  const [puntsInteresTitols, setPuntsInteresTitols] = useLocalStorage<boolean>(
+    storageKey("punts_interes_titols"),
+    false,
   );
   const [trackingVisible, setTrackingVisible] = useLocalStorage<boolean>(
     TRACKING_STORAGE_KEY,
@@ -66,8 +65,8 @@ export function useMapLayers() {
     setIncidenciesVisible,
     puntsInteresVisible,
     setPuntsInteresVisible,
-    puntInteresTipus,
-    setPuntInteresTipus,
+    puntsInteresTitols,
+    setPuntsInteresTitols,
     trackingVisible,
     setTrackingVisible,
     terrain3d,

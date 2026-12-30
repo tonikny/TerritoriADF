@@ -84,7 +84,7 @@ export function assertPuntInteresVisibilityChange(
   );
 }
 
-const AUDITED_FIELDS = ["titol", "descripcio", "tipus", "lat", "lon", "visibilitat"] as const;
+const AUDITED_FIELDS = ["titol", "descripcio", "icona", "lat", "lon", "visibilitat"] as const;
 
 function textOrNull(value: unknown): string | null {
   return value === null || value === undefined ? null : String(value);

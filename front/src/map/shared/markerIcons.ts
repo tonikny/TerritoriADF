@@ -7,7 +7,7 @@ import type {
 } from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
 import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
-import { emojiTipusPuntInteres } from "@/utils/puntInteresConstants";
+import { emojiIcona } from "@/utils/puntInteresConstants";
 
 export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
 
@@ -54,18 +54,25 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
 }
 
 /**
- * Punt d'interès: rodona blanca amb la vora blau-verd i l'emoji del tipus a
- * dins. És HTML perquè l'emoji es vegi igual que a la resta de la UI, sense un
- * fitxer d'imatge per cada tipus.
+ * Punt d'interès: rodona blanca amb la vora blau-verd i la icona triada a
+ * dins. Amb `showTitol`, el títol surt en una etiqueta sota la rodona. La mida
+ * del marcador s'amplia per encabir el text i l'ancoratge continua al centre
+ * de la rodona (la punta del punt real).
  */
-export function puntInteresIcon(feature: PuntInteresFeature): MarkerIcon {
-  const emoji = emojiTipusPuntInteres(feature.properties.tipus);
+export function puntInteresIcon(feature: PuntInteresFeature, showTitol = false): MarkerIcon {
+  const emoji = emojiIcona(feature.properties.icona);
+  const titol = showTitol ? feature.properties.titol : "";
+  const width = titol ? Math.min(180, Math.max(28, Math.ceil(titol.length * 7) + 14)) : 28;
+  const height = titol ? 48 : 28;
+  const label = titol
+    ? `<span style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`
+    : "";
   return {
     kind: "html",
     className: "punt-interes-marker",
-    html: `<div style="width:28px;height:28px;border-radius:50%;background:#ffffff;border:2px solid #0e7490;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,0.45)">${emoji}</div>`,
-    size: [28, 28],
-    anchor: [14, 14],
+    html: `<div style="width:${width}px;display:flex;flex-direction:column;align-items:center"><div style="width:28px;height:28px;border-radius:50%;background:#ffffff;border:2px solid #0e7490;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,0.45)">${emoji}</div>${label}</div>`,
+    size: [width, height],
+    anchor: [width / 2, 14],
   };
 }
 

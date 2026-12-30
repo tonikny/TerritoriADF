@@ -187,18 +187,10 @@ function MapPanelView() {
     [],
   );
 
-  const visiblePunts = useMemo(
-    () =>
-      layers.puntInteresTipus
-        ? punts.features.filter((feature) => feature.properties.tipus === layers.puntInteresTipus)
-        : punts.features,
-    [punts.features, layers.puntInteresTipus],
-  );
-
   const markers = useMapMarkers({
     features,
     incidenciaFeatures,
-    puntInteresFeatures: visiblePunts,
+    puntInteresFeatures: punts.features,
     positions: tracking.positions,
     ownPosition: tracking.position,
     accuracy: tracking.accuracy,
@@ -209,6 +201,7 @@ function MapPanelView() {
     editing: sheet.editing,
     draftPosition: sheet.draftPosition,
     incidenciaDraftPosition: sheet.incidenciaDraftPosition,
+    puntInteresDraftPosition: sheet.puntInteresDraftPosition,
     creationPosition: sheet.creation.position,
     measuring,
     onMeasure: markMeasurePoint,
@@ -217,6 +210,7 @@ function MapPanelView() {
     showHidrants: layers.hidrantsVisible,
     showIncidencies: layers.incidenciesVisible,
     showPuntsInteres: layers.puntsInteresVisible,
+    showPuntsInteresTitols: layers.puntsInteresTitols,
     showTracking: !!user && layers.trackingVisible,
     canCreate: !!user,
     onSelectNode: sheet.selectNode,
@@ -224,6 +218,7 @@ function MapPanelView() {
     onSelectPuntInteres: sheet.selectPuntInteres,
     onDragNode: sheet.setDraftPosition,
     onDragIncidencia: sheet.setIncidenciaDraftPosition,
+    onDragPuntInteres: sheet.setPuntInteresDraftPosition,
     onOpenCreate: openCreation,
     renderTrackingPopup,
   });

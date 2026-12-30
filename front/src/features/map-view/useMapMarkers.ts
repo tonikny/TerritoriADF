@@ -41,6 +41,7 @@ export function useMapMarkers({
   editing,
   draftPosition,
   incidenciaDraftPosition,
+  puntInteresDraftPosition,
   creationPosition,
   measuring,
   onMeasure,
@@ -49,6 +50,7 @@ export function useMapMarkers({
   showHidrants,
   showIncidencies,
   showPuntsInteres,
+  showPuntsInteresTitols,
   showTracking,
   canCreate,
   onSelectNode,
@@ -56,6 +58,7 @@ export function useMapMarkers({
   onSelectPuntInteres,
   onDragNode,
   onDragIncidencia,
+  onDragPuntInteres,
   onOpenCreate,
   renderTrackingPopup,
 }: {
@@ -72,6 +75,7 @@ export function useMapMarkers({
   editing: boolean;
   draftPosition: LatLon | null;
   incidenciaDraftPosition: LatLon | null;
+  puntInteresDraftPosition: LatLon | null;
   creationPosition: LatLon | null;
   /** Mesura de distància i rumb activa: el clic als marcadors marca el punt. */
   measuring: boolean;
@@ -83,6 +87,7 @@ export function useMapMarkers({
   showHidrants: boolean;
   showIncidencies: boolean;
   showPuntsInteres: boolean;
+  showPuntsInteresTitols: boolean;
   showTracking: boolean;
   canCreate: boolean;
   onSelectNode: (feature: HidrantFeature) => void;
@@ -90,6 +95,7 @@ export function useMapMarkers({
   onSelectPuntInteres: (feature: PuntInteresFeature) => void;
   onDragNode: (position: LatLon) => void;
   onDragIncidencia: (position: LatLon) => void;
+  onDragPuntInteres: (position: LatLon) => void;
   onOpenCreate: (position: LatLon) => void;
   renderTrackingPopup: (username: string, position: Position) => ReactNode;
 }): MapMarkerSpec[] {
@@ -136,7 +142,11 @@ export function useMapMarkers({
       markers.push(
         ...puntInteresMarkers(puntInteresFeatures, {
           selectedId: measuring ? null : selectedPuntInteresId,
+          editingId: editing ? selectedPuntInteresId : null,
+          draftPosition: puntInteresDraftPosition,
+          showTitol: showPuntsInteresTitols,
           onSelect: selectPuntInteres,
+          onDrag: (_feature, position) => onDragPuntInteres(position),
         }),
       );
     }
@@ -179,6 +189,7 @@ export function useMapMarkers({
     measuring,
     onDragIncidencia,
     onDragNode,
+    onDragPuntInteres,
     onMeasure,
     onOpenCreate,
     onSelectIncidencia,
@@ -186,6 +197,7 @@ export function useMapMarkers({
     onSelectPuntInteres,
     ownPosition,
     positions,
+    puntInteresDraftPosition,
     puntInteresFeatures,
     renderTrackingPopup,
     selectedIncidenciaId,
@@ -194,6 +206,7 @@ export function useMapMarkers({
     showHidrants,
     showIncidencies,
     showPuntsInteres,
+    showPuntsInteresTitols,
     showTracking,
   ]);
 }

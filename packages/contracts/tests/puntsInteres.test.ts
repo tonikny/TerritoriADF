@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  PUNT_INTERES_TIPUS,
+  PUNT_INTERES_ICONES,
   PUNT_INTERES_VISIBILITATS,
   puntInteresCreateSchema,
   puntInteresUpdateSchema,
@@ -11,16 +11,17 @@ import {
 
 const valid = {
   titol: "Presa d'aigua",
-  tipus: "aigua",
+  icona: "💧",
   lat: 41.9,
   lon: 1.5,
 };
 
 describe("contracte de punts d'interès", () => {
-  it("accepta un punt vàlid i posa els valors per defecte del servidor", () => {
+  it("accepta un punt vàlid i té una llista tancada d'icones i visibilitats", () => {
     const parsed = puntInteresCreateSchema.parse(valid);
     expect(parsed).toEqual(valid);
-    expect(PUNT_INTERES_TIPUS).toContain("aigua");
+    expect(PUNT_INTERES_ICONES).toContain("💧");
+    expect(PUNT_INTERES_ICONES).toContain("📌");
     expect(PUNT_INTERES_VISIBILITATS).toEqual(["ADF_PRIVADA", "TOTES_ADFS"]);
   });
 
@@ -29,8 +30,9 @@ describe("contracte de punts d'interès", () => {
     expect(() => puntInteresCreateSchema.parse({ ...valid, titol: "   " })).toThrow();
   });
 
-  it("rebutja tipus i visibilitats fora de la llista", () => {
-    expect(() => puntInteresCreateSchema.parse({ ...valid, tipus: "inventat" })).toThrow();
+  it("rebutja una icona o una visibilitat fora de la llista", () => {
+    expect(() => puntInteresCreateSchema.parse({ ...valid, icona: "😀" })).toThrow();
+    expect(() => puntInteresCreateSchema.parse({ ...valid, icona: "aigua" })).toThrow();
     expect(() => puntInteresCreateSchema.parse({ ...valid, visibilitat: "PUBLICA" })).toThrow();
     expect(() => puntInteresCreateSchema.parse({ ...valid, visibilitat: "FEDERACIO" })).toThrow();
   });
@@ -41,18 +43,20 @@ describe("contracte de punts d'interès", () => {
     expect(() => puntInteresCreateSchema.parse({ ...valid, lat: Number.NaN })).toThrow();
   });
 
-  it("l'edició és parcial i accepta descripció nul·la", () => {
-    const parsed = puntInteresUpdateSchema.parse({ titol: "Nou", descripcio: null });
-    expect(parsed).toEqual({ titol: "Nou", descripcio: null });
-    expect(puntInteresUpdateSchema.parse({}).titol).toBeUndefined();
+  it("l'edició és parcial i accepta descripció nul·la i posició", () => {
+    const parsed = puntInteresUpdateSchema.parse({
+      titol: "Nou",
+      descripcio: null,
+      lat: 41.95,
+      lon: 1.55,
+    });
+    expect(parsed).toEqual({ titol: "Nou", descripcio: null, lat: 41.95, lon: 1.55 });
+    expect(puntInteresUpdateSchema.parse({}).icona).toBeUndefined();
   });
 
-  it("la consulta filtra per ADF i tipus", () => {
-    expect(puntsInteresQuerySchema.parse({ adf: "278", tipus: "risc" })).toEqual({
-      adf: 278,
-      tipus: "risc",
-    });
-    expect(() => puntsInteresQuerySchema.parse({ tipus: "inventat" })).toThrow();
+  it("la consulta només porta l'ADF", () => {
+    expect(puntsInteresQuerySchema.parse({ adf: "278" })).toEqual({ adf: 278 });
+    expect(puntsInteresQuerySchema.parse({ adf: "278", tipus: "risc" })).toEqual({ adf: 278 });
   });
 
   it("el tipus Feature és GeoJSON Point amb les mateixes propietats", () => {
@@ -65,7 +69,7 @@ describe("contracte de punts d'interès", () => {
         adf_id: 278,
         titol: "Presa",
         descripcio: null,
-        tipus: "aigua",
+        icona: "💧",
         lat: 41.9,
         lon: 1.5,
         visibilitat: "ADF_PRIVADA",

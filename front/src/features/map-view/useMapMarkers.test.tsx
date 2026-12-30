@@ -33,7 +33,7 @@ function puntInteres(id: string, coordinates: [number, number]): PuntInteresFeat
     type: "Feature",
     id,
     geometry: { type: "Point", coordinates },
-    properties: { id, titol: `Punt ${id}`, tipus: "aigua" },
+    properties: { id, titol: `Punt ${id}`, icona: "💧" },
   } as unknown as PuntInteresFeature;
 }
 
@@ -46,6 +46,7 @@ function setup({ measuring }: { measuring: boolean }) {
   const onSelectNode = vi.fn();
   const onSelectIncidencia = vi.fn();
   const onSelectPuntInteres = vi.fn();
+  const onDragPuntInteres = vi.fn();
 
   const view = renderHook(() =>
     useMapMarkers({
@@ -62,6 +63,7 @@ function setup({ measuring }: { measuring: boolean }) {
       editing: false,
       draftPosition: null,
       incidenciaDraftPosition: null,
+      puntInteresDraftPosition: null,
       creationPosition: null,
       measuring,
       onMeasure,
@@ -70,6 +72,7 @@ function setup({ measuring }: { measuring: boolean }) {
       showHidrants: true,
       showIncidencies: true,
       showPuntsInteres: true,
+      showPuntsInteresTitols: false,
       showTracking: false,
       canCreate: false,
       onSelectNode,
@@ -77,6 +80,7 @@ function setup({ measuring }: { measuring: boolean }) {
       onSelectPuntInteres,
       onDragNode: vi.fn(),
       onDragIncidencia: vi.fn(),
+      onDragPuntInteres,
       onOpenCreate: vi.fn(),
       renderTrackingPopup: () => null,
     }),
@@ -90,7 +94,14 @@ function setup({ measuring }: { measuring: boolean }) {
     return found;
   };
 
-  return { marker, onMeasure, onSelectNode, onSelectIncidencia, onSelectPuntInteres };
+  return {
+    marker,
+    onMeasure,
+    onSelectNode,
+    onSelectIncidencia,
+    onSelectPuntInteres,
+    onDragPuntInteres,
+  };
 }
 
 afterEach(() => {
@@ -134,5 +145,53 @@ describe("useMapMarkers sense la mesura de rumb", () => {
     marker("punt-interes-p1").onClick?.();
 
     expect(onSelectPuntInteres).toHaveBeenCalledWith(puntInteresFeature);
+  });
+
+  it("el punt en edició es pot arrossegar i avisa de la posició nova", () => {
+    const onDragPuntInteres = vi.fn();
+    const { result: view, unmount } = renderHook(() =>
+      useMapMarkers({
+        features: [],
+        incidenciaFeatures: [],
+        puntInteresFeatures: [puntInteresFeature],
+        positions: {},
+        ownPosition: null,
+        accuracy: null,
+        maxMoveMeters: null,
+        selectedNodeId: null,
+        selectedIncidenciaId: null,
+        selectedPuntInteresId: "p1",
+        editing: true,
+        draftPosition: null,
+        incidenciaDraftPosition: null,
+        puntInteresDraftPosition: null,
+        creationPosition: null,
+        measuring: false,
+        onMeasure: vi.fn(),
+        measureStart: null,
+        measureEnd: null,
+        showHidrants: false,
+        showIncidencies: false,
+        showPuntsInteres: true,
+        showPuntsInteresTitols: false,
+        showTracking: false,
+        canCreate: false,
+        onSelectNode: vi.fn(),
+        onSelectIncidencia: vi.fn(),
+        onSelectPuntInteres: vi.fn(),
+        onDragNode: vi.fn(),
+        onDragIncidencia: vi.fn(),
+        onDragPuntInteres,
+        onOpenCreate: vi.fn(),
+        renderTrackingPopup: () => null,
+      }),
+    );
+
+    const poi = view.current.find((spec) => spec.id === "punt-interes-p1");
+    expect(poi?.draggable).toBe(true);
+    expect(poi?.onClick).toBeUndefined();
+    poi?.onDragEnd?.({ lat: 41.6, lon: 2.4 });
+    expect(onDragPuntInteres).toHaveBeenCalledWith({ lat: 41.6, lon: 2.4 });
+    unmount();
   });
 });

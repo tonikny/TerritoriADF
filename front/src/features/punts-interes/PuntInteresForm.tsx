@@ -4,7 +4,7 @@ import { toast } from "react-toastify";
 import { can } from "@territoriadf/contracts/permissions";
 import type {
   PuntInteresFeature,
-  PuntInteresTipus,
+  PuntInteresIcona,
   PuntInteresVisibilitat,
 } from "@territoriadf/contracts/puntsInteres";
 
@@ -20,7 +20,7 @@ import {
   selectClass,
 } from "@/styles/uiStyles";
 import { logError } from "@/utils/log";
-import { TIPUS_PUNT_INTERES, VISIBILITATS_PUNT_INTERES } from "@/utils/puntInteresConstants";
+import { ICONES_PUNT_INTERES, VISIBILITATS_PUNT_INTERES } from "@/utils/puntInteresConstants";
 import { usePuntsInteres } from "./usePuntsInteres";
 
 /**
@@ -49,7 +49,7 @@ export function PuntInteresForm({
   const isEdit = punt !== undefined;
   const [titol, setTitol] = useState(punt?.properties.titol ?? "");
   const [descripcio, setDescripcio] = useState(punt?.properties.descripcio ?? "");
-  const [tipus, setTipus] = useState<PuntInteresTipus>(punt?.properties.tipus ?? "altre");
+  const [icona, setIcona] = useState<PuntInteresIcona>(punt?.properties.icona ?? "📌");
   const [visibilitat, setVisibilitat] = useState<PuntInteresVisibilitat>(
     punt?.properties.visibilitat ?? "ADF_PRIVADA",
   );
@@ -69,7 +69,9 @@ export function PuntInteresForm({
         await update(punt.id, punt.properties.adf_id, {
           titol: titol.trim(),
           descripcio: descripcio.trim() || null,
-          tipus,
+          icona,
+          lat,
+          lon,
           ...(canPublish ? { visibilitat } : {}),
         });
         toast.success("Punt d'interès actualitzat");
@@ -77,7 +79,7 @@ export function PuntInteresForm({
         await create({
           titol: titol.trim(),
           descripcio: descripcio.trim() || null,
-          tipus,
+          icona,
           lat,
           lon,
           ...(canPublish ? { visibilitat } : {}),
@@ -119,6 +121,11 @@ export function PuntInteresForm({
       className="flex flex-col gap-2 px-2"
     >
       <CoordinatesLabel lat={lat} lon={lon} />
+      {isEdit && (
+        <p className="text-xs text-muted">
+          Pots arrossegar el marcador del mapa per moure el punt.
+        </p>
+      )}
 
       <label className="text-sm text-muted">
         Títol del punt d'interès:
@@ -137,15 +144,15 @@ export function PuntInteresForm({
       {error && <p className="text-xs text-alert">{error}</p>}
 
       <label className="text-sm text-muted">
-        Tipus:
+        Icona:
         <select
-          value={tipus}
-          onChange={(e) => setTipus(e.target.value as PuntInteresTipus)}
+          value={icona}
+          onChange={(e) => setIcona(e.target.value as PuntInteresIcona)}
           className={selectClass}
         >
-          {TIPUS_PUNT_INTERES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.icon ? `${t.icon} ${t.label}` : t.label}
+          {ICONES_PUNT_INTERES.map((i) => (
+            <option key={i.value} value={i.value}>
+              {i.value} {i.label}
             </option>
           ))}
         </select>

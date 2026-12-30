@@ -9,6 +9,8 @@ export function PuntInteresInfo({
   canEdit,
   editing,
   setEditing,
+  draftPosition,
+  setDraftPosition,
   showRoute,
   setShowRoute,
   hasLocation,
@@ -20,6 +22,8 @@ export function PuntInteresInfo({
   canEdit: boolean;
   editing: boolean;
   setEditing: (v: boolean) => void;
+  draftPosition?: LatLon | null | undefined;
+  setDraftPosition?: ((position: LatLon | null) => void) | undefined;
   showRoute?: boolean | undefined;
   setShowRoute?: ((v: boolean) => void) | undefined;
   hasLocation?: boolean | undefined;
@@ -28,6 +32,7 @@ export function PuntInteresInfo({
   onDeleted?: (() => void) | undefined;
 }) {
   const [lon, lat] = punt.geometry.coordinates;
+  const current = draftPosition ?? { lat, lon };
   return (
     <div className="p-3 flex flex-col gap-3">
       {!editing || !canEdit ? (
@@ -41,10 +46,13 @@ export function PuntInteresInfo({
         />
       ) : (
         <PuntInteresForm
-          lat={lat}
-          lon={lon}
+          lat={current.lat}
+          lon={current.lon}
           punt={punt}
-          onClose={() => setEditing(false)}
+          onClose={() => {
+            setDraftPosition?.(null);
+            setEditing(false);
+          }}
           onDeleted={onDeleted}
         />
       )}
