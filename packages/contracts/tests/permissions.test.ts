@@ -63,6 +63,9 @@ describe("ROLE_PERMISSIONS", () => {
       "view_own_adf_positions",
       "create_incidencia",
       "view_agenda",
+      "view_punts_interes",
+      "create_punt_interes",
+      "edit_punt_interes",
     ]);
   });
 
@@ -96,6 +99,19 @@ describe("ROLE_PERMISSIONS", () => {
     expect(ROLE_PERMISSIONS.coordinador).toContain("manage_agenda");
     expect(ROLE_PERMISSIONS.admin).toContain("manage_agenda");
     expect(ROLE_PERMISSIONS.voluntari).not.toContain("manage_agenda");
+  });
+
+  it("deixa crear i editar punts d'interès a tothom, però publicar-los i esborrar-los a coordinació i admin", () => {
+    for (const role of ROLES) {
+      expect(ROLE_PERMISSIONS[role]).toContain("view_punts_interes");
+      expect(ROLE_PERMISSIONS[role]).toContain("create_punt_interes");
+      expect(ROLE_PERMISSIONS[role]).toContain("edit_punt_interes");
+    }
+    for (const permission of ["delete_punt_interes", "publish_punt_interes"] as const) {
+      expect(ROLE_PERMISSIONS.coordinador).toContain(permission);
+      expect(ROLE_PERMISSIONS.admin).toContain(permission);
+      expect(ROLE_PERMISSIONS.voluntari).not.toContain(permission);
+    }
   });
 });
 

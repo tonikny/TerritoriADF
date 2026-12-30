@@ -10,6 +10,7 @@ export const AUDIT_ENTITIES = [
   "agenda",
   "federacio",
   "comunicat",
+  "punt_interes",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
