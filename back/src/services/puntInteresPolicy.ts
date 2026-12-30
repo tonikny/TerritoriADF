@@ -59,6 +59,41 @@ export function assertPuntInteresManageable(
 }
 
 /**
+ * Esborrar: el creador pot esborrar el seu punt dins la seva ADF; coordinació
+ * i admin (`delete_any_punt_interes`) poden esborrar qualsevol de la seva ADF.
+ * Un punt compartit d'una altra ADF respon 403; el privat, 404.
+ */
+export function assertPuntInteresDeletable(
+  punt: PuntInteres,
+  requester: PuntInteresRequester,
+): void {
+  if (requester.role === "admin") {
+    return;
+  }
+  if (requester.adf_id !== null && punt.adf_id === requester.adf_id) {
+    if (
+      punt.creat_per === requester.id ||
+      effectivePermissions(requester.role, requester.federation_role).includes(
+        "delete_any_punt_interes",
+      )
+    ) {
+      return;
+    }
+    throw new ForbiddenError(
+      "Només el creador, la coordinació o l'admin poden esborrar aquest punt d'interès",
+      "PUNT_INTERES_FORBIDDEN",
+    );
+  }
+  if (punt.visibilitat === "TOTES_ADFS") {
+    throw new ForbiddenError(
+      "Només l'ADF creadora o l'admin poden modificar aquest punt d'interès",
+      "PUNT_INTERES_FORBIDDEN",
+    );
+  }
+  throw new NotFoundError(NOT_FOUND_MESSAGE, "PUNT_INTERES_NOT_FOUND");
+}
+
+/**
  * Publicar (`TOTES_ADFS`) o retirar la visibilitat compartida demana
  * `publish_punt_interes`. Editar la resta de camps d'un punt compartit propi
  * no canvia la visibilitat i no ho demana.

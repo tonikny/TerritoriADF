@@ -295,10 +295,12 @@ function MapPanelView() {
       }
       tabs={buildTabs({
         features,
+        puntInteresFeatures: punts.features,
         positions: tracking.positions,
         hasSession: !!user,
         onSelectNode: sheet.selectNode,
         onSelectIncidencia: sheet.selectIncidencia,
+        onSelectPuntInteres: sheet.selectPuntInteres,
         onSelectHidrantById: sheet.selectNodeById,
         onCenterCoordinates: focus.centerOnCoordinates,
         engine: engine.engine,

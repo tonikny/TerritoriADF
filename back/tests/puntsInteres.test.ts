@@ -370,7 +370,27 @@ describe("PATCH i DELETE /api/punts-interes/:id", () => {
     });
   });
 
-  it("un voluntari no pot esborrar; un coordinador esborra el seu i queda auditat", async () => {
+  it("un voluntari esborra un punt que ha creat ell", async () => {
+    const created = await app.inject({
+      method: "POST",
+      url: `/api/punts-interes?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { titol: "Propi", icona: "📌", lat: 41.62, lon: 1.52 },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json<PuntInteres>().id;
+
+    const response = await app.inject({
+      method: "DELETE",
+      url: `/api/punts-interes/${id}?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+    });
+    expect(response.statusCode).toBe(204);
+    const row = db.select().from(puntsInteres).where(eq(puntsInteres.id, id)).get();
+    expect(row).toBeUndefined();
+  });
+
+  it("un voluntari no esborra un punt d'una altra persona, però un coordinador sí que el pot esborrar", async () => {
     const forbidden = await app.inject({
       method: "DELETE",
       url: `/api/punts-interes/priv-278?adf=${ADF_278}`,

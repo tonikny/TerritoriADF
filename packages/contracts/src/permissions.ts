@@ -45,6 +45,7 @@ const PERMISSIONS = [
   "create_punt_interes",
   "edit_punt_interes",
   "delete_punt_interes",
+  "delete_any_punt_interes",
   "publish_punt_interes",
 ] as const;
 
@@ -76,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "create_punt_interes",
     "edit_punt_interes",
     "delete_punt_interes",
+    "delete_any_punt_interes",
     "publish_punt_interes",
   ],
   voluntari: [
@@ -87,6 +89,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "view_punts_interes",
     "create_punt_interes",
     "edit_punt_interes",
+    "delete_punt_interes",
   ],
 };
 

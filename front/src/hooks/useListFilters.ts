@@ -5,6 +5,7 @@ import type {
   IncidenciaFeature,
   IncidenciaPrioritat,
 } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import { ESTATS_INCIDENCIA, PRIORITATS_INCIDENCIA } from "@/utils/incidenciaConstants";
 
 /** Valor del filtre per als hidrants sense estat informat. */
@@ -112,3 +113,31 @@ export function useIncidenciaFilters(features: IncidenciaFeature[]) {
 }
 
 export type IncidenciaFilters = ReturnType<typeof useIncidenciaFilters>;
+
+export function usePuntInteresFilters(features: PuntInteresFeature[]) {
+  const [search, setSearch] = useState("");
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    if (!term) {
+      return features;
+    }
+    return features.filter((feature) => {
+      const p = feature.properties;
+      return `${p.titol} ${p.descripcio ?? ""}`.toLowerCase().includes(term);
+    });
+  }, [features, search]);
+
+  const description = search.trim() ? `cerca «${search.trim()}»` : "";
+
+  return {
+    search,
+    setSearch,
+    filtered,
+    total: features.length,
+    description,
+    isFiltered: description !== "",
+  };
+}
+
+export type PuntInteresFilters = ReturnType<typeof usePuntInteresFilters>;

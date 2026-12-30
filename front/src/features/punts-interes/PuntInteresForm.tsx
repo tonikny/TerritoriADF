@@ -46,7 +46,9 @@ export function PuntInteresForm({
   const { user } = useAuth();
   const { create, update, remove } = usePuntsInteres();
   const canPublish = can(user?.permissions, "publish_punt_interes");
-  const canDelete = can(user?.permissions, "delete_punt_interes");
+  const canDelete =
+    can(user?.permissions, "delete_punt_interes") &&
+    (can(user?.permissions, "delete_any_punt_interes") || punt?.properties.creat_per === user?.id);
   const isEdit = punt !== undefined;
   const [titol, setTitol] = useState(punt?.properties.titol ?? "");
   const [descripcio, setDescripcio] = useState(punt?.properties.descripcio ?? "");

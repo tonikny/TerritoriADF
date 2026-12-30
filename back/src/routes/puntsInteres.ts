@@ -21,6 +21,7 @@ import {
   requirePermission,
 } from "../plugins/authorize.js";
 import {
+  assertPuntInteresDeletable,
   assertPuntInteresManageable,
   assertPuntInteresVisibilityChange,
   assertPuntInteresVisible,
@@ -190,7 +191,7 @@ export function registerPuntInteresRoutes(
     async (request, reply) => {
       const user = request.authUser!;
       const existing = findPuntInteresOrThrow(request.params.id);
-      assertPuntInteresManageable(existing, user);
+      assertPuntInteresDeletable(existing, user);
       PuntsInteresRepository.delete(existing.id);
       audit(request, {
         action: "punt_interes.delete",

@@ -18,6 +18,7 @@ vi.mock("./pdfExport", () => ({
 vi.mock("./urlParams", () => ({
   getNodeShareUrl: (id: string) => `https://example.test/?node=${id}`,
   getIncidenciaShareUrl: (id: string) => `https://example.test/?incidencia=${id}`,
+  getPuntInteresShareUrl: (id: string) => `https://example.test/?punt=${id}`,
 }));
 
 const ADF: Adf = {

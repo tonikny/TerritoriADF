@@ -1,10 +1,12 @@
 import type { Adf } from "@territoriadf/contracts/adfs";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { PdfCell, PdfColumn } from "./pdfExport";
 import { adfLabel } from "./adfLabel";
-import { getIncidenciaShareUrl, getNodeShareUrl } from "./urlParams";
+import { getIncidenciaShareUrl, getNodeShareUrl, getPuntInteresShareUrl } from "./urlParams";
 import { ESTATS_INCIDENCIA, PRIORITATS_INCIDENCIA, labelDeCategoria } from "./incidenciaConstants";
+import { formatVisibilitatPuntInteres } from "./puntInteresConstants";
 import { exportTablesToPdf } from "./pdfExport";
 
 const HIDRANT_COLUMNS: PdfColumn[] = [
@@ -23,6 +25,14 @@ const INCIDENCIA_COLUMNS: PdfColumn[] = [
   { header: "Prioritat", weight: 1.4 },
   { header: "Actualitzada", weight: 2, align: "right" },
   // Icona d'enllaç a la incidència dins l'app (la URL no es mostra).
+  { header: "Enllaç", weight: 0.7, align: "center" },
+];
+
+const PUNT_INTERES_COLUMNS: PdfColumn[] = [
+  { header: "Títol", weight: 3.6 },
+  { header: "Visibilitat", weight: 2 },
+  { header: "Actualitzat", weight: 2, align: "right" },
+  // Icona d'enllaç al punt d'interès dins l'app (la URL no es mostra).
   { header: "Enllaç", weight: 0.7, align: "center" },
 ];
 
@@ -73,6 +83,39 @@ export async function exportHidrantListPdf({
           ];
           return row;
         }),
+      },
+    ],
+  });
+}
+
+/** Exporta a PDF la llista de punts d'interès tal com es mostra (filtrada, si ho està). */
+export async function exportPuntInteresListPdf({
+  adf,
+  punts,
+  total,
+  filterDescription,
+}: {
+  adf: Adf | null;
+  punts: PuntInteresFeature[];
+  total: number;
+  filterDescription: string;
+}) {
+  const meta = reportMeta(adf, filterDescription);
+  await exportTablesToPdf({
+    title: "Punts d'interès",
+    subtitle: meta.subtitle,
+    fileName: `punts-interes-${meta.adfId}-${meta.date}.pdf`,
+    tables: [
+      {
+        title: `Punts d'interès (${punts.length} de ${total})`,
+        columns: PUNT_INTERES_COLUMNS,
+        rows: punts.map((feature) => [
+          feature.properties.titol,
+          formatVisibilitatPuntInteres(feature.properties.visibilitat),
+          new Date(feature.properties.actualitzat_at).toLocaleString("ca-ES"),
+          // Mateix enllaç que en triar la fila a la llista: /?adf=N&punt=ID
+          { kind: "link", url: getPuntInteresShareUrl(feature.id) },
+        ]),
       },
     ],
   });

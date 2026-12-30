@@ -55,7 +55,7 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
 /**
  * Punt d'interès: rodona blanca amb la vora blau-verd, la icona triada a dins
  * i una petita punta a les 7h. Amb `showTitol`, el títol surt en una etiqueta
- * sota la rodona. La mida del marcador s'amplia per encabir el text i
+ * per damunt de la rodona. La mida del marcador s'amplia per encabir el text i
  * l'ancoratge continua al centre de la rodona.
  */
 export function puntInteresIcon(feature: PuntInteresFeature, showTitol = false): MarkerIcon {
@@ -64,14 +64,14 @@ export function puntInteresIcon(feature: PuntInteresFeature, showTitol = false):
   const width = titol ? Math.min(180, Math.max(28, Math.ceil(titol.length * 7) + 14)) : 28;
   const height = titol ? 54 : 34;
   const label = titol
-    ? `<span style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`
+    ? `<span style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`
     : "";
   return {
     kind: "html",
     className: "punt-interes-marker",
-    html: `<div style="width:${width}px;display:flex;flex-direction:column;align-items:center"><div style="position:relative;width:28px;height:34px"><svg width="16" height="16" viewBox="0 0 16 16" style="position:absolute;left:-1px;top:18px;pointer-events:none"><path d="M5 7 L11 10 L4 14 Z" fill="#ffffff" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/></svg><div style="position:relative;width:28px;height:28px;border-radius:50%;background:#ffffff;border:2px solid #0e7490;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,0.45)">${emoji}</div></div>${label}</div>`,
+    html: `<div style="width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">${label}<div style="position:relative;width:28px;height:34px"><svg width="28" height="34" viewBox="0 0 28 34" style="display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(15,23,42,0.45))"><path d="M10.86 26.61 L4 31.32 L4.65 23.03 A13 13 0 1 1 10.86 26.61 Z" fill="#ffffff" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:absolute;left:0;top:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1">${emoji}</span></div></div>`,
     size: [width, height],
-    anchor: [width / 2, 14],
+    anchor: [width / 2, titol ? 34 : 14],
   };
 }
 
