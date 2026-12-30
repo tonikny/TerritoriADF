@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, renderHook } from "@testing-library/react";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 
 import { useMapMarkers } from "./useMapMarkers";
 
@@ -27,24 +28,37 @@ function incidencia(id: string, coordinates: [number, number]): IncidenciaFeatur
   } as unknown as IncidenciaFeature;
 }
 
+function puntInteres(id: string, coordinates: [number, number]): PuntInteresFeature {
+  return {
+    type: "Feature",
+    id,
+    geometry: { type: "Point", coordinates },
+    properties: { id, titol: `Punt ${id}`, tipus: "aigua" },
+  } as unknown as PuntInteresFeature;
+}
+
 const hidrantFeature = hidrant("h1", [2.31, 41.51]);
 const incidenciaFeature = incidencia("i1", [2.32, 41.52]);
+const puntInteresFeature = puntInteres("p1", [2.33, 41.53]);
 
 function setup({ measuring }: { measuring: boolean }) {
   const onMeasure = vi.fn();
   const onSelectNode = vi.fn();
   const onSelectIncidencia = vi.fn();
+  const onSelectPuntInteres = vi.fn();
 
   const view = renderHook(() =>
     useMapMarkers({
       features: [hidrantFeature],
       incidenciaFeatures: [incidenciaFeature],
+      puntInteresFeatures: [puntInteresFeature],
       positions: {},
       ownPosition: null,
       accuracy: null,
       maxMoveMeters: null,
       selectedNodeId: null,
       selectedIncidenciaId: null,
+      selectedPuntInteresId: null,
       editing: false,
       draftPosition: null,
       incidenciaDraftPosition: null,
@@ -55,10 +69,12 @@ function setup({ measuring }: { measuring: boolean }) {
       measureEnd: null,
       showHidrants: true,
       showIncidencies: true,
+      showPuntsInteres: true,
       showTracking: false,
       canCreate: false,
       onSelectNode,
       onSelectIncidencia,
+      onSelectPuntInteres,
       onDragNode: vi.fn(),
       onDragIncidencia: vi.fn(),
       onOpenCreate: vi.fn(),
@@ -74,7 +90,7 @@ function setup({ measuring }: { measuring: boolean }) {
     return found;
   };
 
-  return { marker, onMeasure, onSelectNode, onSelectIncidencia };
+  return { marker, onMeasure, onSelectNode, onSelectIncidencia, onSelectPuntInteres };
 }
 
 afterEach(() => {
@@ -110,5 +126,13 @@ describe("useMapMarkers sense la mesura de rumb", () => {
 
     expect(onSelectNode).toHaveBeenCalledWith(hidrantFeature);
     expect(onMeasure).not.toHaveBeenCalled();
+  });
+
+  it("el clic sobre un punt d'interès selecciona el punt", () => {
+    const { marker, onSelectPuntInteres } = setup({ measuring: false });
+
+    marker("punt-interes-p1").onClick?.();
+
+    expect(onSelectPuntInteres).toHaveBeenCalledWith(puntInteresFeature);
   });
 });

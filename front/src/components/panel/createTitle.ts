@@ -7,5 +7,8 @@ export function createTitle(form: CreateType): string {
   if (form === "incidencia") {
     return "⚠️ Nova incidència";
   }
+  if (form === "punt-interes") {
+    return "📌 Nou punt d'interès";
+  }
   return "📍 Selecciona una acció";
 }

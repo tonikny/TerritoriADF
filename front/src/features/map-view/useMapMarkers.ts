@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { Position } from "@territoriadf/contracts/tracking";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,7 @@ import {
   incidenciaMarkers,
   measureStartMarker,
   measureTargetMarker,
+  puntInteresMarkers,
   trackingMarkers,
   userMarker,
 } from "@/map/core/builders";
@@ -17,8 +19,8 @@ import { fromLngLat } from "@/map/core/geometry";
 import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 
 /**
- * Marcadors del mapa: hidrants, incidències, unitats OwnTracks, posició pròpia
- * i el punt de creació.
+ * Marcadors del mapa: hidrants, incidències, punts d'interès, unitats
+ * OwnTracks, posició pròpia i el punt de creació.
  *
  * La composició viu aquí i no a `MapPanel` perquè depèn de nou fonts d'estat;
  * els *builders* de `map/core` fan la feina pura i aquest hook només decideix
@@ -28,12 +30,14 @@ import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 export function useMapMarkers({
   features,
   incidenciaFeatures,
+  puntInteresFeatures,
   positions,
   ownPosition,
   accuracy,
   maxMoveMeters,
   selectedNodeId,
   selectedIncidenciaId,
+  selectedPuntInteresId,
   editing,
   draftPosition,
   incidenciaDraftPosition,
@@ -44,10 +48,12 @@ export function useMapMarkers({
   measureEnd,
   showHidrants,
   showIncidencies,
+  showPuntsInteres,
   showTracking,
   canCreate,
   onSelectNode,
   onSelectIncidencia,
+  onSelectPuntInteres,
   onDragNode,
   onDragIncidencia,
   onOpenCreate,
@@ -55,12 +61,14 @@ export function useMapMarkers({
 }: {
   features: readonly HidrantFeature[];
   incidenciaFeatures: readonly IncidenciaFeature[];
+  puntInteresFeatures: readonly PuntInteresFeature[];
   positions: Record<string, Position>;
   ownPosition: LatLon | null;
   accuracy: number | null;
   maxMoveMeters: number | null;
   selectedNodeId: string | null;
   selectedIncidenciaId: string | null;
+  selectedPuntInteresId: string | null;
   editing: boolean;
   draftPosition: LatLon | null;
   incidenciaDraftPosition: LatLon | null;
@@ -74,10 +82,12 @@ export function useMapMarkers({
   measureEnd: LatLon | null;
   showHidrants: boolean;
   showIncidencies: boolean;
+  showPuntsInteres: boolean;
   showTracking: boolean;
   canCreate: boolean;
   onSelectNode: (feature: HidrantFeature) => void;
   onSelectIncidencia: (feature: IncidenciaFeature) => void;
+  onSelectPuntInteres: (feature: PuntInteresFeature) => void;
   onDragNode: (position: LatLon) => void;
   onDragIncidencia: (position: LatLon) => void;
   onOpenCreate: (position: LatLon) => void;
@@ -94,6 +104,8 @@ export function useMapMarkers({
       measuring ? onMeasure(pointOf(feature)) : onSelectNode(feature);
     const selectIncidencia = (feature: IncidenciaFeature) =>
       measuring ? onMeasure(pointOf(feature)) : onSelectIncidencia(feature);
+    const selectPuntInteres = (feature: PuntInteresFeature) =>
+      measuring ? onMeasure(pointOf(feature)) : onSelectPuntInteres(feature);
 
     if (showHidrants) {
       markers.push(
@@ -116,6 +128,15 @@ export function useMapMarkers({
           draftPosition: incidenciaDraftPosition,
           onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
+        }),
+      );
+    }
+
+    if (showPuntsInteres) {
+      markers.push(
+        ...puntInteresMarkers(puntInteresFeatures, {
+          selectedId: measuring ? null : selectedPuntInteresId,
+          onSelect: selectPuntInteres,
         }),
       );
     }
@@ -162,13 +183,17 @@ export function useMapMarkers({
     onOpenCreate,
     onSelectIncidencia,
     onSelectNode,
+    onSelectPuntInteres,
     ownPosition,
     positions,
+    puntInteresFeatures,
     renderTrackingPopup,
     selectedIncidenciaId,
     selectedNodeId,
+    selectedPuntInteresId,
     showHidrants,
     showIncidencies,
+    showPuntsInteres,
     showTracking,
   ]);
 }

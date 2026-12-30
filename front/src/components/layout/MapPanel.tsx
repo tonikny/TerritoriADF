@@ -26,6 +26,7 @@ import { useMapSheet } from "@/features/map-view/useMapSheet";
 import { useMapTracking } from "@/features/tracking/useMapTracking";
 import { useHidrantData } from "@/features/hidrants/useHidrantData";
 import { useIncidencies } from "@/features/incidencies/useIncidencies";
+import { usePuntsInteres } from "@/features/punts-interes/usePuntsInteres";
 import { bearingPolylines, boundaryPolygons, routePolylines } from "@/map/core/builders";
 import { fromLngLat } from "@/map/core/geometry";
 import type { LatLon } from "@/map/core/types";
@@ -86,7 +87,9 @@ function MapPanelView() {
 
   const deepLinkNodeId = useMemo(() => getQueryParam("node"), []);
   const deepLinkIncidenciaId = useMemo(() => getQueryParam("incidencia"), []);
-  const hasDeepLink = deepLinkNodeId !== null || deepLinkIncidenciaId !== null;
+  const deepLinkPuntId = useMemo(() => getQueryParam("punt"), []);
+  const hasDeepLink =
+    deepLinkNodeId !== null || deepLinkIncidenciaId !== null || deepLinkPuntId !== null;
 
   const focus = useMapFocus({ adf: activeAdf, hasDeepLink });
   const engine = useMapEngine({
@@ -109,10 +112,12 @@ function MapPanelView() {
     error: hidrantsError,
   } = useHidrantData();
   const { features: incidenciaFeatures } = useIncidencies();
+  const punts = usePuntsInteres();
 
   const sheet = useMapSheet({
     features,
     incidenciaFeatures,
+    puntInteresFeatures: punts.features,
     user,
     activeAdf,
     boundaryGeojson,
@@ -123,10 +128,16 @@ function MapPanelView() {
   useMapDeepLinks({
     nodeId: deepLinkNodeId,
     incidenciaId: deepLinkIncidenciaId,
+    // Si encara no hi ha sessió, el deep link espera: l'API dels punts no és pública
+    // i el primer intent rebria 401 i quedaria marcat com a fet.
+    puntId: user ? deepLinkPuntId : null,
     features,
     incidenciaFeatures,
+    puntInteresFeatures: punts.features,
+    fetchPuntInteres: punts.getById,
     selectNode: sheet.selectNode,
     selectIncidencia: sheet.selectIncidencia,
+    selectPuntInteres: sheet.selectPuntInteres,
   });
 
   const [showRoute, setShowRoute] = useState(false);
@@ -134,7 +145,8 @@ function MapPanelView() {
   const [emptyNoticeDismissedFor, setEmptyNoticeDismissedFor] = useState<number | null>(null);
   const sheetRef = useRef<BottomSheetHandle>(null);
 
-  const routeTargetFeature = sheet.selectedNode ?? sheet.selectedIncidencia;
+  const routeTargetFeature =
+    sheet.selectedNode ?? sheet.selectedIncidencia ?? sheet.selectedPuntInteres;
   const routeTarget = routeTargetFeature
     ? fromLngLat(
         routeTargetFeature.geometry.coordinates[0],
@@ -175,15 +187,25 @@ function MapPanelView() {
     [],
   );
 
+  const visiblePunts = useMemo(
+    () =>
+      layers.puntInteresTipus
+        ? punts.features.filter((feature) => feature.properties.tipus === layers.puntInteresTipus)
+        : punts.features,
+    [punts.features, layers.puntInteresTipus],
+  );
+
   const markers = useMapMarkers({
     features,
     incidenciaFeatures,
+    puntInteresFeatures: visiblePunts,
     positions: tracking.positions,
     ownPosition: tracking.position,
     accuracy: tracking.accuracy,
     maxMoveMeters: maxHidrantMoveMeters,
     selectedNodeId: sheet.selectedNode?.id ?? null,
     selectedIncidenciaId: sheet.selectedIncidencia?.id ?? null,
+    selectedPuntInteresId: sheet.selectedPuntInteres?.id ?? null,
     editing: sheet.editing,
     draftPosition: sheet.draftPosition,
     incidenciaDraftPosition: sheet.incidenciaDraftPosition,
@@ -194,10 +216,12 @@ function MapPanelView() {
     measureEnd,
     showHidrants: layers.hidrantsVisible,
     showIncidencies: layers.incidenciesVisible,
+    showPuntsInteres: layers.puntsInteresVisible,
     showTracking: !!user && layers.trackingVisible,
     canCreate: !!user,
     onSelectNode: sheet.selectNode,
     onSelectIncidencia: sheet.selectIncidencia,
+    onSelectPuntInteres: sheet.selectPuntInteres,
     onDragNode: sheet.setDraftPosition,
     onDragIncidencia: sheet.setIncidenciaDraftPosition,
     onOpenCreate: openCreation,
@@ -289,6 +313,7 @@ function MapPanelView() {
       node={buildNodeSheet({
         sheet,
         canEdit,
+        canEditPuntInteres: !!user && can(user.permissions, "edit_punt_interes"),
         isAdmin: user?.role === "admin",
         userAdfId: user?.adf_id ?? null,
         hasUser: !!user,

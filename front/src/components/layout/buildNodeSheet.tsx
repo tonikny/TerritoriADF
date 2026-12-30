@@ -1,11 +1,13 @@
 import { NodeInfo } from "@/features/hidrants/NodeInfo";
 import { IncidenciaInfo } from "@/features/incidencies/IncidenciaInfo";
+import { PuntInteresInfo } from "@/features/punts-interes/PuntInteresInfo";
 import { HidrantSyncActions } from "@/features/osm/HidrantSyncActions";
 import { CreateNodePanel } from "@/components/panel/CreateNodePanel";
 import { createTitle } from "@/components/panel/createTitle";
 import type { useMapSheet } from "@/features/map-view/useMapSheet";
 import type { LatLon } from "@/map/core/types";
 import { emojiPrioritatIncidencia } from "@/utils/incidenciaConstants";
+import { emojiTipusPuntInteres } from "@/utils/puntInteresConstants";
 
 import type { PanelNode } from "./types";
 
@@ -17,6 +19,7 @@ import type { PanelNode } from "./types";
 export function buildNodeSheet({
   sheet,
   canEdit,
+  canEditPuntInteres,
   isAdmin,
   userAdfId,
   hasUser,
@@ -26,6 +29,8 @@ export function buildNodeSheet({
 }: {
   sheet: ReturnType<typeof useMapSheet>;
   canEdit: boolean;
+  /** L'usuari té `edit_punt_interes`; la propietat de l'ADF es comprova aquí. */
+  canEditPuntInteres: boolean;
   isAdmin: boolean;
   /** ADF efectiva de l'usuari (respecta «veure com»); serveix per restringir
    * l'edició d'incidències a la seva ADF propietària. */
@@ -36,7 +41,7 @@ export function buildNodeSheet({
   showRoute: boolean;
   setShowRoute: (value: boolean) => void;
 }): PanelNode | null {
-  const { selectedNode, selectedIncidencia, editing, creation, close } = sheet;
+  const { selectedNode, selectedIncidencia, selectedPuntInteres, editing, creation, close } = sheet;
 
   if (selectedNode) {
     return {
@@ -89,6 +94,34 @@ export function buildNodeSheet({
       ),
       onClose: close,
       onEdit: incidenceCanEdit ? sheet.toggleEditing : undefined,
+      editing,
+    };
+  }
+
+  if (selectedPuntInteres) {
+    const punt = selectedPuntInteres.properties;
+    const puntCanEdit =
+      canEditPuntInteres && (isAdmin || (userAdfId !== null && userAdfId === punt.adf_id));
+    return {
+      id: selectedPuntInteres.id,
+      title: `${emojiTipusPuntInteres(punt.tipus)} ${punt.titol}`,
+      content: (
+        <PuntInteresInfo
+          key={selectedPuntInteres.id}
+          punt={selectedPuntInteres}
+          canEdit={puntCanEdit}
+          editing={editing}
+          setEditing={sheet.setEditing}
+          showRoute={showRoute}
+          setShowRoute={setShowRoute}
+          hasLocation={!!ownPosition}
+          ownPosition={ownPosition}
+          showRouteButton={hasUser}
+          onDeleted={close}
+        />
+      ),
+      onClose: close,
+      onEdit: puntCanEdit ? sheet.toggleEditing : undefined,
       editing,
     };
   }

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import type { PuntInteresTipus } from "@territoriadf/contracts/puntsInteres";
 import { BASEMAPS } from "@/map/shared/basemaps";
 import type { TechnicalLayer } from "@/map/shared/overlays";
+import { TIPUS_PUNT_INTERES } from "@/utils/puntInteresConstants";
 import { floatingButtonClass } from "@/styles/uiStyles";
 
 type Props = {
@@ -16,6 +18,10 @@ type Props = {
   onHidrantsVisibleChange: (visible: boolean) => void;
   incidenciesVisible: boolean;
   onIncidenciesVisibleChange: (visible: boolean) => void;
+  puntsInteresVisible: boolean;
+  onPuntsInteresVisibleChange: (visible: boolean) => void;
+  puntInteresTipus: PuntInteresTipus | null;
+  onPuntInteresTipusChange: (tipus: PuntInteresTipus | null) => void;
   trackingVisible: boolean;
   onTrackingVisibleChange: (visible: boolean) => void;
   canTrack: boolean;
@@ -40,6 +46,10 @@ export function LayersPanel({
   onHidrantsVisibleChange,
   incidenciesVisible,
   onIncidenciesVisibleChange,
+  puntsInteresVisible,
+  onPuntsInteresVisibleChange,
+  puntInteresTipus,
+  onPuntInteresTipusChange,
   trackingVisible,
   onTrackingVisibleChange,
   canTrack,
@@ -211,6 +221,36 @@ export function LayersPanel({
                 />
                 <span>Incidències</span>
               </label>
+              <label className={rowClass}>
+                <input
+                  type="checkbox"
+                  checked={puntsInteresVisible}
+                  onChange={(event) => onPuntsInteresVisibleChange(event.target.checked)}
+                />
+                <span>Punts d'interès</span>
+              </label>
+              {puntsInteresVisible && (
+                <label className="flex items-center gap-2 py-0.5 pl-5 text-xs text-muted">
+                  <span>Tipus</span>
+                  <select
+                    value={puntInteresTipus ?? ""}
+                    onChange={(event) =>
+                      onPuntInteresTipusChange(
+                        (event.target.value || null) as PuntInteresTipus | null,
+                      )
+                    }
+                    className="flex-1 rounded border border-border bg-white px-1 py-0.5 text-xs text-ink"
+                    aria-label="Filtra els punts d'interès per tipus"
+                  >
+                    <option value="">Tots</option>
+                    {TIPUS_PUNT_INTERES.map((tipus) => (
+                      <option key={tipus.value} value={tipus.value}>
+                        {tipus.icon ? `${tipus.icon} ${tipus.label}` : tipus.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {canTrack && (
                 <label className={rowClass}>
                   <input

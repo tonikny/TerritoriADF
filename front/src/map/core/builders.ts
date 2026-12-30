@@ -5,6 +5,7 @@
 // cap mapa (vegeu `builders.test.ts`) i `MapPanel` només decideix *què* es pinta.
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { Position } from "@territoriadf/contracts/tracking";
 import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ import {
   ageColor,
   hidrantIcon,
   incidenciaIcon,
+  puntInteresIcon,
   trackingPin,
 } from "@/map/shared/markerIcons";
 
@@ -109,6 +111,29 @@ export function incidenciaMarkers(
       onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,
     };
   });
+}
+
+/**
+ * Marcadors de punts d'interès. Es pinten per sobre d'hidrants i incidències
+ * (zIndex 2); l'usuari ja rep la llista filtrada per la capa i el tipus.
+ */
+export function puntInteresMarkers(
+  features: readonly PuntInteresFeature[],
+  {
+    selectedId,
+    onSelect,
+  }: { selectedId: string | null; onSelect: (feature: PuntInteresFeature) => void },
+): MapMarkerSpec[] {
+  return features.map((feature) => ({
+    id: `punt-interes-${feature.id}`,
+    position: fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]),
+    icon: puntInteresIcon(feature),
+    label: `Punt d'interès ${feature.properties.titol}`,
+    selected: selectedId === feature.id,
+    ringClassName: HIDRANT_RING,
+    zIndex: 2,
+    onClick: () => onSelect(feature),
+  }));
 }
 
 /**

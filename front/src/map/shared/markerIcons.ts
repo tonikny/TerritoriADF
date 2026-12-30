@@ -6,6 +6,8 @@ import type {
   IncidenciaPrioritat,
 } from "@territoriadf/contracts/incidencies";
 import { getHidrantIconUrl, getHidrantStatus, hidrant_shadow } from "@/utils/hidrantIcons";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
+import { emojiTipusPuntInteres } from "@/utils/puntInteresConstants";
 
 export const USER_ICON_URL = "/images/icons/marker-icon-green.png";
 
@@ -48,6 +50,22 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
     anchor: [12, 41],
     shadowUrl: hidrant_shadow,
     shadowSize: [41, 41],
+  };
+}
+
+/**
+ * Punt d'interès: rodona blanca amb la vora blau-verd i l'emoji del tipus a
+ * dins. És HTML perquè l'emoji es vegi igual que a la resta de la UI, sense un
+ * fitxer d'imatge per cada tipus.
+ */
+export function puntInteresIcon(feature: PuntInteresFeature): MarkerIcon {
+  const emoji = emojiTipusPuntInteres(feature.properties.tipus);
+  return {
+    kind: "html",
+    className: "punt-interes-marker",
+    html: `<div style="width:28px;height:28px;border-radius:50%;background:#ffffff;border:2px solid #0e7490;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;box-shadow:0 1px 2px rgba(15,23,42,0.45)">${emoji}</div>`,
+    size: [28, 28],
+    anchor: [14, 14],
   };
 }
 
