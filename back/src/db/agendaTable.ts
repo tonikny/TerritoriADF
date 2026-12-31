@@ -3,7 +3,11 @@ import { sql } from "drizzle-orm";
 
 import { AGENDA_TIPUS, AGENDA_VISIBILITATS } from "@territoriadf/contracts/agenda";
 
-import { agendaEventConstraints, agendaTaskConstraints } from "./constraints.js";
+import {
+  agendaEventConstraints,
+  agendaTaskAssigneeConstraints,
+  agendaTaskConstraints,
+} from "./constraints.js";
 import { adfs, federations, users } from "./schema.js";
 
 /**
@@ -68,6 +72,8 @@ export const agendaTasks = sqliteTable(
     descripcio: text("descripcio"),
     data: text("data"), // YYYY-MM-DD local; NULL si no té data límit
     feta: integer("feta", { mode: "boolean" }).notNull().default(false),
+    // Instant ISO UTC en què es va marcar feta; NULL si és pendent (o és antiga).
+    feta_at: text("feta_at"),
     creat_per: text("creat_per").references(() => users.id, { onDelete: "set null" }),
     creat_at: text("creat_at")
       .notNull()
@@ -77,4 +83,18 @@ export const agendaTasks = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => agendaTaskConstraints(t),
+);
+
+/** Membres assignats a una tasca: qualsevol membre de la mateixa ADF s'hi pot afegir o treure. */
+export const agendaTaskAssignees = sqliteTable(
+  "agenda_task_assignees",
+  {
+    task_id: text("task_id")
+      .notNull()
+      .references(() => agendaTasks.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => agendaTaskAssigneeConstraints(t),
 );

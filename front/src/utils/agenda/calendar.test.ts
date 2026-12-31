@@ -9,6 +9,7 @@ import {
   eventsOnDay,
   formatDateKey,
   formatEventWhen,
+  formatInstant,
   formatMonth,
   formatRecordatori,
   formatWeek,
@@ -127,6 +128,12 @@ describe("calendar", () => {
 
   it("formata la data límit d'una tasca en dia local", () => {
     expect(formatDateKey("2026-12-20")).toBe("20 de desembre");
+  });
+
+  it("formata l'instant en què es va fer una tasca en hora local", () => {
+    const text = formatInstant("2026-12-20T09:30:00.000Z");
+    expect(text).toContain("20");
+    expect(text).toContain("10:30");
   });
 
   it("la setmana va de dilluns a diumenge i el seu rang en cobreix tots els dies", () => {

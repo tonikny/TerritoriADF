@@ -75,6 +75,18 @@ export function setAgendaTaskDone(id: string, adfId: number, feta: boolean): Pro
   });
 }
 
+export function setAgendaTaskAssignee(
+  id: string,
+  adfId: number,
+  assignat: boolean,
+): Promise<AgendaTask> {
+  return request<AgendaTask>(`/api/agenda/tasques/${encodeURIComponent(id)}/assignat`, {
+    method: "PATCH",
+    query: { adf: adfId },
+    body: { assignat },
+  });
+}
+
 export function deleteAgendaTask(id: string, adfId: number): Promise<void> {
   return request<void>(`/api/agenda/tasques/${encodeURIComponent(id)}`, {
     method: "DELETE",

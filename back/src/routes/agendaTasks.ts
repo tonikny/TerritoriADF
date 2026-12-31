@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
-import { z } from "zod";
 import {
   agendaTaskCreateSchema,
   agendaTaskDoneSchema,
+  agendaTaskSelfAssigneeSchema,
   agendaTasksQuerySchema,
   agendaTaskUpdateSchema,
   type AgendaTask,
@@ -22,51 +22,14 @@ import {
 } from "../plugins/authorize.js";
 import { audit } from "../services/audit.js";
 import { defaultDeps, type ServiceDeps } from "../services/deps.js";
-
-const idParamsSchema = z.object({ id: z.string().min(1) });
-const adfQuerySchema = z.object({ adf: z.coerce.number().int().positive().optional() });
-
-type Requester = { role: string; adf_id: number | null };
-
-const AUDITED_FIELDS = ["titol", "descripcio", "data"] as const;
-
-function findOrThrow(id: string): AgendaTask {
-  const task = AgendaTasksRepository.findById(id);
-  if (!task) {
-    throw new NotFoundError("Tasca no trobada", "AGENDA_TASK_NOT_FOUND");
-  }
-  return task;
-}
-
-/** Les tasques són d'una sola ADF: una aliena no es revela. */
-function assertTaskAdf(task: AgendaTask, requester: Requester): void {
-  if (requester.role === "admin") {
-    return;
-  }
-  if (requester.adf_id !== null && task.adf_id === requester.adf_id) {
-    return;
-  }
-  throw new NotFoundError("Tasca no trobada", "AGENDA_TASK_NOT_FOUND");
-}
-
-function textOrNull(value: unknown): string | null {
-  return value === null || value === undefined ? null : String(value);
-}
-
-function taskChanges(
-  before: AgendaTask | null,
-  after: AgendaTask,
-): Array<{ field: string; from: string | null; to: string | null }> {
-  const changes: Array<{ field: string; from: string | null; to: string | null }> = [];
-  for (const field of AUDITED_FIELDS) {
-    const from = before ? textOrNull(before[field]) : null;
-    const to = textOrNull(after[field]);
-    if (from !== to) {
-      changes.push({ field, from, to });
-    }
-  }
-  return changes;
-}
+import {
+  assertTaskAdf,
+  findTaskOrThrow,
+  normalizeAssignees,
+  taskAdfQuerySchema,
+  taskChanges,
+  taskIdParamsSchema,
+} from "./agendaTaskShared.js";
 
 export function registerAgendaTaskRoutes(
   app: FastifyInstance,
@@ -108,7 +71,7 @@ export function registerAgendaTaskRoutes(
       schema: {
         tags: ["agenda"],
         summary: "Crea una tasca de l'agenda",
-        querystring: adfQuerySchema,
+        querystring: taskAdfQuerySchema,
         body: agendaTaskCreateSchema,
       },
     },
@@ -118,6 +81,7 @@ export function registerAgendaTaskRoutes(
       if (!adfId) {
         throw new BadRequestError("No s'ha pogut identificar l'ADF", "ADF_NOT_IDENTIFIED");
       }
+      const assignats = normalizeAssignees(request.body.assignats, adfId) ?? [];
       const timestamp = deps.clock.nowIso();
       const task: AgendaTask = {
         id: randomUUID(),
@@ -126,20 +90,26 @@ export function registerAgendaTaskRoutes(
         descripcio: request.body.descripcio ?? null,
         data: request.body.data ?? null,
         feta: false,
+        feta_at: null,
+        assignats: [],
         creat_per: user.id,
         creat_at: timestamp,
         actualitzat_at: timestamp,
       };
       AgendaTasksRepository.insert(task);
+      if (assignats.length > 0) {
+        AgendaTasksRepository.setAssignees(task.id, assignats, timestamp);
+      }
+      const created = AgendaTasksRepository.findById(task.id) ?? task;
       audit(request, {
         action: "agenda.task.create",
         entity: "agenda",
-        entityId: task.id,
-        adfId: task.adf_id,
-        summary: `Tasca «${task.titol}» creada`,
-        details: taskChanges(null, task),
+        entityId: created.id,
+        adfId: created.adf_id,
+        summary: `Tasca «${created.titol}» creada`,
+        details: taskChanges(null, created),
       });
-      return reply.code(201).send(task);
+      return reply.code(201).send(created);
     },
   );
 
@@ -154,14 +124,14 @@ export function registerAgendaTaskRoutes(
       schema: {
         tags: ["agenda"],
         summary: "Marca una tasca com a feta o pendent",
-        params: idParamsSchema,
-        querystring: adfQuerySchema,
+        params: taskIdParamsSchema,
+        querystring: taskAdfQuerySchema,
         body: agendaTaskDoneSchema,
       },
     },
     async (request, reply) => {
       const user = request.authUser!;
-      const existing = findOrThrow(request.params.id);
+      const existing = findTaskOrThrow(request.params.id);
       assertTaskAdf(existing, user);
       const updated = AgendaTasksRepository.setDone(
         existing.id,
@@ -185,6 +155,60 @@ export function registerAgendaTaskRoutes(
   );
 
   typed.patch(
+    "/api/agenda/tasques/:id/assignat",
+    {
+      preHandler: [
+        requireAuth,
+        requirePermission("view_agenda"),
+        requireAdfScope(ADF_FROM_QUERY_OR_BODY),
+      ],
+      schema: {
+        tags: ["agenda"],
+        summary: "Afegeix o treu la persona de la sessió com a assignada a la tasca",
+        params: taskIdParamsSchema,
+        querystring: taskAdfQuerySchema,
+        body: agendaTaskSelfAssigneeSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = request.authUser!;
+      const existing = findTaskOrThrow(request.params.id);
+      assertTaskAdf(existing, user);
+      if (user.adf_id === null || user.adf_id !== existing.adf_id) {
+        throw new BadRequestError(
+          "Només els membres de l'ADF es poden assignar la tasca",
+          "AGENDA_TASK_ASSIGNEE_INVALID",
+        );
+      }
+      const timestamp = deps.clock.nowIso();
+      if (request.body.assignat) {
+        const changed = AgendaTasksRepository.addAssignee(existing.id, user.id, timestamp);
+        if (changed) {
+          audit(request, {
+            action: "agenda.task.join",
+            entity: "agenda",
+            entityId: existing.id,
+            adfId: existing.adf_id,
+            summary: `S'ha afegit la persona de la sessió a la tasca «${existing.titol}»`,
+          });
+        }
+      } else {
+        const changed = AgendaTasksRepository.removeAssignee(existing.id, user.id, timestamp);
+        if (changed) {
+          audit(request, {
+            action: "agenda.task.leave",
+            entity: "agenda",
+            entityId: existing.id,
+            adfId: existing.adf_id,
+            summary: `La persona de la sessió s'ha tret de la tasca «${existing.titol}»`,
+          });
+        }
+      }
+      return reply.send(AgendaTasksRepository.findById(existing.id) ?? existing);
+    },
+  );
+
+  typed.patch(
     "/api/agenda/tasques/:id",
     {
       preHandler: [
@@ -194,30 +218,33 @@ export function registerAgendaTaskRoutes(
       ],
       schema: {
         tags: ["agenda"],
-        summary: "Edita una tasca de l'agenda",
-        params: idParamsSchema,
-        querystring: adfQuerySchema,
+        summary: "Edita una tasca de l'agenda (inclosa la llista d'assignats)",
+        params: taskIdParamsSchema,
+        querystring: taskAdfQuerySchema,
         body: agendaTaskUpdateSchema,
       },
     },
     async (request, reply) => {
       const user = request.authUser!;
-      const existing = findOrThrow(request.params.id);
+      const existing = findTaskOrThrow(request.params.id);
       assertTaskAdf(existing, user);
       const body: Partial<AgendaTaskUpdate> = request.body;
-      const updated = AgendaTasksRepository.update(existing.id, body, deps.clock.nowIso());
-      if (!updated) {
-        throw new NotFoundError("Tasca no trobada", "AGENDA_TASK_NOT_FOUND");
+      const nextAssignees = normalizeAssignees(body.assignats, existing.adf_id);
+      const timestamp = deps.clock.nowIso();
+      AgendaTasksRepository.update(existing.id, body, timestamp);
+      if (nextAssignees !== undefined) {
+        AgendaTasksRepository.setAssignees(existing.id, nextAssignees, timestamp);
       }
+      const finalTask = AgendaTasksRepository.findById(existing.id) ?? existing;
       audit(request, {
         action: "agenda.task.update",
         entity: "agenda",
-        entityId: updated.id,
-        adfId: updated.adf_id,
-        summary: `Tasca «${updated.titol}» actualitzada`,
-        details: taskChanges(existing, updated),
+        entityId: finalTask.id,
+        adfId: finalTask.adf_id,
+        summary: `Tasca «${finalTask.titol}» actualitzada`,
+        details: taskChanges(existing, finalTask),
       });
-      return reply.send(updated);
+      return reply.send(finalTask);
     },
   );
 
@@ -232,13 +259,13 @@ export function registerAgendaTaskRoutes(
       schema: {
         tags: ["agenda"],
         summary: "Esborra una tasca de l'agenda",
-        params: idParamsSchema,
-        querystring: adfQuerySchema,
+        params: taskIdParamsSchema,
+        querystring: taskAdfQuerySchema,
       },
     },
     async (request, reply) => {
       const user = request.authUser!;
-      const existing = findOrThrow(request.params.id);
+      const existing = findTaskOrThrow(request.params.id);
       assertTaskAdf(existing, user);
       AgendaTasksRepository.delete(existing.id);
       audit(request, {

@@ -353,7 +353,7 @@ export { mapEngineDaily } from "./mapEngineTable.js";
 export { jobs } from "./jobsTable.js";
 
 // Agenda de les ADFs (ADR 0033).
-export { agendaEvents, agendaTasks } from "./agendaTable.js";
+export { agendaEvents, agendaTasks, agendaTaskAssignees } from "./agendaTable.js";
 
 // Federacions d'ADFs (ADR 0037).
 export {

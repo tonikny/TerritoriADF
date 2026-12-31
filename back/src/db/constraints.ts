@@ -38,9 +38,7 @@ const inList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(", "));
 
 export function adfConstraints(t: Cols<"federation_id">) {
-  return {
-    federationIdx: index("idx_adfs_federation").on(t.federation_id),
-  };
+  return { federationIdx: index("idx_adfs_federation").on(t.federation_id) };
 }
 
 export function hidrantConstraints(t: Cols<"adf_id" | "osm_id" | "sync_status" | "lat" | "lon">) {
@@ -332,6 +330,13 @@ export function agendaTaskConstraints(t: Cols<"adf_id" | "data" | "feta">) {
       "agenda_tasks_data_check",
       sql`${t.data} IS NULL OR ${t.data} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
     ),
+  };
+}
+
+export function agendaTaskAssigneeConstraints(t: Cols<"task_id" | "user_id">) {
+  return {
+    pk: primaryKey({ columns: [t.task_id, t.user_id] }),
+    userIdx: index("idx_agenda_task_assignees_user").on(t.user_id),
   };
 }
 export function auditLogConstraints(t: Cols<"at" | "entity" | "entity_id" | "adf_id">) {

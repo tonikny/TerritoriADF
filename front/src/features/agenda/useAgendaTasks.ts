@@ -11,6 +11,7 @@ import {
   createAgendaTask,
   deleteAgendaTask,
   getAgendaTasks,
+  setAgendaTaskAssignee,
   setAgendaTaskDone,
   updateAgendaTask,
 } from "./api";
@@ -77,6 +78,18 @@ export function useAgendaTaskMutations() {
     [adfId, invalidate],
   );
 
+  const assignSelf = useCallback(
+    async (id: string, assignat: boolean) => {
+      if (adfId === null) {
+        throw new Error("No hi ha cap ADF activa");
+      }
+      const result = await setAgendaTaskAssignee(id, adfId, assignat);
+      await invalidate();
+      return result;
+    },
+    [adfId, invalidate],
+  );
+
   const remove = useCallback(
     async (id: string) => {
       if (adfId === null) {
@@ -88,5 +101,5 @@ export function useAgendaTaskMutations() {
     [adfId, invalidate],
   );
 
-  return { create, update, toggle, remove };
+  return { create, update, toggle, assignSelf, remove };
 }

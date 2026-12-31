@@ -7,7 +7,14 @@ import { db } from "../src/db/index.js";
 import { agendaTasks, auditLog } from "../src/db/schema.js";
 import { createTestApp, loginCookie } from "./helpers/app.js";
 import type { ErrorBody } from "./helpers/types.js";
-import { ADF_278, ADF_279, resetWorld } from "./helpers/db.js";
+import {
+  ADF_278,
+  ADF_279,
+  COORD_278_ID,
+  COORD_279_ID,
+  VOL_278_ID,
+  resetWorld,
+} from "./helpers/db.js";
 
 let app: FastifyInstance;
 let adminCookie: string;
@@ -22,6 +29,8 @@ function seedTask(overrides: Partial<AgendaTask> & { id: string; adf_id: number 
       descripcio: null,
       data: null,
       feta: false,
+      feta_at: null,
+      assignats: [],
       creat_per: null,
       creat_at: "2026-12-01T00:00:00.000Z",
       actualitzat_at: "2026-12-01T00:00:00.000Z",
@@ -130,6 +139,46 @@ describe("POST /api/agenda/tasques", () => {
     expect(auditRows[0]?.adf_id).toBe(ADF_278);
   });
 
+  it("un coordinador assigna la tasca a diversos membres de la seva ADF", async () => {
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/agenda/tasques?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: {
+        titol: "Trucar a la companyia",
+        assignats: [VOL_278_ID, COORD_278_ID],
+      },
+    });
+
+    expect(response.statusCode).toBe(201);
+    const body = response.json<AgendaTask>();
+    expect(body.assignats).toEqual([
+      { id: COORD_278_ID, username: "278/001" },
+      { id: VOL_278_ID, username: "278/002" },
+    ]);
+    expect(body.feta_at).toBeNull();
+  });
+
+  it("rebutja assignar una tasca a un usuari d'una altra ADF o inexistent", async () => {
+    const otherAdf = await app.inject({
+      method: "POST",
+      url: `/api/agenda/tasques?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Assignació dolenta", assignats: [COORD_279_ID] },
+    });
+    const missing = await app.inject({
+      method: "POST",
+      url: `/api/agenda/tasques?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { titol: "Assignació inventada", assignats: ["no-existeix"] },
+    });
+
+    expect(otherAdf.statusCode).toBe(400);
+    expect(otherAdf.json<ErrorBody>().code).toBe("AGENDA_TASK_ASSIGNEE_INVALID");
+    expect(missing.statusCode).toBe(400);
+    expect(missing.json<ErrorBody>().code).toBe("AGENDA_TASK_ASSIGNEE_INVALID");
+  });
+
   it("un coordinador no pot crear a una altra ADF", async () => {
     const response = await app.inject({
       method: "POST",
@@ -185,6 +234,25 @@ describe("PATCH /api/agenda/tasques/:id/fet", () => {
     expect(auditRows[0]?.adf_id).toBe(ADF_278);
   });
 
+  it("marcar feta desa la data de fet i tornar-la a pendent la buida", async () => {
+    const done = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/fet?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { feta: true },
+    });
+    expect(done.json<AgendaTask>().feta_at).toEqual(expect.any(String));
+
+    const pending = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/fet?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { feta: false },
+    });
+    expect(pending.statusCode).toBe(200);
+    expect(pending.json<AgendaTask>().feta_at).toBeNull();
+  });
+
   it("un voluntari no pot tocar una tasca d'una altra ADF", async () => {
     const response = await app.inject({
       method: "PATCH",
@@ -195,6 +263,67 @@ describe("PATCH /api/agenda/tasques/:id/fet", () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json<ErrorBody>().code).toBe("AGENDA_TASK_NOT_FOUND");
+  });
+});
+
+describe("PATCH /api/agenda/tasques/:id/assignat", () => {
+  it("un voluntari s'afegeix i es treu de la tasca ell mateix amb auditoria", async () => {
+    const join = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/assignat?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { assignat: true },
+    });
+
+    expect(join.statusCode).toBe(200);
+    expect(join.json<AgendaTask>().assignats).toEqual([{ id: VOL_278_ID, username: "278/002" }]);
+    const afterJoin = db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "agenda.task.join"))
+      .all();
+    expect(afterJoin).toHaveLength(1);
+
+    const leave = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/assignat?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { assignat: false },
+    });
+    expect(leave.statusCode).toBe(200);
+    expect(leave.json<AgendaTask>().assignats).toEqual([]);
+    const afterLeave = db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "agenda.task.leave"))
+      .all();
+    expect(afterLeave).toHaveLength(1);
+  });
+
+  it("treure's d'una tasca on no hi és no genera cap canvi", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/assignat?adf=${ADF_278}`,
+      headers: { cookie: voluntariCookie },
+      payload: { assignat: false },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json<AgendaTask>().assignats).toEqual([]);
+    expect(
+      db.select().from(auditLog).where(eq(auditLog.action, "agenda.task.leave")).all(),
+    ).toHaveLength(0);
+  });
+
+  it("un usuari d'una altra ADF no es pot afegir a una tasca aliena", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278/assignat?adf=${ADF_278}`,
+      headers: { cookie: coord279Cookie },
+      payload: { assignat: true },
+    });
+
+    expect(response.statusCode).toBe(403);
   });
 });
 
@@ -232,6 +361,43 @@ describe("PATCH i DELETE /api/agenda/tasques/:id", () => {
     const rows = db.select().from(auditLog).where(eq(auditLog.action, "agenda.task.update")).all();
     expect(rows).toHaveLength(1);
     expect(rows[0]?.details?.changes.map((c) => c.field).sort()).toEqual(["data", "titol"]);
+  });
+
+  it("el coordinador assigna i desassigna una tasca i l'auditoria ho guarda", async () => {
+    const assign = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { assignats: [VOL_278_ID, COORD_278_ID] },
+    });
+
+    expect(assign.statusCode).toBe(200);
+    expect(assign.json<AgendaTask>().assignats).toEqual([
+      { id: COORD_278_ID, username: "278/001" },
+      { id: VOL_278_ID, username: "278/002" },
+    ]);
+    const rows = db.select().from(auditLog).where(eq(auditLog.action, "agenda.task.update")).all();
+    expect(rows[0]?.details?.changes.map((change) => change.field)).toContain("assignats");
+
+    const unassign = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { assignats: [] },
+    });
+    expect(unassign.json<AgendaTask>().assignats).toEqual([]);
+  });
+
+  it("no es pot assignar una tasca a un membre d'una altra ADF", async () => {
+    const response = await app.inject({
+      method: "PATCH",
+      url: `/api/agenda/tasques/task-278?adf=${ADF_278}`,
+      headers: { cookie: coord278Cookie },
+      payload: { assignats: [COORD_279_ID] },
+    });
+
+    expect(response.statusCode).toBe(400);
+    expect(response.json<ErrorBody>().code).toBe("AGENDA_TASK_ASSIGNEE_INVALID");
   });
 
   it("un coordinador d'una altra ADF no pot editar una tasca aliena (404)", async () => {

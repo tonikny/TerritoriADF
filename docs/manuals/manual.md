@@ -112,7 +112,7 @@ Amb sessió, la pestanya **Activitat** té tres apartats plegables de la mateixa
 
 Al formulari, els camps de data i hora són els del navegador o del telèfon: toca el camp sencer per obrir el calendari o el selector d'hora i escriu-hi els números si cal. Marca **Tot el dia** si l'activitat no té hora; pots triar la visibilitat (**Només la meva ADF** o **Totes les ADFs**, i **Tota la federació** si formes part de la gestió de la federació) i un **Recordatori** (des de 10 minuts fins a 1 setmana abans). El dia que toca, l'aplicació l'envia al grup de Telegram de la teva ADF. Si l'activitat és per a **Totes les ADFs**, l'avís arriba a tots els grups de Telegram que tinguin el bot configurat; si és **Tota la federació**, només als grups de les ADFs de la federació. En les activitats de tot el dia, el recordatori compta des de les 09:00 del matí.
 
-A l'apartat **Tasques** hi ha la llista de tasques: cada tasca té títol, descripció opcional i data límit opcional. Qualsevol persona amb sessió la pot marcar feta o pendent; qui gestiona la teva ADF les crea, edita i esborra amb **Nova tasca**.
+A l'apartat **Tasques** hi ha la llista de tasques: cada tasca té títol, descripció opcional, data límit opcional i membres assignats opcionals. Qualsevol persona amb sessió la pot marcar feta o pendent; quan la marques feta, la fitxa indica el dia i l'hora en què s'ha fet. Qui gestiona la teva ADF les crea, edita, assigna i esborra amb **Nova tasca** i les caselles **Assignats** del formulari. Cada tasca té també un botó d'icona **M'afegeixo** per apuntar-t'hi i **Em trec** per sortir-ne. El selector **Filtre de tasques** et deixa triar entre **Totes les tasques** i **Les meves tasques**.
 
 ---
 
