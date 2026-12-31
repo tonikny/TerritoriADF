@@ -4,6 +4,7 @@ import type { FederationAdf, FederationAnnouncement } from "@territoriadf/contra
 
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { primaryButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
+import type { RoleTone } from "@/styles/uiStyles";
 import { storageKey } from "@/utils/storageKeys";
 import { AnnouncementCard } from "./AnnouncementCard";
 import { AnnouncementFilters } from "./AnnouncementFilters";
@@ -37,11 +38,11 @@ export function FederationAnnouncements({
 }: {
   federationId: number;
   canManage: boolean;
-  /** Color de l'apartat: blau per a coordinació, vermell per a administració. */
-  tone?: "coord" | "admin" | undefined;
+  /** To de les accions de gestió: blau per a coordinació, vermell per a administració. */
+  tone?: RoleTone | undefined;
   federation?: { nom: string; adfs: FederationAdf[] } | null;
 }) {
-  const sectionClass = tone ? `space-y-3 p-3 ${roleSurfaceClass(tone)}` : "space-y-3";
+  const formClass = tone ? `space-y-3 p-3 ${roleSurfaceClass(tone)}` : "space-y-3";
   const myFederation = useMyFederation(federationProp === undefined);
   const announcementsQuery = useAnnouncements(federationId);
   const mutations = useAnnouncementMutations(federationId);
@@ -155,7 +156,7 @@ export function FederationAnnouncements({
 
   if (form !== null) {
     return (
-      <section className={sectionClass}>
+      <section className={formClass}>
         <h4 className="m-0 text-sm font-semibold">
           {form === "new" ? "Nou comunicat" : "Edita el comunicat"}
         </h4>
@@ -193,7 +194,7 @@ export function FederationAnnouncements({
   }
 
   return (
-    <section className={sectionClass}>
+    <section className="space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h4 className="m-0 text-sm font-semibold">Comunicats</h4>
@@ -210,9 +211,11 @@ export function FederationAnnouncements({
             </button>
           )}
           {canManage && (
-            <button type="button" onClick={() => setForm("new")} className={primaryButtonClass}>
-              Nou comunicat
-            </button>
+            <span className={tone ? `inline-flex p-1 ${roleSurfaceClass(tone)}` : "inline-flex"}>
+              <button type="button" onClick={() => setForm("new")} className={primaryButtonClass}>
+                Nou comunicat
+              </button>
+            </span>
           )}
         </div>
       </div>
@@ -244,6 +247,7 @@ export function FederationAnnouncements({
           announcement={announcement}
           federationId={federationId}
           canManage={canManage}
+          tone={tone}
           linked={announcement.id === linkedId}
           autoMarkRead={filter === "all"}
           onEdit={setForm}
