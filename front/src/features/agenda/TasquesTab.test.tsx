@@ -23,13 +23,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: state.user }) }));
-vi.mock("@/contexts/AdfContext", () => ({
-  useAdf: () => ({ activeAdf: state.activeAdf, adfs: [] }),
-}));
-vi.mock("./useAgenda", () => ({
-  useAgenda: () => ({ events: [], loading: false, error: null }),
-  useAgendaMutations: () => ({ create: vi.fn(), update: vi.fn(), remove: vi.fn() }),
-}));
+vi.mock("@/contexts/AdfContext", () => ({ useAdf: () => ({ activeAdf: state.activeAdf }) }));
 vi.mock("./useAgendaTasks", () => ({
   useAgendaTasks: () => ({ tasks: state.tasks, loading: false, error: null }),
   useAgendaTaskMutations: () => ({
@@ -43,7 +37,7 @@ vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
-import { AgendaTab } from "./AgendaTab";
+import { TasquesTab } from "./TasquesTab";
 
 function task(overrides: Partial<AgendaTask> = {}): AgendaTask {
   return {
@@ -75,7 +69,7 @@ afterEach(() => {
   state.toggleTask.mockReset();
 });
 
-describe("AgendaTab · tasques", () => {
+describe("TasquesTab", () => {
   it("un voluntari veu les tasques i les pot marcar fetes sense poder-ne crear", async () => {
     state.user = {
       ...state.user,
@@ -84,7 +78,7 @@ describe("AgendaTab · tasques", () => {
     };
     state.tasks = [task()];
     state.toggleTask.mockResolvedValue(task({ feta: true }));
-    render(<AgendaTab />);
+    render(<TasquesTab />);
 
     expect(screen.queryByRole("button", { name: /Nova tasca/ })).toBeNull();
     fireEvent.click(
@@ -98,7 +92,7 @@ describe("AgendaTab · tasques", () => {
 
   it("un coordinador crea una tasca amb títol i data límit", async () => {
     state.createTask.mockResolvedValue(task());
-    render(<AgendaTab />);
+    render(<TasquesTab />);
 
     fireEvent.click(screen.getByRole("button", { name: /Nova tasca/ }));
     fireEvent.change(screen.getByLabelText("Títol"), {
@@ -118,5 +112,15 @@ describe("AgendaTab · tasques", () => {
         }),
       );
     });
+  });
+
+  it("un coordinador no pot crear ni editar tasques en una altra ADF", () => {
+    state.activeAdf = { id: 279, nom: "ADF 279", federation_id: 1 };
+    state.tasks = [task({ adf_id: 279 })];
+    render(<TasquesTab />);
+
+    expect(screen.queryByRole("button", { name: /Nova tasca/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Edita «/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Esborra «/ })).toBeNull();
   });
 });

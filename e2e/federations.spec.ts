@@ -82,7 +82,7 @@ test.describe("comunicats de federació i adjunts", () => {
 
     try {
       await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-      await openPanelSection(page, "Federació");
+      await openPanelSection(page, "Comunicats federació");
 
       const panel = page.locator("aside");
       await expect(panel.getByRole("heading", { name: "Comunicats", exact: true })).toBeVisible();
@@ -201,7 +201,7 @@ test.describe("comunicats de federació i adjunts", () => {
         )
         .toBeGreaterThan(200);
 
-      // L'enllaç de Telegram obre Activitat > Federació i destaca el comunicat.
+      // L'enllaç de Telegram obre Activitat > Comunicats federació i destaca el comunicat.
       const list = await page.request.get(`/api/federations/${federationId}/announcements`);
       const announcements = (await list.json()) as Array<{ id: string; titol: string }>;
       const linked = announcements.find((item) => item.titol === "Circular en PDF") as {
@@ -255,7 +255,7 @@ test.describe("comunicats de federació i adjunts", () => {
       await markReadAs(ACCOUNTS.neighbour.storageState);
 
       await page.reload();
-      await openPanelSection(page, "Federació");
+      await openPanelSection(page, "Comunicats federació");
       const reloadedPanel = page.locator("aside");
       const reloadedArticle = reloadedPanel
         .locator("article")

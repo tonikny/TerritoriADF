@@ -41,15 +41,6 @@ vi.mock("./useAgenda", () => ({
     remove: vi.fn(),
   }),
 }));
-vi.mock("./useAgendaTasks", () => ({
-  useAgendaTasks: () => ({ tasks: [], loading: false, error: null }),
-  useAgendaTaskMutations: () => ({
-    create: vi.fn(),
-    update: vi.fn(),
-    toggle: vi.fn(),
-    remove: vi.fn(),
-  }),
-}));
 vi.mock("react-toastify", () => ({
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
@@ -127,7 +118,9 @@ describe("AgendaTab", () => {
     );
     render(<AgendaTab />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+    const crear = screen.getByRole("button", { name: /Nou esdeveniment/ });
+    expect(crear.parentElement?.className).not.toContain("bg-coord-soft");
+    fireEvent.click(crear);
     const select = screen.getByLabelText("Visibilitat") as HTMLSelectElement;
     expect(Array.from(select.options).map((option) => option.value)).toEqual(["FEDERACIO"]);
     expect(select.value).toBe("FEDERACIO");
@@ -200,6 +193,17 @@ describe("AgendaTab", () => {
     expect(screen.getByRole("button", { name: "Setmana següent" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Avui" })).toBeTruthy();
     expect(screen.queryByText("Sense activitats")).toBeNull();
+  });
+
+  it("posa les etiquetes Inici i Fi davant de la data, no a sobre", () => {
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+
+    for (const label of ["Inici", "Fi"]) {
+      const row = screen.getByText(label).parentElement;
+      expect(row?.className).not.toContain("flex-wrap");
+    }
   });
 
   it("obre els camps nadius de data i hora des de tot el control", async () => {

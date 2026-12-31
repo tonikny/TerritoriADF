@@ -5,6 +5,7 @@
  */
 export const loadOsmSyncPanel = () => import("@/features/osm/OsmSyncPanel");
 export const loadAgendaTab = () => import("@/features/agenda/AgendaTab");
+export const loadTasquesTab = () => import("@/features/agenda/TasquesTab");
 export const loadSeguimentTab = () => import("@/features/tracking/SeguimentTab");
 export const loadActivitatTab = () => import("./tabs/ActivitatTab");
 export const loadInformesTab = () => import("./tabs/InformesTab");
@@ -16,6 +17,7 @@ export const loadAjudaTab = () => import("./tabs/AjudaTab");
 
 const PREFETCH_LOADERS = [
   loadAgendaTab,
+  loadTasquesTab,
   loadActivitatTab,
   loadSeguimentTab,
   loadInformesTab,

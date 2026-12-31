@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import type { AgendaTask, AgendaTaskCreate } from "@territoriadf/contracts/agenda";
 
 import { Glyph } from "@/shared/ui/Glyphs";
-import { iconButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, primaryButtonClass, secondaryButtonClass } from "@/styles/uiStyles";
 import { formatDateKey } from "@/utils/agenda/calendar";
 import { AgendaTaskForm } from "./AgendaTaskForm";
 import { useAgendaTaskMutations, useAgendaTasks } from "./useAgendaTasks";
@@ -45,16 +45,15 @@ export function AgendaTasks({ adfId, canManage }: { adfId: number; canManage: bo
   };
 
   return (
-    <section className="flex flex-col gap-2 border-t border-border pt-3" aria-label="Tasques">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="m-0 text-sm font-semibold text-ink">Tasques</h4>
-        {canManage && formTask === null && (
-          <button type="button" onClick={() => setFormTask("new")} className={secondaryButtonClass}>
+    <section className="flex flex-col gap-2" aria-label="Tasques">
+      {canManage && formTask === null && (
+        <div className="flex justify-end">
+          <button type="button" onClick={() => setFormTask("new")} className={primaryButtonClass}>
             <Glyph name="plus" size={16} />
             Nova tasca
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {formTask !== null && (
         <div className="flex flex-col gap-2">

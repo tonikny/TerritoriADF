@@ -1,78 +1,79 @@
 import { lazy, Suspense } from "react";
 import { can } from "@territoriadf/contracts/permissions";
 
-import { loadAgendaTab, loadFederacioTab } from "@/components/panel/tabModules";
+import { loadAgendaTab, loadFederacioTab, loadTasquesTab } from "@/components/panel/tabModules";
+import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAgenda } from "@/features/agenda/useAgenda";
+import { useAgendaTasks } from "@/features/agenda/useAgendaTasks";
 import { useMyFederation } from "@/features/federations/useFederations";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
-import {
-  segmentedControlClass,
-  segmentedItemActiveClass,
-  segmentedItemClass,
-} from "@/styles/uiStyles";
+import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
+import { Glyph } from "@/shared/ui/Glyphs";
+import { upcomingRangeIso } from "@/utils/agenda/calendar";
 import { storageKey } from "@/utils/storageKeys";
 
 const AgendaTab = lazy(() => loadAgendaTab().then((m) => ({ default: m.AgendaTab })));
+const TasquesTab = lazy(() => loadTasquesTab().then((m) => ({ default: m.TasquesTab })));
 const FederacioTab = lazy(() => loadFederacioTab().then((m) => ({ default: m.FederacioTab })));
 
-type Seccio = "agenda" | "federacio";
+const LOADING = <p className="text-sm text-muted">Carregant…</p>;
+
+function positiveCount(count: number): number | undefined {
+  return count > 0 ? count : undefined;
+}
 
 /**
- * Pestanya «Activitat»: agrupa l'Agenda de l'ADF i la Federació (comunicats i
- * gestió) amb un selector d'àmbit. El selector només surt si l'usuari pertany
- * a una federació o és admin; la resta veu directament l'Agenda.
+ * Pestanya «Activitat»: Agenda, Tasques i Comunicats federació en tres apartats
+ * plegables de la mateixa jerarquia dins la mateixa pàgina. Cada apartat carrega
+ * el contingut sota demanda en obrir-se. Comunicats federació només surt si
+ * l'usuari pertany a una federació o és admin.
  */
 export function ActivitatTab() {
   const { user } = useAuth();
+  const { activeAdf } = useAdf();
   const isAdmin = user !== null && can(user.permissions, "manage_federations");
   const hasFederation = user !== null && (user.federation_id !== null || isAdmin);
   const unreadAnnouncements = useMyFederation().data?.unread_announcements ?? 0;
-  const [storedSection, setStoredSection] = useLocalStorage<Seccio>(
-    storageKey("activitat_seccio"),
-    "agenda",
-  );
-  const section: Seccio = hasFederation && storedSection === "federacio" ? "federacio" : "agenda";
+  const adfId = activeAdf?.id ?? null;
+  const { from, to } = upcomingRangeIso();
+  const upcomingEvents = useAgenda(adfId, from, to).events.length;
+  const tasks = useAgendaTasks(adfId).tasks.length;
+  const [storedSection] = useLocalStorage<string>(storageKey("activitat_seccio"), "agenda");
 
   return (
-    <div className="flex min-h-full flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-0">
-        <h3 className="panel-title m-0">Activitat</h3>
-        {hasFederation && (
-          <div className={segmentedControlClass} role="group" aria-label="Secció d'Activitat">
-            <button
-              type="button"
-              aria-pressed={section === "agenda"}
-              onClick={() => setStoredSection("agenda")}
-              className={`${segmentedItemClass} ${
-                section === "agenda" ? segmentedItemActiveClass : ""
-              }`}
-            >
-              Agenda
-            </button>
-            <button
-              type="button"
-              aria-pressed={section === "federacio"}
-              onClick={() => setStoredSection("federacio")}
-              className={`${segmentedItemClass} ${
-                section === "federacio" ? segmentedItemActiveClass : ""
-              }`}
-            >
-              Federació
-              {unreadAnnouncements > 0 && (
-                <span
-                  aria-label={`${unreadAnnouncements} comunicats nous`}
-                  className="ml-1 rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-white"
-                >
-                  {unreadAnnouncements}
-                </span>
-              )}
-            </button>
-          </div>
-        )}
-      </div>
-      <Suspense fallback={<p className="p-4 text-sm text-muted">Carregant…</p>}>
-        {section === "agenda" ? <AgendaTab /> : <FederacioTab />}
-      </Suspense>
+    <div className="p-4 agenda-view-bottom">
+      <h3 className="panel-title mb-3">Activitat</h3>
+      <CollapsibleSection
+        title="Agenda"
+        icon={<Glyph name="calendar" />}
+        count={positiveCount(upcomingEvents)}
+      >
+        <Suspense fallback={LOADING}>
+          <AgendaTab />
+        </Suspense>
+      </CollapsibleSection>
+      <CollapsibleSection
+        title="Tasques"
+        icon={<Glyph name="report" />}
+        count={positiveCount(tasks)}
+      >
+        <Suspense fallback={LOADING}>
+          <TasquesTab />
+        </Suspense>
+      </CollapsibleSection>
+      {hasFederation && (
+        <CollapsibleSection
+          title="Comunicats federació"
+          icon={<Glyph name="megaphone" />}
+          count={positiveCount(unreadAnnouncements)}
+          defaultOpen={storedSection === "federacio"}
+        >
+          <Suspense fallback={LOADING}>
+            <FederacioTab />
+          </Suspense>
+        </CollapsibleSection>
+      )}
     </div>
   );
 }

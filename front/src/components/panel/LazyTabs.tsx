@@ -11,7 +11,7 @@ import {
 /**
  * Pestanyes carregades sota demanda. Només `MapaTab` (la pestanya per defecte)
  * viatja al bundle inicial; `InformesTab` arrossega les llistes, `ActivitatTab`
- * agrupa Agenda i Federació, `SistemaTab` agrupa Usuaris, Ajustos i Ajuda
+ * agrupa Agenda, Tasques i Comunicats federació, `SistemaTab` agrupa Usuaris, Ajustos i Ajuda
  * (carregats al seu torn quan s'obren) i `OsmSyncPanel` tot el flux d'OSM, que
  * qui obre el mapa al camp potser no farà servir mai.
  *

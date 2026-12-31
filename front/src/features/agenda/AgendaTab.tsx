@@ -12,6 +12,7 @@ import {
   iconButtonClass,
   primaryButtonClass,
   roleSurfaceClass,
+  roleToneFor,
   secondaryButtonClass,
   segmentedControlClass,
   segmentedItemActiveClass,
@@ -35,7 +36,6 @@ import { AgendaEventDetail } from "./AgendaEventDetail";
 import { AgendaEventForm } from "./AgendaEventForm";
 import { AgendaList } from "./AgendaList";
 import { AgendaMonthGrid } from "./AgendaMonthGrid";
-import { AgendaTasks } from "./AgendaTasks";
 import { AgendaWeekGrid } from "./AgendaWeekGrid";
 import { useAgenda, useAgendaMutations } from "./useAgenda";
 
@@ -58,12 +58,7 @@ export function AgendaTab() {
   }
 
   if (!activeAdf) {
-    return (
-      <div className="p-4 agenda-view-bottom">
-        <h3 className="panel-title mb-3">Agenda</h3>
-        <p className="text-sm text-muted">Tria una ADF per veure'n l'agenda.</p>
-      </div>
-    );
+    return <p className="text-sm text-muted">Tria una ADF per veure'n l'agenda.</p>;
   }
 
   // Cada ADF té la seva vista i el seu dia; en canviar d'ADF es remunta amb la clau nova.
@@ -79,6 +74,10 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
     !isForeignAdf &&
     (activeAdf?.federation_id ?? null) !== null;
   const canCreate = canManageAdf || canManageFederation;
+  const actionTone = roleToneFor(user.role);
+  const actionSurface = actionTone
+    ? `p-3 ${roleSurfaceClass(actionTone)}`
+    : "p-3 rounded-lg border border-border bg-soft";
   const visibilitatOptions = agendaVisibilityOptions(canManageAdf, canManageFederation);
   const [storedView, setView] = useLocalStorage<AgendaView>(
     storageKey(`agenda_view:${adfId}`),
@@ -148,11 +147,11 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
           )
         : visibilitatOptions;
     return (
-      <div className="flex min-h-full flex-col p-4 pb-0">
-        <h3 className="panel-title mb-3">
+      <div className="flex flex-col gap-3">
+        <h4 className="m-0 text-sm font-semibold text-ink">
           {formEvent === "new" ? "Nou esdeveniment" : "Edita l'esdeveniment"}
-        </h3>
-        <div className={`p-3 ${roleSurfaceClass("coord")}`}>
+        </h4>
+        <div className={actionSurface}>
           <AgendaEventForm
             event={formEvent === "new" ? undefined : formEvent}
             visibilitatOptions={formVisibilitatOptions}
@@ -167,28 +166,29 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
   if (selected) {
     const owner = adfs.find((adf) => adf.id === selected.adf_id);
     return (
-      <div className="p-4 agenda-view-bottom">
-        <h3 className="panel-title mb-3">Agenda</h3>
-        <AgendaEventDetail
-          event={selected}
-          canEdit={canEdit(selected)}
-          sharedBy={!isOwn(selected) && owner ? owner.nom : null}
-          onBack={() => setSelected(null)}
-          onEdit={() => setFormEvent(selected)}
-          onDelete={deleteSelected}
-        />
-      </div>
+      <AgendaEventDetail
+        event={selected}
+        canEdit={canEdit(selected)}
+        sharedBy={!isOwn(selected) && owner ? owner.nom : null}
+        onBack={() => setSelected(null)}
+        onEdit={() => setFormEvent(selected)}
+        onDelete={deleteSelected}
+        tone={actionTone}
+      />
     );
   }
 
   const today = todayKeyOf();
 
   return (
-    <div className="p-4 flex flex-col gap-3 agenda-view-bottom">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="panel-title m-0">Agenda</h3>
-        {canCreate && (
-          <span className={`inline-flex p-1 ${roleSurfaceClass("coord")}`}>
+    <div className="flex flex-col gap-3">
+      {canCreate && (
+        <div className="flex justify-end">
+          <span
+            className={
+              actionTone ? `inline-flex p-1 ${roleSurfaceClass(actionTone)}` : "inline-flex"
+            }
+          >
             <button
               type="button"
               onClick={() => setFormEvent("new")}
@@ -198,8 +198,8 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
               Nou esdeveniment
             </button>
           </span>
-        )}
-      </div>
+        </div>
+      )}
       {isForeignAdf && (
         <p className="m-0 text-xs text-muted">
           Només veus les activitats compartides d'aquesta ADF.
@@ -292,8 +292,6 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
       {!loading && !error && view === "properes" && (
         <AgendaList events={events} emptyText="Cap activitat propera." onSelect={setSelected} />
       )}
-
-      <AgendaTasks adfId={adfId} canManage={canManageAdf} />
     </div>
   );
 }

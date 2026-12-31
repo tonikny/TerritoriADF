@@ -63,14 +63,19 @@ export function AgendaMonthGrid({
                   key={event.id}
                   type="button"
                   onClick={() => onSelect(event)}
-                  title={event.titol}
-                  className="flex items-center gap-1 w-full text-left border-0 bg-soft hover:bg-border/40 rounded px-1 py-0.5 cursor-pointer text-xs leading-tight min-w-0"
+                  title={
+                    event.visibilitat === "FEDERACIO" ? `${event.titol} · Federació` : event.titol
+                  }
+                  className={`flex items-center gap-1 w-full text-left border-0 bg-soft hover:bg-border/40 rounded px-1 py-0.5 cursor-pointer text-xs leading-tight min-w-0 ${
+                    event.visibilitat === "FEDERACIO" ? "ring-1 ring-inset ring-primary/40" : ""
+                  }`}
                 >
                   <span
                     className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${TIPUS_ACCENT[event.tipus]}`}
                     aria-hidden
                   />
                   <span className="truncate">{event.titol}</span>
+                  {event.visibilitat === "FEDERACIO" && <span className="sr-only">Federació</span>}
                 </button>
               ))}
               {dayEvents.length > MAX_PER_DAY && (

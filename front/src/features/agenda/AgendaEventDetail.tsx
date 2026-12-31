@@ -3,12 +3,14 @@ import type { AgendaEvent } from "@territoriadf/contracts/agenda";
 
 import { Glyph } from "@/shared/ui/Glyphs";
 import { dangerButtonClass, roleSurfaceClass, secondaryButtonClass } from "@/styles/uiStyles";
+import type { RoleTone } from "@/styles/uiStyles";
 import {
   TIPUS_LABELS,
   VISIBILITAT_LABELS,
   formatEventWhen,
   formatRecordatori,
 } from "@/utils/agenda/calendar";
+import { FederacioBadge } from "./FederacioBadge";
 
 export function AgendaEventDetail({
   event,
@@ -17,6 +19,7 @@ export function AgendaEventDetail({
   onBack,
   onEdit,
   onDelete,
+  tone,
 }: {
   event: AgendaEvent;
   canEdit: boolean;
@@ -25,9 +28,12 @@ export function AgendaEventDetail({
   onBack: () => void;
   onEdit: () => void;
   onDelete: () => Promise<void>;
+  /** To dels blocs de gestió: blau per a coordinació, vermell per a admin. */
+  tone?: RoleTone | undefined;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const actionSurface = tone ? roleSurfaceClass(tone) : "rounded-lg border border-border bg-soft";
 
   return (
     <div className="flex flex-col gap-3">
@@ -37,7 +43,7 @@ export function AgendaEventDetail({
           Tornar
         </button>
         {canEdit && (
-          <div className={`flex gap-2 p-1 ${roleSurfaceClass("coord")}`}>
+          <div className={`flex gap-2 p-1 ${actionSurface}`}>
             <button type="button" onClick={onEdit} className={secondaryButtonClass}>
               <Glyph name="edit" size={16} />
               Edita
@@ -47,7 +53,10 @@ export function AgendaEventDetail({
       </div>
 
       <div>
-        <h4 className="m-0 text-base font-semibold text-ink">{event.titol}</h4>
+        <div className="flex items-center gap-2 min-w-0">
+          <h4 className="m-0 min-w-0 truncate text-base font-semibold text-ink">{event.titol}</h4>
+          {event.visibilitat === "FEDERACIO" && <FederacioBadge />}
+        </div>
         <p className="m-0 mt-1 text-sm text-muted">
           {formatEventWhen(event)} · {TIPUS_LABELS[event.tipus]}
         </p>
@@ -83,7 +92,7 @@ export function AgendaEventDetail({
       )}
 
       {canEdit && (
-        <div className={`mt-1 p-2 ${roleSurfaceClass("coord")}`}>
+        <div className={`mt-1 p-2 ${actionSurface}`}>
           {confirming ? (
             <div className="flex flex-col gap-2">
               <p className="m-0 text-sm text-ink">Segur que vols esborrar aquest esdeveniment?</p>

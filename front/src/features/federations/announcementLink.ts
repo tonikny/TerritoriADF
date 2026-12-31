@@ -6,7 +6,7 @@ export function linkedAnnouncementId(): string | null {
   return getQueryParam("comunicat");
 }
 
-/** Obre Activitat > Federació quan la URL porta un comunicat enllaçat. */
+/** Obre Activitat > Comunicats federació quan la URL porta un comunicat enllaçat. */
 export function applyAnnouncementLink(): void {
   if (linkedAnnouncementId() === null) {
     return;
