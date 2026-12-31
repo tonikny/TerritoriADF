@@ -25,6 +25,7 @@ function event(overrides: Partial<AgendaEvent> = {}): AgendaEvent {
     lloc: null,
     visibilitat: "ADF_PRIVADA",
     recordatori_minuts: null,
+    assistents: [],
     creat_per: "u1",
     creat_at: "2026-01-01T00:00:00.000Z",
     actualitzat_at: "2026-01-01T00:00:00.000Z",
@@ -84,28 +85,19 @@ describe("badge Federació a l'agenda", () => {
   });
 
   it("surt a la fitxa de l'esdeveniment de federació", () => {
-    const { rerender } = render(
-      <AgendaEventDetail
-        event={federationEvent}
-        canEdit={false}
-        sharedBy={null}
-        onBack={noop}
-        onEdit={noop}
-        onDelete={async () => undefined}
-      />,
-    );
+    const props = {
+      canEdit: false,
+      sharedBy: null,
+      currentUserId: "u1",
+      onBack: noop,
+      onEdit: noop,
+      onDelete: async () => undefined,
+      onToggleAttendance: async () => undefined,
+    };
+    const { rerender } = render(<AgendaEventDetail event={federationEvent} {...props} />);
     expect(screen.getByText("Federació")).toBeTruthy();
 
-    rerender(
-      <AgendaEventDetail
-        event={event()}
-        canEdit={false}
-        sharedBy={null}
-        onBack={noop}
-        onEdit={noop}
-        onDelete={async () => undefined}
-      />,
-    );
+    rerender(<AgendaEventDetail event={event()} {...props} />);
     expect(screen.queryByText("Federació")).toBeNull();
   });
 });

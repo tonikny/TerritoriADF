@@ -22,6 +22,12 @@ const isoUtcSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/, "Cal una data ISO 8601 en UTC")
   .refine((value) => !Number.isNaN(Date.parse(value)), "Data invàlida");
 
+/** Persona assistent a un esdeveniment: id i nom d'usuari. */
+export interface AgendaEventAttendee {
+  id: string;
+  username: string;
+}
+
 export interface AgendaEvent {
   id: string;
   adf_id: number;
@@ -37,6 +43,8 @@ export interface AgendaEvent {
   visibilitat: AgendaVisibilitat;
   /** Minuts abans de l'inici per enviar el recordatori; `null` si no n'hi ha. */
   recordatori_minuts: number | null;
+  /** Persones assistents, ordenades pel nom d'usuari. */
+  assistents: AgendaEventAttendee[];
   creat_per: string | null;
   creat_at: string;
   actualitzat_at: string;
@@ -88,6 +96,12 @@ export const agendaQuerySchema = z.object({
   fins_a: isoUtcSchema,
   tipus: agendaTipusSchema.optional(),
 });
+
+/** Autoassistència: `true` afegeix l'usuari de la sessió i `false` el treu. */
+export const agendaEventAttendSchema = z.object({
+  assistent: z.boolean(),
+});
+export type AgendaEventAttend = z.infer<typeof agendaEventAttendSchema>;
 
 /** Data límit d'una tasca: dia local `YYYY-MM-DD` (sense hora). */
 const dateKeySchema = z

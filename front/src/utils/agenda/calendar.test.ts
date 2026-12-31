@@ -40,6 +40,7 @@ function eventAt(inici: string, fi: string, extra: Partial<AgendaEvent> = {}): A
     lloc: null,
     visibilitat: "ADF_PRIVADA",
     recordatori_minuts: null,
+    assistents: [],
     creat_per: null,
     creat_at: "2026-12-01T00:00:00.000Z",
     actualitzat_at: "2026-12-01T00:00:00.000Z",

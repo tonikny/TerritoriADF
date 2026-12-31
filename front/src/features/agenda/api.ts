@@ -57,6 +57,13 @@ export function deleteAgendaEvent(id: string, adfId: number): Promise<void> {
   });
 }
 
+export function setAgendaEventAttendee(id: string, assistent: boolean): Promise<AgendaEvent> {
+  return request<AgendaEvent>(`/api/agenda/${encodeURIComponent(id)}/assistencia`, {
+    method: "PATCH",
+    body: { assistent },
+  });
+}
+
 export function getAgendaTasks(adfId: number, signal?: AbortSignal): Promise<AgendaTask[]> {
   return request<AgendaTask[]>("/api/agenda/tasques", {
     query: { adf: adfId },

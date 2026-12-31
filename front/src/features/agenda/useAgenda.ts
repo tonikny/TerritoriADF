@@ -7,7 +7,13 @@ import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { apiErrorMessage } from "@/shared/api/client";
 import { queryKeys, viewerKey } from "@/shared/query/keys";
-import { createAgendaEvent, deleteAgendaEvent, getAgenda, updateAgendaEvent } from "./api";
+import {
+  createAgendaEvent,
+  deleteAgendaEvent,
+  getAgenda,
+  setAgendaEventAttendee,
+  updateAgendaEvent,
+} from "./api";
 
 /** Agenda de l'ADF activa dins un rang de dates. */
 export function useAgenda(adfId: number | null, from: string, to: string) {
@@ -71,5 +77,14 @@ export function useAgendaMutations() {
     [adfId, invalidate],
   );
 
-  return { create, update, remove };
+  const attendSelf = useCallback(
+    async (id: string, assistent: boolean) => {
+      const result = await setAgendaEventAttendee(id, assistent);
+      await invalidate();
+      return result;
+    },
+    [invalidate],
+  );
+
+  return { create, update, remove, attendSelf };
 }

@@ -108,9 +108,7 @@ export function incidenciaConstraints(
 }
 
 export function incidenciaEventConstraints(t: Cols<"incidencia_id">) {
-  return {
-    incidenciaIdx: index("idx_events_incidencia").on(t.incidencia_id),
-  };
+  return { incidenciaIdx: index("idx_events_incidencia").on(t.incidencia_id) };
 }
 
 export function telegramBotConstraints(t: Cols<"adf_id" | "bot_id" | "chat_id" | "estat">) {
@@ -126,9 +124,7 @@ export function telegramBotConstraints(t: Cols<"adf_id" | "bot_id" | "chat_id" |
 }
 
 export function telegramLinkConstraints(t: Cols<"code_hash">) {
-  return {
-    codeUnq: unique().on(t.code_hash), // un sol ús
-  };
+  return { codeUnq: unique().on(t.code_hash) }; // un sol ús
 }
 
 export function monitoringIssueConstraints(
@@ -320,6 +316,11 @@ export function federationAnnouncementAttachmentConstraints(t: Cols<"mime_type" 
     ),
     sizeCheck: check("federation_announcement_attachments_size_check", sql`${t.size} > 0`),
   };
+}
+
+export function agendaEventAttendeeConstraints(t: Cols<"event_id" | "user_id">) {
+  const userIdx = index("idx_agenda_event_attendees_user").on(t.user_id);
+  return { pk: primaryKey({ columns: [t.event_id, t.user_id] }), userIdx };
 }
 
 export function agendaTaskConstraints(t: Cols<"adf_id" | "data" | "feta">) {

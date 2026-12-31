@@ -1,9 +1,27 @@
-import { and, asc, eq, gt, gte, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 
-import type { AgendaEvent, AgendaEventUpdate, AgendaTipus } from "@territoriadf/contracts/agenda";
+import type {
+  AgendaEvent,
+  AgendaEventAttendee,
+  AgendaEventUpdate,
+  AgendaTipus,
+} from "@territoriadf/contracts/agenda";
 
 import { db } from "../index.js";
-import { agendaEvents } from "../schema.js";
+import { agendaEventAttendees, agendaEvents, users } from "../schema.js";
 
 export interface AgendaFindParams {
   adfId: number;
@@ -26,8 +44,33 @@ export type AgendaEventInternalUpdate = Partial<AgendaEventUpdate> & {
 
 type AgendaRow = typeof agendaEvents.$inferSelect;
 
+/** Mapa d'esdeveniments → persones assistents, amb una sola consulta per lot. */
+function attendeesByEvent(eventIds: string[]): Map<string, AgendaEventAttendee[]> {
+  const map = new Map<string, AgendaEventAttendee[]>();
+  if (eventIds.length === 0) {
+    return map;
+  }
+  const rows = db
+    .select({
+      event_id: agendaEventAttendees.event_id,
+      id: users.id,
+      username: users.username,
+    })
+    .from(agendaEventAttendees)
+    .innerJoin(users, eq(agendaEventAttendees.user_id, users.id))
+    .where(inArray(agendaEventAttendees.event_id, eventIds))
+    .orderBy(asc(users.username))
+    .all();
+  for (const row of rows) {
+    const list = map.get(row.event_id) ?? [];
+    list.push({ id: row.id, username: row.username });
+    map.set(row.event_id, list);
+  }
+  return map;
+}
+
 /** Forma pública del contracte: `recordatori_enviat_at` és intern del servidor. */
-function toEvent(row: AgendaRow): AgendaEvent {
+function toEvent(row: AgendaRow, assistents: AgendaEventAttendee[]): AgendaEvent {
   return {
     id: row.id,
     adf_id: row.adf_id,
@@ -41,6 +84,7 @@ function toEvent(row: AgendaRow): AgendaEvent {
     lloc: row.lloc,
     visibilitat: row.visibilitat,
     recordatori_minuts: row.recordatori_minuts ?? null,
+    assistents,
     creat_per: row.creat_per,
     creat_at: row.creat_at,
     actualitzat_at: row.actualitzat_at,
@@ -55,13 +99,14 @@ export const AgendaRepository = {
    * hora d'inici.
    */
   findInRange(params: AgendaFindParams): AgendaEvent[] {
-    return db
+    const rows = db
       .select()
       .from(agendaEvents)
       .where(and(...rangeConditions(params)))
       .orderBy(asc(agendaEvents.inici))
-      .all()
-      .map(toEvent);
+      .all();
+    const attendees = attendeesByEvent(rows.map((row) => row.id));
+    return rows.map((row) => toEvent(row, attendees.get(row.id) ?? []));
   },
 
   /** Nombre d'esdeveniments del rang amb la mateixa visibilitat que `findInRange`. */
@@ -76,7 +121,7 @@ export const AgendaRepository = {
 
   findById(id: string): AgendaEvent | undefined {
     const row = db.select().from(agendaEvents).where(eq(agendaEvents.id, id)).get();
-    return row ? toEvent(row) : undefined;
+    return row ? toEvent(row, attendeesByEvent([id]).get(id) ?? []) : undefined;
   },
 
   insert(row: AgendaEvent): void {
@@ -123,8 +168,48 @@ export const AgendaRepository = {
     return db.delete(agendaEvents).where(eq(agendaEvents.id, id)).run().changes;
   },
 
+  /** Afegeix un assistent; retorna `false` si ja hi era. */
+  addAttendee(eventId: string, userId: string, actualitzatAt: string): boolean {
+    return db.transaction((tx) => {
+      const changes = tx
+        .insert(agendaEventAttendees)
+        .values({ event_id: eventId, user_id: userId })
+        .onConflictDoNothing()
+        .run().changes;
+      if (changes === 0) {
+        return false;
+      }
+      tx.update(agendaEvents)
+        .set({ actualitzat_at: actualitzatAt })
+        .where(eq(agendaEvents.id, eventId))
+        .run();
+      return true;
+    });
+  },
+
+  /** Treu un assistent; retorna `false` si no hi era. */
+  removeAttendee(eventId: string, userId: string, actualitzatAt: string): boolean {
+    return db.transaction((tx) => {
+      const changes = tx
+        .delete(agendaEventAttendees)
+        .where(
+          and(eq(agendaEventAttendees.event_id, eventId), eq(agendaEventAttendees.user_id, userId)),
+        )
+        .run().changes;
+      if (changes === 0) {
+        return false;
+      }
+      tx.update(agendaEvents)
+        .set({ actualitzat_at: actualitzatAt })
+        .where(eq(agendaEvents.id, eventId))
+        .run();
+      return true;
+    });
+  },
+
   /** Esdeveniments no acabats amb recordatori pendent, del més proper al més llunyà. */
   findPendingReminders(nowIso: string): AgendaEvent[] {
+    // El text del recordatori no necessita els assistents: no s'hi consulten.
     return db
       .select()
       .from(agendaEvents)
@@ -137,7 +222,7 @@ export const AgendaRepository = {
       )
       .orderBy(asc(agendaEvents.inici))
       .all()
-      .map(toEvent);
+      .map((row) => toEvent(row, []));
   },
 
   /** Marca el recordatori com a enviat; `false` si un altre ja l'havia marcat. */

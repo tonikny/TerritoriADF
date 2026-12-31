@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { AGENDA_TIPUS, AGENDA_VISIBILITATS } from "@territoriadf/contracts/agenda";
 
 import {
+  agendaEventAttendeeConstraints,
   agendaEventConstraints,
   agendaTaskAssigneeConstraints,
   agendaTaskConstraints,
@@ -55,6 +56,20 @@ export const agendaEvents = sqliteTable(
       .default(sql`CURRENT_TIMESTAMP`),
   },
   (t) => agendaEventConstraints(t),
+);
+
+/** Persones assistents a un esdeveniment: qualsevol persona que el pugui veure s'hi pot afegir o treure. */
+export const agendaEventAttendees = sqliteTable(
+  "agenda_event_attendees",
+  {
+    event_id: text("event_id")
+      .notNull()
+      .references(() => agendaEvents.id, { onDelete: "cascade" }),
+    user_id: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => agendaEventAttendeeConstraints(t),
 );
 
 /**

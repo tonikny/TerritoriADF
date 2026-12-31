@@ -39,6 +39,7 @@ vi.mock("./useAgenda", () => ({
     create: state.create,
     update: state.update,
     remove: vi.fn(),
+    attendSelf: vi.fn(),
   }),
 }));
 vi.mock("react-toastify", () => ({
@@ -62,6 +63,7 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
     lloc: "Local de l'ADF",
     visibilitat: "ADF_PRIVADA",
     recordatori_minuts: null,
+    assistents: [],
     creat_per: "u1",
     creat_at: "2026-01-01T00:00:00.000Z",
     actualitzat_at: "2026-01-01T00:00:00.000Z",
@@ -72,15 +74,13 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  state.user = {
-    id: "u1",
-    username: "278/001",
+  Object.assign(state.user, {
     role: "coordinador",
     adf_id: 278,
     federation_id: null,
     federation_role: null,
     permissions: ["view_agenda", "manage_agenda"],
-  };
+  });
   state.activeAdf = { id: 278, nom: "ADF 278", federation_id: 1 };
   state.events = [];
   state.create.mockReset();

@@ -101,7 +101,7 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
         ? weekRangeIso(anchorDay)
         : upcomingRangeIso();
   const { events, loading, error } = useAgenda(adfId, range.from, range.to);
-  const { create, update, remove } = useAgendaMutations();
+  const { create, update, remove, attendSelf } = useAgendaMutations();
 
   const isOwn = (event: AgendaEvent) => event.adf_id === adfId;
   const canEdit = (event: AgendaEvent) => {
@@ -123,6 +123,15 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
       toast.success("Esdeveniment actualitzat.");
     }
     setFormEvent(null);
+  };
+
+  const toggleAttendance = async (event: AgendaEvent, assistent: boolean) => {
+    try {
+      const updated = await attendSelf(event.id, assistent);
+      setSelected((current) => (current?.id === updated.id ? updated : current));
+    } catch {
+      toast.error("No s'ha pogut canviar l'assistència.");
+    }
   };
 
   const deleteSelected = async () => {
@@ -170,9 +179,11 @@ function AgendaContent({ adfId, user }: { adfId: number; user: SessionUser }) {
         event={selected}
         canEdit={canEdit(selected)}
         sharedBy={!isOwn(selected) && owner ? owner.nom : null}
+        currentUserId={user.id}
         onBack={() => setSelected(null)}
         onEdit={() => setFormEvent(selected)}
         onDelete={deleteSelected}
+        onToggleAttendance={(assistent) => toggleAttendance(selected, assistent)}
         tone={actionTone}
       />
     );
