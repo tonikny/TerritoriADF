@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { ADF_PRIMARY, E2E_PASSWORD, HIDRANT_PRIMARY } from "./fixtures/accounts";
 import { expectAccessible } from "./fixtures/a11y";
-import { openMesSubtab } from "./fixtures/navigation";
+import { openPanelSection } from "./fixtures/navigation";
 import { expect, mapLocator, test, type MapEngine } from "./fixtures/test";
 
 /**
@@ -166,7 +166,7 @@ test.describe("accessibilitat", () => {
 
   test("el canvi de contrasenya marca les dues que no coincideixen", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Usuaris");
+    await openPanelSection(page, "Usuaris");
     const panel = page.locator("aside");
 
     // L'admin no té ADF: el seu usuari és al grup «Sense ADF», que neix plegat.
@@ -206,7 +206,7 @@ test.describe("accessibilitat", () => {
 
   test("la pestanya Usuaris", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Usuaris");
+    await openPanelSection(page, "Usuaris");
     const panel = page.locator("aside");
     await expect(panel.getByRole("button", { name: /Tanca sessió/ })).toBeVisible();
     await expect(panel.getByText("Gestió d'usuaris")).toBeVisible();
@@ -228,7 +228,7 @@ test.describe("accessibilitat", () => {
 
   test("els Ajustos", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Ajustos");
+    await openPanelSection(page, "Ajustos");
     const panel = page.locator("aside");
     for (const title of ["Aparença", "Motor de mapa", "Notificacions de Telegram"]) {
       await openSection(panel, title);
@@ -239,7 +239,7 @@ test.describe("accessibilitat", () => {
 
   test("el panell de monitoratge", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Ajustos");
+    await openPanelSection(page, "Ajustos");
     const panel = page.locator("aside");
     for (const title of ["Errors", "Accessos", "Resum"]) {
       await openSection(panel, title);
@@ -254,7 +254,7 @@ test.describe("accessibilitat", () => {
 
   test("l'Ajuda", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Ajuda");
+    await openPanelSection(page, "Ajuda");
     const panel = page.locator("aside");
     await openSection(panel, "Hidrants");
     await openSection(panel, "Incidències");
@@ -265,7 +265,7 @@ test.describe("accessibilitat", () => {
 
   test("recorregut 4: el diàleg del manual", async ({ page, engine }) => {
     await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-    await openMesSubtab(page, "Ajuda");
+    await openPanelSection(page, "Ajuda");
     await page.locator("aside").getByRole("button", { name: "Obre el manual" }).click();
 
     const dialog = page.getByRole("dialog");

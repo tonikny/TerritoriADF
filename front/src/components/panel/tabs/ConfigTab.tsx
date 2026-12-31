@@ -32,8 +32,7 @@ export function ConfigTab({
   const webgl2 = detectWebgl2();
 
   return (
-    <div className="p-4 space-y-4">
-      <h3 className="panel-title mb-3">Ajustos</h3>
+    <div className="space-y-4">
       <CollapsibleSection title="Aparença" icon={<Glyph name="palette" />}>
         <div className="flex flex-col gap-1 text-sm">
           <div className="flex items-baseline justify-between gap-2">

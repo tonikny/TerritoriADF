@@ -8,10 +8,10 @@ import { TabGlyph, type GlyphName } from "@/shared/ui/Glyphs";
  */
 const TAB_GLYPHS: Record<PanelTab["id"], GlyphName> = {
   mapa: "map",
-  agenda: "calendar",
+  activitat: "calendar",
   seguiment: "tracking",
   informes: "report",
-  mes: "menu",
+  sistema: "settings",
 };
 
 export function TabBar({

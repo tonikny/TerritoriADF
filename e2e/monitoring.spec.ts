@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ADF_PRIMARY } from "./fixtures/accounts";
-import { openMesSubtab } from "./fixtures/navigation";
+import { openPanelSection } from "./fixtures/navigation";
 import { expect, test } from "./fixtures/test";
 
 interface ErrorPayload {
@@ -123,7 +123,7 @@ test("un 500 provocat arriba al panell i es pot resoldre i ignorar", async ({
   expect(storedRef).toMatch(/^[A-Za-z0-9._-]{8,64}$/);
 
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-  await openMesSubtab(page, "Ajustos");
+  await openPanelSection(page, "Ajustos");
   await page.getByRole("button", { name: /^Errors/ }).click();
 
   const item = issueItem(page, `GET ${boomRoute}`);
@@ -141,7 +141,7 @@ test("un 500 provocat arriba al panell i es pot resoldre i ignorar", async ({
   // Un error resolt que torna a passar es reobre sol (ADR 0026).
   expect((await page.request.get(boomRoute)).status()).toBe(500);
   await page.reload();
-  await openMesSubtab(page, "Ajustos");
+  await openPanelSection(page, "Ajustos");
   await page.getByRole("button", { name: /^Errors/ }).click();
   const reopened = issueItem(page, `GET ${boomRoute}`);
   await expect(reopened).toBeVisible();
@@ -177,7 +177,7 @@ test("un error de JavaScript real arriba al panell com a error del navegador", a
   const message = `Error E2E del navegador (${testInfo.project.name}, ${runId})`;
 
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-  await expect(page.getByRole("button", { name: "Més", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sistema", exact: true })).toBeVisible();
 
   const responsePromise = page.waitForResponse(
     (response) =>
@@ -224,7 +224,7 @@ test("un error de JavaScript real arriba al panell com a error del navegador", a
   expect(event?.stack).toContain(message);
 
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-  await openMesSubtab(page, "Ajustos");
+  await openPanelSection(page, "Ajustos");
   await page.getByRole("button", { name: /^Errors/ }).click();
 
   const item = issueItem(page, route);
@@ -250,7 +250,7 @@ test("un error de JavaScript real arriba al panell com a error del navegador", a
  */
 test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, engine }) => {
   await page.goto(`/?adf=${ADF_PRIMARY}&engine=${engine}`);
-  await expect(page.getByRole("button", { name: "Més", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sistema", exact: true })).toBeVisible();
 
   const before = await leafletCases(page);
 
@@ -272,7 +272,7 @@ test("un cas de Leaflet enviat pel navegador arriba al resum", async ({ page, en
 
   await expect.poll(async () => (await leafletCases(page)) >= before + 3).toBe(true);
 
-  await openMesSubtab(page, "Ajustos");
+  await openPanelSection(page, "Ajustos");
   await page.getByRole("button", { name: /^Resum/ }).click();
 
   const line = page.getByText(/casos de Leaflet al període/);

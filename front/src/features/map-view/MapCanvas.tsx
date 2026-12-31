@@ -21,6 +21,8 @@ type LayersState = ReturnType<typeof useMapLayers>;
  * esdeveniments arriben de `MapPanel` a través dels hooks.
  */
 export function MapCanvas({
+  username,
+  role,
   engine,
   focus,
   layers,
@@ -39,6 +41,10 @@ export function MapCanvas({
   onCreate,
   onDismissEmpty,
 }: {
+  /** Nom de la sessió; `null` quan no hi ha ningú autenticat. */
+  username: string | null;
+  /** Rol efectiu de la sessió; acoloreix l'etiqueta del nom al mapa. */
+  role: string | null;
   engine: EngineState;
   focus: FocusState;
   layers: LayersState;
@@ -93,6 +99,8 @@ export function MapCanvas({
         onFatalError={engine.handleFatalError}
       />
       <MapUIOverlays
+        username={username}
+        role={role}
         layers={
           <LayersPanel
             buttonIcon={<Glyph name="layers" size={20} strokeWidth={2.1} />}

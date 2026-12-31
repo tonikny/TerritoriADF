@@ -69,9 +69,7 @@ export function AjudaTab() {
   ];
 
   return (
-    <div className="p-4">
-      <h3 className="panel-title mb-3">Ajuda</h3>
-
+    <div>
       <div className="border border-border rounded-lg p-3 mb-4 text-sm">
         <div className="font-semibold text-ink mb-1">Manual d'ús</div>
         <p className="m-0 mb-2 text-muted">Obre el manual sense sortir de l'app.</p>

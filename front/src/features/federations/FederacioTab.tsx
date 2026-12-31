@@ -8,7 +8,7 @@ import { FederationsAdmin } from "./FederationsAdmin";
 import { useFederationsAdmin } from "./useFederations";
 
 /**
- * Panell de federació dins de «Més». Un usuari amb federació hi veu els
+ * Panell de federació dins d'«Activitat». Un usuari amb federació hi veu els
  * comunicats; l'admin hi troba, a més, la gestió de federacions, ADFs i
  * membres i pot triar quina federació consulta als comunicats.
  */
@@ -32,7 +32,7 @@ export function FederacioTab() {
   const adminFederation = federations.find((item) => item.id === adminFederationId) ?? null;
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="p-4 space-y-6 agenda-view-bottom">
       {!canAdmin && federationId !== null && (
         <FederationAnnouncements
           federationId={federationId}
