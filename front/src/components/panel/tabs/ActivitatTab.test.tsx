@@ -16,18 +16,10 @@ const agendaState = vi.hoisted(() => ({ upcoming: 0, tasks: 0 }));
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: auth.user }) }));
 vi.mock("@/contexts/AdfContext", () => ({ useAdf: () => ({ activeAdf: { id: 278 } }) }));
-vi.mock("@/features/agenda/useAgenda", () => ({
-  useAgenda: () => ({
-    events: Array.from({ length: agendaState.upcoming }),
-    loading: false,
-    error: null,
-  }),
-}));
-vi.mock("@/features/agenda/useAgendaTasks", () => ({
-  useAgendaTasks: () => ({
-    tasks: Array.from({ length: agendaState.tasks }),
-    loading: false,
-    error: null,
+vi.mock("@/features/agenda/useAgendaSummary", () => ({
+  useAgendaSummary: () => ({
+    upcomingEvents: agendaState.upcoming,
+    pendingTasks: agendaState.tasks,
   }),
 }));
 vi.mock("@/features/federations/useFederations", () => ({

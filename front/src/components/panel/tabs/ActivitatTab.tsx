@@ -4,8 +4,7 @@ import { can } from "@territoriadf/contracts/permissions";
 import { loadAgendaTab, loadFederacioTab, loadTasquesTab } from "@/components/panel/tabModules";
 import { useAdf } from "@/contexts/AdfContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAgenda } from "@/features/agenda/useAgenda";
-import { useAgendaTasks } from "@/features/agenda/useAgendaTasks";
+import { useAgendaSummary } from "@/features/agenda/useAgendaSummary";
 import { useMyFederation } from "@/features/federations/useFederations";
 import { useLocalStorage } from "@/shared/hooks/useLocalStorage";
 import { CollapsibleSection } from "@/shared/ui/CollapsibleSection";
@@ -37,8 +36,7 @@ export function ActivitatTab() {
   const unreadAnnouncements = useMyFederation().data?.unread_announcements ?? 0;
   const adfId = activeAdf?.id ?? null;
   const { from, to } = upcomingRangeIso();
-  const upcomingEvents = useAgenda(adfId, from, to).events.length;
-  const tasks = useAgendaTasks(adfId).tasks.length;
+  const { upcomingEvents, pendingTasks } = useAgendaSummary(adfId, from, to);
   const [storedSection] = useLocalStorage<string>(storageKey("activitat_seccio"), "agenda");
 
   return (
@@ -56,7 +54,7 @@ export function ActivitatTab() {
       <CollapsibleSection
         title="Tasques"
         icon={<Glyph name="report" />}
-        count={positiveCount(tasks)}
+        count={positiveCount(pendingTasks)}
       >
         <Suspense fallback={LOADING}>
           <TasquesTab />

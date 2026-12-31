@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, isNotNull, isNull, lte, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, gte, isNotNull, isNull, lte, or, sql, type SQL } from "drizzle-orm";
 
 import type { AgendaEvent, AgendaEventUpdate, AgendaTipus } from "@territoriadf/contracts/agenda";
 
@@ -55,36 +55,23 @@ export const AgendaRepository = {
    * hora d'inici.
    */
   findInRange(params: AgendaFindParams): AgendaEvent[] {
-    const sharedConditions: SQL[] = [eq(agendaEvents.visibilitat, "TOTES_ADFS")];
-    if (params.federationId !== undefined && params.federationId !== null) {
-      sharedConditions.push(
-        and(
-          eq(agendaEvents.visibilitat, "FEDERACIO"),
-          eq(agendaEvents.federation_id, params.federationId),
-        )!,
-      );
-    }
-    const sharedCondition =
-      sharedConditions.length === 1 ? sharedConditions[0]! : or(...sharedConditions)!;
-    const adfCondition =
-      params.includePrivate === false
-        ? sharedCondition
-        : or(eq(agendaEvents.adf_id, params.adfId), sharedCondition)!;
-    const conditions: SQL[] = [
-      lte(agendaEvents.inici, params.to),
-      gte(agendaEvents.fi, params.from),
-      adfCondition,
-    ];
-    if (params.tipus) {
-      conditions.push(eq(agendaEvents.tipus, params.tipus));
-    }
     return db
       .select()
       .from(agendaEvents)
-      .where(and(...conditions))
+      .where(and(...rangeConditions(params)))
       .orderBy(asc(agendaEvents.inici))
       .all()
       .map(toEvent);
+  },
+
+  /** Nombre d'esdeveniments del rang amb la mateixa visibilitat que `findInRange`. */
+  countInRange(params: Omit<AgendaFindParams, "tipus">): number {
+    const row = db
+      .select({ count: sql<number>`count(*)` })
+      .from(agendaEvents)
+      .where(and(...rangeConditions(params)))
+      .get();
+    return row?.count ?? 0;
   },
 
   findById(id: string): AgendaEvent | undefined {
@@ -164,6 +151,34 @@ export const AgendaRepository = {
     );
   },
 };
+
+/** Condicions de visibilitat i de rang que comparteixen `findInRange` i `countInRange`. */
+function rangeConditions(params: AgendaFindParams): SQL[] {
+  const sharedConditions: SQL[] = [eq(agendaEvents.visibilitat, "TOTES_ADFS")];
+  if (params.federationId !== undefined && params.federationId !== null) {
+    sharedConditions.push(
+      and(
+        eq(agendaEvents.visibilitat, "FEDERACIO"),
+        eq(agendaEvents.federation_id, params.federationId),
+      )!,
+    );
+  }
+  const sharedCondition =
+    sharedConditions.length === 1 ? sharedConditions[0]! : or(...sharedConditions)!;
+  const adfCondition =
+    params.includePrivate === false
+      ? sharedCondition
+      : or(eq(agendaEvents.adf_id, params.adfId), sharedCondition)!;
+  const conditions: SQL[] = [
+    lte(agendaEvents.inici, params.to),
+    gte(agendaEvents.fi, params.from),
+    adfCondition,
+  ];
+  if (params.tipus) {
+    conditions.push(eq(agendaEvents.tipus, params.tipus));
+  }
+  return conditions;
+}
 
 function stripAdf(changes: AgendaEventInternalUpdate): AgendaEventInternalUpdate {
   const copy = { ...changes };

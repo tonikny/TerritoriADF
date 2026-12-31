@@ -27,7 +27,7 @@ No cal iniciar sessió. La pestanya **Seguiment** et demanarà un compte; no el 
 - **Ordinador:** el mapa ocupa l'esquerra i el panell la dreta. Els botons de les pestanyes són a dalt del panell.
 - **Mòbil:** el panell és una fulla a baix. Toca la barra per obrir-la i veuràs les pestanyes a baix de tot.
 
-Pestanyes: **ADF**, **Activitat**, **Seguiment**, **Informes** i **Sistema**. Dins **Activitat** hi tens tres apartats plegables: **Agenda**, **Tasques** i **Comunicats federació** (aquest últim si en formes part o ets qui la gestiona). Quan hi ha activitats properes, tasques o comunicats no llegits, l'apartat en mostra el nombre al títol. Dins **Sistema** hi ha les seccions plegables **Usuaris**, **Ajustos** i **Ajuda**. Sense sessió, **Activitat** no surt i **Seguiment** et demanarà un compte.
+Pestanyes: **ADF**, **Activitat**, **Seguiment**, **Informes** i **Sistema**. Dins **Activitat** hi tens tres apartats plegables: **Agenda**, **Tasques** i **Comunicats federació** (aquest últim si en formes part o ets qui la gestiona). Quan hi ha activitats properes, tasques pendents o comunicats no llegits, l'apartat en mostra el nombre al títol. Dins **Sistema** hi ha les seccions plegables **Usuaris**, **Ajustos** i **Ajuda**. Sense sessió, **Activitat** no surt i **Seguiment** et demanarà un compte.
 
 Quan obres un hidrant o una incidència, el contingut del panell canvia per la seva fitxa. El botó **Tancar** (X) de dalt la tanca.
 

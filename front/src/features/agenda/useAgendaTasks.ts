@@ -42,7 +42,11 @@ export function useAgendaTaskMutations() {
   const viewer = viewerKey(user);
 
   const invalidate = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: queryKeys.agendaTasksPrefix(adfId, viewer) });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.agendaTasksPrefix(adfId, viewer) }),
+      // El comptador de tasques pendents de la pestanya Activitat viu al prefix d'agenda.
+      queryClient.invalidateQueries({ queryKey: queryKeys.agendaSummaryPrefix(adfId, viewer) }),
+    ]);
   }, [adfId, viewer, queryClient]);
 
   const create = useCallback(

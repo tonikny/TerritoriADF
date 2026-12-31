@@ -70,6 +70,16 @@ export const AgendaTasksRepository = {
     return rows.map((row) => toTask(row, assignees.get(row.id) ?? []));
   },
 
+  /** Tasques de l'ADF sense marcar com a fetes. */
+  countPending(adfId: number): number {
+    const row = db
+      .select({ count: sql<number>`count(*)` })
+      .from(agendaTasks)
+      .where(and(eq(agendaTasks.adf_id, adfId), eq(agendaTasks.feta, false)))
+      .get();
+    return row?.count ?? 0;
+  },
+
   findById(id: string): AgendaTask | undefined {
     const row = db.select().from(agendaTasks).where(eq(agendaTasks.id, id)).get();
     if (!row) {

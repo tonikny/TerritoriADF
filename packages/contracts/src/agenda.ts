@@ -157,3 +157,11 @@ export type AgendaTaskSelfAssignee = z.infer<typeof agendaTaskSelfAssigneeSchema
 export const agendaTasksQuerySchema = z.object({
   adf: z.coerce.number().int().positive().optional(),
 });
+
+/** Comptadors de la pestanya Activitat. */
+export interface AgendaSummary {
+  /** Esdeveniments del rang amb la mateixa visibilitat que `GET /api/agenda`. */
+  upcoming_events: number;
+  /** Tasques de l'ADF sense marcar com a fetes; 0 si el visor no en pot veure les privades. */
+  pending_tasks: number;
+}

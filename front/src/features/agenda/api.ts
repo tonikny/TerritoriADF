@@ -2,6 +2,7 @@ import type {
   AgendaEvent,
   AgendaEventCreate,
   AgendaEventUpdate,
+  AgendaSummary,
   AgendaTask,
   AgendaTaskCreate,
   AgendaTaskUpdate,
@@ -16,6 +17,18 @@ export function getAgenda(
   signal?: AbortSignal,
 ): Promise<AgendaEvent[]> {
   return request<AgendaEvent[]>("/api/agenda", {
+    query: { adf: adfId, des_de: from, fins_a: to },
+    signal,
+  });
+}
+
+export function getAgendaSummary(
+  adfId: number,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<AgendaSummary> {
+  return request<AgendaSummary>("/api/agenda/resum", {
     query: { adf: adfId, des_de: from, fins_a: to },
     signal,
   });

@@ -7,6 +7,7 @@ import { registerAdfBoundaryRoutes } from "./adfBoundaries.js";
 import { registerAdfDetailRoutes } from "./adfDetail.js";
 import { registerAdfRoutes } from "./adfs.js";
 import { registerAgendaRoutes } from "./agenda.js";
+import { registerAgendaSummaryRoutes } from "./agendaSummary.js";
 import { registerAgendaTaskRoutes } from "./agendaTasks.js";
 import { registerAppConfigRoutes } from "./appConfig.js";
 import { registerAuthRoutes } from "./auth.js";
@@ -60,6 +61,7 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerHidrantRoutes(app);
   registerIncidenciaRoutes(app);
   registerAgendaRoutes(app, deps);
+  registerAgendaSummaryRoutes(app);
   registerAgendaTaskRoutes(app, deps);
   registerFederationRoutes(app);
   registerFederationAnnouncementRoutes(app, deps);
