@@ -14,21 +14,21 @@ import { floatingButtonClass, controlContainerClass, controlItemClass } from "@/
 import { Glyph } from "@/shared/ui/Glyphs";
 
 /** Fons translúcid de l'etiqueta del nom: blanc, blau o vermell segons el rol. */
-function badgeToneClass(role: string | null | undefined): string {
+function badgeToneClass(role: string | null): string {
   if (role === "admin") {
-    return "border-admin-border bg-admin-soft/85";
+    return "border-red-700/40 bg-red-600/40 text-white/75";
   }
   if (role === "coordinador") {
-    return "border-coord-border bg-coord-soft/85";
+    return "border-blue-700/40 bg-blue-600/30 text-white/75";
   }
-  return "border-border bg-white/80";
+  return "border-border/30 bg-white/30 text-ink/75";
 }
 
 interface MapUIOverlaysProps {
   /** Nom de la sessió; es mostra al mig de la part superior del mapa. */
-  username?: string | null;
+  username: string | null;
   /** Rol efectiu de la sessió; tria el color de l'etiqueta del nom. */
-  role?: string | null;
+  role: string | null;
   layers?: ReactNode;
   center: LatLon;
   zoom: number;
@@ -69,7 +69,7 @@ export function MapUIOverlays({
 
       {username && (
         <div
-          className={`absolute top-2 left-1/2 z-990 max-w-[45%] -translate-x-1/2 truncate rounded-lg border px-3 py-1.5 text-sm font-semibold text-ink shadow-control backdrop-blur-[2px] pointer-events-none select-none ${badgeToneClass(role)}`}
+          className={`absolute top-2 left-1/2 z-990 max-w-[45%] -translate-x-1/2 truncate rounded-lg border px-3 py-1.5 text-sm font-semibold shadow-control backdrop-blur-[2px] pointer-events-none select-none ${badgeToneClass(role)}`}
         >
           {username}
         </div>
