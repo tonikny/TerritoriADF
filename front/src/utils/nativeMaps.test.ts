@@ -31,4 +31,16 @@ describe("openInNativeMaps", () => {
       "https://www.google.com/maps/dir/?api=1&destination=42.123,1.789&travelmode=walking",
     );
   });
+
+  it("sense navigator obre Google Maps com a opció general", () => {
+    const location = { href: "https://example.test/" };
+    vi.stubGlobal("location", location);
+    vi.stubGlobal("navigator", undefined);
+
+    openInNativeMaps(42.123, 1.789);
+
+    expect(location.href).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=42.123,1.789&travelmode=walking",
+    );
+  });
 });

@@ -7,11 +7,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   getIncidenciaShareUrl,
   getNodeShareUrl,
+  getPuntInteresShareUrl,
   getQueryParam,
   setAdfUrlParam,
   setEngineUrlParam,
   setIncidenciaUrlParam,
   setNodeUrlParam,
+  setPuntInteresUrlParam,
 } from "./urlParams";
 
 function params(): URLSearchParams {
@@ -55,6 +57,14 @@ describe("setters de paràmetres", () => {
 
     setIncidenciaUrlParam(null);
     expect(params().has("incidencia")).toBe(false);
+  });
+
+  it("posa i treu el punt d'interès", () => {
+    setPuntInteresUrlParam("p1");
+    expect(params().get("punt")).toBe("p1");
+
+    setPuntInteresUrlParam(null);
+    expect(params().has("punt")).toBe(false);
   });
 
   it("posa l'ADF i la treu amb null o zero", () => {
@@ -103,5 +113,17 @@ describe("enllaços per compartir", () => {
     expect(url.searchParams.get("adf")).toBe("278");
     expect(url.searchParams.get("incidencia")).toBe("i2");
     expect(url.searchParams.has("node")).toBe(false);
+  });
+
+  it("l'enllaç del punt d'interès treu node i incidència i conserva l'ADF", () => {
+    window.history.replaceState({}, "", "/mapa?adf=278&node=h1&incidencia=i1");
+
+    const url = new URL(getPuntInteresShareUrl("p1"));
+
+    expect(url.pathname).toBe("/mapa");
+    expect(url.searchParams.get("adf")).toBe("278");
+    expect(url.searchParams.get("punt")).toBe("p1");
+    expect(url.searchParams.has("node")).toBe(false);
+    expect(url.searchParams.has("incidencia")).toBe(false);
   });
 });

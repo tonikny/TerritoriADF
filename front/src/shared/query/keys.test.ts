@@ -36,6 +36,23 @@ describe("queryKeys", () => {
       278,
       "u1:coordinador",
     ]);
+    expect(queryKeys.puntsInteres(278, "u1:coordinador")).toEqual([
+      "punts-interes",
+      278,
+      "u1:coordinador",
+    ]);
+    expect(queryKeys.puntsInteresPrefix(278, "u1:coordinador")).toEqual([
+      "punts-interes",
+      278,
+      "u1:coordinador",
+    ]);
+    expect(queryKeys.puntInteres("p1", 278, "u1:coordinador")).toEqual([
+      "punts-interes",
+      278,
+      "u1:coordinador",
+      "detail",
+      "p1",
+    ]);
   });
 
   it("construeix les claus d'agenda i tasques", () => {
@@ -50,6 +67,20 @@ describe("queryKeys", () => {
       "agenda",
       278,
       "u1:coordinador",
+    ]);
+    expect(queryKeys.agendaSummary(278, "u1:coordinador", "2026-12-01", "2026-12-31")).toEqual([
+      "agenda",
+      278,
+      "u1:coordinador",
+      "summary",
+      "2026-12-01",
+      "2026-12-31",
+    ]);
+    expect(queryKeys.agendaSummaryPrefix(278, "u1:coordinador")).toEqual([
+      "agenda",
+      278,
+      "u1:coordinador",
+      "summary",
     ]);
     expect(queryKeys.agendaTasks(278, "u1:coordinador")).toEqual([
       "agenda-tasks",
