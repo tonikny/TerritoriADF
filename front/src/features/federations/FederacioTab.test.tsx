@@ -117,7 +117,7 @@ describe("FederacioTab", () => {
     expect(screen.queryByText(/Comunicats/)).toBeNull();
   });
 
-  it("el color de l'apartat segueix el rol propi i no el rol de federació", () => {
+  it("el to de les accions de comunicats segueix el rol propi i no el rol de federació", () => {
     auth.user = {
       federation_id: 1,
       role: "voluntari",

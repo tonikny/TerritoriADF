@@ -12,14 +12,20 @@ export type { PanelTab, BottomSheetHandle };
 
 const ACTIVE_TAB_KEY = storageKey("active_tab");
 
-/** Pestanyes que abans vivien a la barra i ara són dins «Més». */
-const LEGACY_TABS = new Set(["usuaris", "config", "ajuda"]);
+/** Identificadors antics que ara viuen a «Activitat» o «Sistema». */
+const LEGACY_TABS: Record<string, string> = {
+  agenda: "activitat",
+  mes: "sistema",
+  usuaris: "sistema",
+  config: "sistema",
+  ajuda: "sistema",
+};
 
 function normalizeTabId(id: string | null): string | null {
   if (id === null) {
     return null;
   }
-  return LEGACY_TABS.has(id) ? "mes" : id;
+  return LEGACY_TABS[id] ?? id;
 }
 
 /** El mateix tall que el variant `tb` de Tailwind (`--breakpoint-tb` a `styles/index.css`). */

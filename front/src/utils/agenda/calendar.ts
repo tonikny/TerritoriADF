@@ -216,6 +216,17 @@ export function formatDateKey(key: string): string {
   return DAY_FORMATTER.format(dayKeyDate(key));
 }
 
+const INSTANT_FORMATTER = new Intl.DateTimeFormat("ca-ES", {
+  timeZone: AGENDA_TIME_ZONE,
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+/** Text d'un instant UTC en hora local (p. ex. la data en què es va fer una tasca). */
+export function formatInstant(iso: string): string {
+  return INSTANT_FORMATTER.format(new Date(iso));
+}
+
 /** Text de la setmana: «15 – 21 de desembre» o «29 des. – 4 de gener». */
 export function formatWeek(dayKey: string): string {
   const days = weekGrid(dayKey);

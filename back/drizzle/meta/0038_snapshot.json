@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7673e249-cb5e-4bd1-af0c-1435a4159624",
+  "id": "ab0586ea-ef04-4742-890b-2cd6eeb72b19",
   "prevId": "af6e3eac-6957-449c-96f0-b1ae104f434b",
   "tables": {
     "access_events": {
@@ -490,6 +490,73 @@
         }
       }
     },
+    "agenda_task_assignees": {
+      "name": "agenda_task_assignees",
+      "columns": {
+        "task_id": {
+          "name": "task_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "idx_agenda_task_assignees_user": {
+          "name": "idx_agenda_task_assignees_user",
+          "columns": [
+            "user_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "agenda_task_assignees_task_id_agenda_tasks_id_fk": {
+          "name": "agenda_task_assignees_task_id_agenda_tasks_id_fk",
+          "tableFrom": "agenda_task_assignees",
+          "tableTo": "agenda_tasks",
+          "columnsFrom": [
+            "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "agenda_task_assignees_user_id_users_id_fk": {
+          "name": "agenda_task_assignees_user_id_users_id_fk",
+          "tableFrom": "agenda_task_assignees",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "agenda_task_assignees_task_id_user_id_pk": {
+          "columns": [
+            "task_id",
+            "user_id"
+          ],
+          "name": "agenda_task_assignees_task_id_user_id_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "agenda_tasks": {
       "name": "agenda_tasks",
       "columns": {
@@ -535,6 +602,13 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "feta_at": {
+          "name": "feta_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "creat_per": {
           "name": "creat_per",
@@ -722,7 +796,7 @@
       "checkConstraints": {
         "audit_log_entity_check": {
           "name": "audit_log_entity_check",
-          "value": "\"audit_log\".\"entity\" IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot', 'agenda', 'federacio', 'comunicat', 'punt_interes')"
+          "value": "\"audit_log\".\"entity\" IN ('hidrant', 'incidencia', 'usuari', 'adf', 'telegram_bot', 'agenda', 'federacio', 'comunicat')"
         }
       }
     },
@@ -2179,159 +2253,6 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
-    },
-    "punts_interes": {
-      "name": "punts_interes",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "adf_id": {
-          "name": "adf_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "titol": {
-          "name": "titol",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "descripcio": {
-          "name": "descripcio",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "icona": {
-          "name": "icona",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "lat": {
-          "name": "lat",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "lon": {
-          "name": "lon",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "visibilitat": {
-          "name": "visibilitat",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'ADF_PRIVADA'"
-        },
-        "creat_per": {
-          "name": "creat_per",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "creat_at": {
-          "name": "creat_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "CURRENT_TIMESTAMP"
-        },
-        "actualitzat_at": {
-          "name": "actualitzat_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {
-        "idx_punts_interes_adf": {
-          "name": "idx_punts_interes_adf",
-          "columns": [
-            "adf_id"
-          ],
-          "isUnique": false
-        },
-        "idx_punts_interes_visibilitat": {
-          "name": "idx_punts_interes_visibilitat",
-          "columns": [
-            "visibilitat"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "punts_interes_adf_id_adfs_id_fk": {
-          "name": "punts_interes_adf_id_adfs_id_fk",
-          "tableFrom": "punts_interes",
-          "tableTo": "adfs",
-          "columnsFrom": [
-            "adf_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "punts_interes_creat_per_users_id_fk": {
-          "name": "punts_interes_creat_per_users_id_fk",
-          "tableFrom": "punts_interes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "creat_per"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {
-        "punts_interes_titol_check": {
-          "name": "punts_interes_titol_check",
-          "value": "length(trim(\"punts_interes\".\"titol\")) > 0"
-        },
-        "punts_interes_icona_check": {
-          "name": "punts_interes_icona_check",
-          "value": "\"punts_interes\".\"icona\" IN ('💧', '🤝', '📦', '🛠️', '🛤️', '⚠️', '🚧', '🏠', '📡', '🚒', '🅿️', '📌')"
-        },
-        "punts_interes_visibilitat_check": {
-          "name": "punts_interes_visibilitat_check",
-          "value": "\"punts_interes\".\"visibilitat\" IN ('ADF_PRIVADA', 'TOTES_ADFS')"
-        },
-        "punts_interes_lat_check": {
-          "name": "punts_interes_lat_check",
-          "value": "\"punts_interes\".\"lat\" BETWEEN -90 AND 90"
-        },
-        "punts_interes_lon_check": {
-          "name": "punts_interes_lon_check",
-          "value": "\"punts_interes\".\"lon\" BETWEEN -180 AND 180"
-        }
-      }
     },
     "request_stats": {
       "name": "request_stats",

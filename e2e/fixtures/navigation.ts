@@ -1,20 +1,20 @@
 import type { Page } from "@playwright/test";
 
-export type MesSubtab = "Usuaris" | "Federació" | "Ajustos" | "Ajuda";
+export type PanelSection = "Usuaris" | "Comunicats federació" | "Ajustos" | "Ajuda";
 
 /**
- * Obre un subpanell de la pestanya «Més» (Usuaris, Federació, Ajustos o Ajuda). Si ja hi
- * ha un subpanell obert, primer torna a la llista amb el botó «Torna a Més».
+ * Obre una secció plegable del panell: Comunicats federació és a la pestanya
+ * «Activitat»; Usuaris, Ajustos i Ajuda són a la pestanya «Sistema».
  */
-export async function openMesSubtab(page: Page, label: MesSubtab): Promise<void> {
-  await page.getByRole("button", { name: "Més", exact: true }).click();
-  const back = page.getByRole("button", { name: "Torna a Més" });
-  const target = page.getByRole("button", { name: new RegExp(`^${label}`) });
-  // El subpanell desat es carrega sota demanda: espera que haja aparegut o la
-  // llista de subpanells o el botó de tornada, en lloc de mirar-ho tot seguit.
-  await back.or(target).first().waitFor({ state: "visible" });
-  if (await back.isVisible()) {
-    await back.click();
+export async function openPanelSection(page: Page, label: PanelSection): Promise<void> {
+  if (label === "Comunicats federació") {
+    await page.getByRole("button", { name: "Activitat", exact: true }).click();
+  } else {
+    await page.getByRole("button", { name: "Sistema", exact: true }).click();
   }
-  await target.click();
+  const header = page.getByRole("button", { name: new RegExp(`^${label}`) }).first();
+  await header.waitFor({ state: "visible" });
+  if ((await header.getAttribute("aria-expanded")) !== "true") {
+    await header.click();
+  }
 }

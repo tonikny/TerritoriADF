@@ -6,7 +6,7 @@
 -- `CHECK`.
 PRAGMA foreign_key_check;
 --> statement-breakpoint
-CREATE TABLE `punts_interes` (
+CREATE TABLE IF NOT EXISTS `punts_interes` (
 	`id` text PRIMARY KEY NOT NULL,
 	`adf_id` integer NOT NULL,
 	`titol` text NOT NULL,
@@ -27,9 +27,9 @@ CREATE TABLE `punts_interes` (
 	CONSTRAINT "punts_interes_lon_check" CHECK("punts_interes"."lon" BETWEEN -180 AND 180)
 ) STRICT;
 --> statement-breakpoint
-CREATE INDEX `idx_punts_interes_adf` ON `punts_interes` (`adf_id`);
+CREATE INDEX IF NOT EXISTS `idx_punts_interes_adf` ON `punts_interes` (`adf_id`);
 --> statement-breakpoint
-CREATE INDEX `idx_punts_interes_visibilitat` ON `punts_interes` (`visibilitat`);
+CREATE INDEX IF NOT EXISTS `idx_punts_interes_visibilitat` ON `punts_interes` (`visibilitat`);
 --> statement-breakpoint
 CREATE TABLE `__new_audit_log` (
 	`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,

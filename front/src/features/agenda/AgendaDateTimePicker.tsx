@@ -4,8 +4,8 @@ import { Glyph } from "@/shared/ui/Glyphs";
 import { parseDateInput } from "@/utils/agenda/calendar";
 
 /** Fila d'etiqueta + camp, compartida amb `AgendaEventForm` per alinear-ho tot. */
-export const agendaRowClass = "flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted";
-export const agendaRowLabelClass = "w-20 sm:w-24 shrink-0 text-right";
+export const agendaRowClass = "flex items-center gap-x-2 text-sm text-muted";
+export const agendaRowLabelClass = "w-14 sm:w-20 shrink-0 text-right";
 
 const fieldClass =
   "relative flex min-h-8 min-w-0 items-stretch overflow-hidden rounded-md border border-border-strong bg-white [@media(pointer:coarse)]:min-h-11";
@@ -40,7 +40,7 @@ function PickerField({
       >
         <span className="whitespace-nowrap">{display}</span>
       </div>
-      <span className="inline-flex w-8 shrink-0 items-center justify-center border-l border-border-strong bg-white text-ink">
+      <span className="inline-flex w-7 shrink-0 items-center justify-center border-l border-border-strong bg-white text-ink">
         <Glyph name={glyph} size={18} />
       </span>
       <input
@@ -56,8 +56,8 @@ function PickerField({
  * - Tots dos controls són sencers un camp nadiu transparent a sobre.
  * - La data obre el calendari nadiu i l'hora el selector nadiu (on també
  *   s'escriuen els números).
- * - En pantalles molt estretes els camps baixen a una segona línia perquè la
- *   data sencera no es talli.
+ * - La fila no salta de línia: el camp de data s'adapta i el d'hora té una
+ *   amplada fixa perquè la data sencera no es retalli.
  */
 export function AgendaDateTimePicker({
   label,
@@ -97,8 +97,7 @@ export function AgendaDateTimePicker({
   return (
     <div className={agendaRowClass}>
       <span className={agendaRowLabelClass}>{label}</span>
-      {/* 15rem = data mínima sense retallar (8.5rem) + separació + hora (6rem). */}
-      <div className="flex min-w-[15rem] flex-1 items-stretch gap-2">
+      <div className="flex min-w-0 flex-1 items-stretch gap-2">
         <PickerField
           className="flex-1"
           display={dateDisplay || "dd/mm/aaaa"}
@@ -119,7 +118,7 @@ export function AgendaDateTimePicker({
         />
         {!allDay && (
           <PickerField
-            className="w-24 shrink-0"
+            className="w-20 shrink-0"
             display={time}
             glyph="clock"
             native={{

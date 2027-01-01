@@ -271,8 +271,22 @@
     {
       "idx": 38,
       "version": "6",
-      "when": 1798658716914,
-      "tag": "0038_punts_interes",
+      "when": 1798751726143,
+      "tag": "0038_agenda_task_assignees",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1798755267729,
+      "tag": "0039_agenda_event_attendees",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798830712492,
+      "tag": "0040_punts_interes",
       "breakpoints": true
     }
   ]

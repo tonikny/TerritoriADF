@@ -12,20 +12,32 @@ import {
 
 export function AgendaTaskForm({
   task,
+  members,
   onSubmit,
   onCancel,
 }: {
   task?: AgendaTask | undefined;
+  /** Membres de l'ADF activa que es poden assignar a la tasca. */
+  members: { id: string; username: string }[];
   onSubmit: (input: AgendaTaskCreate) => Promise<void>;
   onCancel: () => void;
 }) {
   const [titol, setTitol] = useState(task?.titol ?? "");
   const [data, setData] = useState(task?.data ?? "");
   const [descripcio, setDescripcio] = useState(task?.descripcio ?? "");
+  const [assignats, setAssignats] = useState<string[]>(
+    task?.assignats.map((assignee) => assignee.id) ?? [],
+  );
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   useFocusFirstError(formRef, errors);
+
+  const toggleMember = (id: string, checked: boolean) => {
+    setAssignats((current) =>
+      checked ? [...new Set([...current, id])] : current.filter((item) => item !== id),
+    );
+  };
 
   const handleSubmit = async () => {
     const nextErrors: FieldErrors = {};
@@ -46,6 +58,7 @@ export function AgendaTaskForm({
         titol: titol.trim(),
         descripcio: descripcio.trim() || null,
         data: data || null,
+        assignats,
       });
     } catch {
       setErrors({ form: "No s'ha pogut desar la tasca. Torna-ho a provar." });
@@ -95,6 +108,24 @@ export function AgendaTaskForm({
         />
       </label>
       <FieldError field="data" errors={errors} />
+
+      <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
+        <legend className="p-0 text-sm text-muted">Assignats</legend>
+        {members.length === 0 && (
+          <p className="m-0 text-xs text-muted">No hi ha membres per assignar.</p>
+        )}
+        {members.map((member) => (
+          <label key={member.id} className="flex items-center gap-2 text-sm text-ink">
+            <input
+              type="checkbox"
+              checked={assignats.includes(member.id)}
+              onChange={(e) => toggleMember(member.id, e.target.checked)}
+              className="h-4 w-4 cursor-pointer accent-primary"
+            />
+            {member.username}
+          </label>
+        ))}
+      </fieldset>
 
       <label className="flex flex-col gap-1 text-sm text-muted">
         Descripció

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { ADF_PRIMARY, HIDRANT_PRIMARY } from "../fixtures/accounts";
-import { openMesSubtab } from "../fixtures/navigation";
+import { openPanelSection } from "../fixtures/navigation";
 import { expect, test } from "../fixtures/test";
 
 interface CacheLogWindow extends Window {
@@ -105,7 +105,7 @@ test("el logout esborra les cachés d'API i conserva el precache", async ({ page
     };
   });
 
-  await openMesSubtab(page, "Usuaris");
+  await openPanelSection(page, "Usuaris");
   await panel.getByRole("button", { name: /Tanca sessió/ }).click();
   await expect(panel.getByRole("button", { name: "Inicia sessió" })).toBeVisible();
 

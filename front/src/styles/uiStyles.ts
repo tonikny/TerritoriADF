@@ -39,6 +39,17 @@ export const secondaryRowClass = `${secondarySurface} gap-0.5 min-h-8 py-0.5 tex
 /** To de rol: blau per a coordinació, vermell per a administració. */
 export type RoleTone = "coord" | "admin";
 
+/** To del rol propi per als blocs de gestió; el rol de federació no el tenyeix. */
+export function roleToneFor(role: string | null | undefined): RoleTone | undefined {
+  if (role === "admin") {
+    return "admin";
+  }
+  if (role === "coordinador") {
+    return "coord";
+  }
+  return undefined;
+}
+
 /**
  * Bloc de rol: mateix patró a tot arreu (fons suau, vora del to i cantonada).
  * Tota peça que assenyali coordinació o administració ha de fer-lo servir.

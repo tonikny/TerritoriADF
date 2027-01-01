@@ -269,6 +269,8 @@ function MapPanelView() {
       sheetRef={sheetRef}
       map={
         <MapCanvas
+          username={user?.username ?? null}
+          role={user?.role ?? null}
           engine={engine}
           focus={focus}
           layers={layers}

@@ -20,7 +20,7 @@ export function UsuarisTab() {
     // formulari de login es deixa fora. La targeta de dalt permet tornar a
     // administrador des d'aquí mateix.
     return (
-      <div className="p-4">
+      <div>
         {m.actualUser && m.actualRole === "admin" ? (
           <>
             <UserAccountCard

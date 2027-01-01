@@ -93,6 +93,27 @@ describe("FederationAnnouncements", () => {
     expect(screen.queryByText("ADFs federades")).toBeNull();
   });
 
+  it("posa el fons de rol només a les accions de gestió, no a tota la llista", () => {
+    state.announcements = [ROW];
+    render(<FederationAnnouncements federationId={1} canManage tone="coord" />);
+
+    const section = screen.getByText("Comunicats").closest("section") as HTMLElement;
+    expect(section.className).not.toContain("bg-coord-soft");
+    expect(
+      screen.getByRole("button", { name: "Nou comunicat" }).parentElement?.className,
+    ).toContain("bg-coord-soft");
+    expect(
+      screen.getByRole("button", { name: /Editar el comunicat/ }).parentElement?.className,
+    ).toContain("bg-coord-soft");
+    expect(
+      screen.getByRole("button", { name: /Esborrar el comunicat/ }).parentElement?.className,
+    ).toContain("bg-coord-soft");
+    expect(screen.getByRole("article").className).not.toContain("bg-coord-soft");
+    expect(
+      screen.getByRole("button", { name: "Marca com a llegit" }).parentElement?.className,
+    ).not.toContain("bg-coord-soft");
+  });
+
   it("desplega i plega el text llarg amb Més i Menys", () => {
     state.announcements = [ROW];
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(120);

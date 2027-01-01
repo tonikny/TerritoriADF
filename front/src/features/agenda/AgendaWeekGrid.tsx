@@ -8,6 +8,7 @@ import {
   todayKeyOf,
 } from "@/utils/agenda/calendar";
 import { TIPUS_ACCENT } from "./agendaStyles";
+import { FederacioBadge } from "./FederacioBadge";
 
 export function AgendaWeekGrid({
   days,
@@ -60,8 +61,11 @@ export function AgendaWeekGrid({
                       aria-hidden
                     />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-sm font-semibold text-ink truncate">
-                        {event.titol}
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="min-w-0 flex-1 text-sm font-semibold text-ink truncate">
+                          {event.titol}
+                        </span>
+                        {event.visibilitat === "FEDERACIO" && <FederacioBadge />}
                       </span>
                       <span className="block text-xs text-muted">{formatEventWhen(event)}</span>
                     </span>

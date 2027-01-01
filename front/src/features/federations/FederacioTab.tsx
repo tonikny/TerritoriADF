@@ -2,13 +2,13 @@ import { useState } from "react";
 import { can } from "@territoriadf/contracts/permissions";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { selectClass } from "@/styles/uiStyles";
+import { roleToneFor, selectClass } from "@/styles/uiStyles";
 import { FederationAnnouncements } from "./FederationAnnouncements";
 import { FederationsAdmin } from "./FederationsAdmin";
 import { useFederationsAdmin } from "./useFederations";
 
 /**
- * Panell de federació dins de «Més». Un usuari amb federació hi veu els
+ * Panell de federació dins d'«Activitat». Un usuari amb federació hi veu els
  * comunicats; l'admin hi troba, a més, la gestió de federacions, ADFs i
  * membres i pot triar quina federació consulta als comunicats.
  */
@@ -23,8 +23,7 @@ export function FederacioTab() {
 
   const federationId = user.federation_id;
   const canManageAnnouncements = can(user.permissions, "manage_federation_announcements");
-  const announcementsTone =
-    user.role === "admin" ? "admin" : user.role === "coordinador" ? "coord" : undefined;
+  const announcementsTone = roleToneFor(user.role);
   const federations = federationsQuery.data ?? [];
   const adminFederationId = canAdmin
     ? (federations.find((item) => item.id === selectedId)?.id ?? federations[0]?.id ?? null)
@@ -32,7 +31,7 @@ export function FederacioTab() {
   const adminFederation = federations.find((item) => item.id === adminFederationId) ?? null;
 
   return (
-    <div className="p-4 space-y-6">
+    <div className="space-y-6">
       {!canAdmin && federationId !== null && (
         <FederationAnnouncements
           federationId={federationId}
