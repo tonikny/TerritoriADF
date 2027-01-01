@@ -149,6 +149,7 @@ describe("incidenciaMarkers", () => {
         selectedId: "x",
         editingId: null,
         draftPosition: null,
+        showTitol: false,
         onSelect,
         onDrag: vi.fn(),
       }),
@@ -201,6 +202,24 @@ describe("incidenciaMarkers", () => {
     expect(area.html).not.toContain("M12.5 1.2");
   });
 
+  it("amb títol, l'etiqueta surt per damunt i l'ancoratge es desplaça amb el text", () => {
+    const base = incidencia("x");
+    const icon = incidenciaIcon(
+      {
+        ...base,
+        properties: { ...base.properties, titol: "Foc <nord>", tipus: "FOC", prioritat: "ALTA" },
+      } as IncidenciaFeature,
+      true,
+    );
+    if (icon.kind !== "html") {
+      throw new Error("La icona d'incidència ha de ser HTML");
+    }
+
+    expect(icon.html).toContain("Foc &lt;nord&gt;");
+    expect(icon.size).toEqual([84, 61]);
+    expect(icon.anchor).toEqual([42, 61]);
+  });
+
   it("en edició la deixa arrossegar sense cercle de límit", () => {
     const onDrag = vi.fn();
     const draft = { lat: 42.9, lon: 1.1 };
@@ -209,6 +228,7 @@ describe("incidenciaMarkers", () => {
         selectedId: "x",
         editingId: "x",
         draftPosition: draft,
+        showTitol: false,
         onSelect: vi.fn(),
         onDrag,
       }),

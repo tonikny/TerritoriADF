@@ -211,6 +211,7 @@ function MapPanelView() {
     showIncidencies: layers.incidenciesVisible,
     showPuntsInteres: layers.puntsInteresVisible,
     showPuntsInteresTitols: layers.puntsInteresTitols,
+    showIncidenciesTitols: layers.incidenciesTitols,
     showTracking: !!user && layers.trackingVisible,
     canCreate: !!user,
     onSelectNode: sheet.selectNode,

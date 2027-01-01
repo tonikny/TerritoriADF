@@ -39,6 +39,10 @@ export function useMapLayers() {
     storageKey("punts_interes_titols"),
     false,
   );
+  const [incidenciesTitols, setIncidenciesTitols] = useLocalStorage<boolean>(
+    storageKey("incidencies_titols"),
+    false,
+  );
   const [trackingVisible, setTrackingVisible] = useLocalStorage<boolean>(
     TRACKING_STORAGE_KEY,
     false,
@@ -67,6 +71,8 @@ export function useMapLayers() {
     setPuntsInteresVisible,
     puntsInteresTitols,
     setPuntsInteresTitols,
+    incidenciesTitols,
+    setIncidenciesTitols,
     trackingVisible,
     setTrackingVisible,
     terrain3d,

@@ -82,6 +82,7 @@ export interface IncidenciaMarkerOptions {
   /** Incidència en edició: només aquesta es pot arrossegar, sense límit. */
   editingId: string | null;
   draftPosition: LatLon | null;
+  showTitol: boolean;
   onSelect: (feature: IncidenciaFeature) => void;
   onDrag: (feature: IncidenciaFeature, position: LatLon) => void;
 }
@@ -92,7 +93,7 @@ export interface IncidenciaMarkerOptions {
  */
 export function incidenciaMarkers(
   features: readonly IncidenciaFeature[],
-  { selectedId, editingId, draftPosition, onSelect, onDrag }: IncidenciaMarkerOptions,
+  { selectedId, editingId, draftPosition, showTitol, onSelect, onDrag }: IncidenciaMarkerOptions,
 ): MapMarkerSpec[] {
   return features.map((feature) => {
     const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
@@ -100,7 +101,7 @@ export function incidenciaMarkers(
     return {
       id: `incidencia-${feature.id}`,
       position: editingThis && draftPosition !== null ? draftPosition : origin,
-      icon: incidenciaIcon(feature),
+      icon: incidenciaIcon(feature, showTitol),
       label: `Incidència ${feature.properties.titol}`,
       selected: selectedId === feature.id,
       ringClassName: INCIDENCIA_RING,

@@ -20,6 +20,8 @@ type Props = {
   onPuntsInteresVisibleChange: (visible: boolean) => void;
   puntsInteresTitols: boolean;
   onPuntsInteresTitolsChange: (visible: boolean) => void;
+  incidenciesTitols: boolean;
+  onIncidenciesTitolsChange: (visible: boolean) => void;
   trackingVisible: boolean;
   onTrackingVisibleChange: (visible: boolean) => void;
   canTrack: boolean;
@@ -31,7 +33,31 @@ type Props = {
 };
 
 const rowClass = "flex items-center gap-2 py-0.5 leading-tight cursor-pointer";
+const splitRowClass = "flex items-center justify-between gap-2";
 const legendClass = "text-xs font-semibold uppercase tracking-[0.08em] text-primary mb-0.5";
+
+/** Casella «Títols» alineada a la dreta de la fila d'una capa. */
+function TitolCheckbox({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (visible: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className={rowClass}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        aria-label={label}
+      />
+      <span>Títols</span>
+    </label>
+  );
+}
 
 export function LayersPanel({
   buttonIcon,
@@ -48,6 +74,8 @@ export function LayersPanel({
   onPuntsInteresVisibleChange,
   puntsInteresTitols,
   onPuntsInteresTitolsChange,
+  incidenciesTitols,
+  onIncidenciesTitolsChange,
   trackingVisible,
   onTrackingVisibleChange,
   canTrack,
@@ -212,15 +240,22 @@ export function LayersPanel({
                 />
                 <span>Hidrants</span>
               </label>
-              <label className={rowClass}>
-                <input
-                  type="checkbox"
-                  checked={incidenciesVisible}
-                  onChange={(event) => onIncidenciesVisibleChange(event.target.checked)}
+              <div className={splitRowClass}>
+                <label className={rowClass}>
+                  <input
+                    type="checkbox"
+                    checked={incidenciesVisible}
+                    onChange={(event) => onIncidenciesVisibleChange(event.target.checked)}
+                  />
+                  <span>Incidències</span>
+                </label>
+                <TitolCheckbox
+                  checked={incidenciesTitols}
+                  onChange={onIncidenciesTitolsChange}
+                  label="Títols de les incidències"
                 />
-                <span>Incidències</span>
-              </label>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+              </div>
+              <div className={splitRowClass}>
                 <label className={rowClass}>
                   <input
                     type="checkbox"
@@ -229,14 +264,11 @@ export function LayersPanel({
                   />
                   <span>Punts d'interès</span>
                 </label>
-                <label className={rowClass}>
-                  <input
-                    type="checkbox"
-                    checked={puntsInteresTitols}
-                    onChange={(event) => onPuntsInteresTitolsChange(event.target.checked)}
-                  />
-                  <span>Títols</span>
-                </label>
+                <TitolCheckbox
+                  checked={puntsInteresTitols}
+                  onChange={onPuntsInteresTitolsChange}
+                  label="Títols dels punts d'interès"
+                />
               </div>
               {canTrack && (
                 <label className={rowClass}>

@@ -51,6 +51,7 @@ export function useMapMarkers({
   showIncidencies,
   showPuntsInteres,
   showPuntsInteresTitols,
+  showIncidenciesTitols,
   showTracking,
   canCreate,
   onSelectNode,
@@ -88,6 +89,7 @@ export function useMapMarkers({
   showIncidencies: boolean;
   showPuntsInteres: boolean;
   showPuntsInteresTitols: boolean;
+  showIncidenciesTitols: boolean;
   showTracking: boolean;
   canCreate: boolean;
   onSelectNode: (feature: HidrantFeature) => void;
@@ -132,6 +134,7 @@ export function useMapMarkers({
           selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
           draftPosition: incidenciaDraftPosition,
+          showTitol: showIncidenciesTitols,
           onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
         }),
@@ -207,6 +210,7 @@ export function useMapMarkers({
     showIncidencies,
     showPuntsInteres,
     showPuntsInteresTitols,
+    showIncidenciesTitols,
     showTracking,
   ]);
 }
