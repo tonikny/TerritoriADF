@@ -371,16 +371,34 @@ npm test -w front -- src/map/core/engineSelection.test.ts
 
 ### 4.3 CI
 
-`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop`, en qualsevol `pull_request` i, un cop al dia, en un `schedule` sobre `main` (05:00 UTC) on només corre `audit`: una CVE publicada entre dos commits no té cap push que la dispari. Tots amb Node 26. Són sis jobs independents: el workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
+`.github/workflows/ci.yml` s'executa en `push` a `main`/`develop`, en qualsevol `pull_request` i, un cop al dia, en un `schedule` sobre `main` (05:00 UTC) on només corre `audit`: una CVE publicada entre dos commits no té cap push que la dispari. Els jobs amb Node fan servir Node 26. El workflow té `permissions: contents: read` (els PR de Dependabot no reben secrets) i `concurrency` cancel·la l'execució anterior del mateix PR.
+
+El workflow **no filtra per rutes a `on`**: els checks obligatoris sempre reben un estat i no queden pendents. Un job lleuger `changes` calcula els fitxers canviats (`git diff` entre la base i el head) i publica sortides `backend`, `frontend`, `docker` i `e2e`. Els jobs de codi tenen `needs: changes` i només corren si la seva sortida és certa; si un job s'omet, GitHub el dona per superat i el merge no es bloqueja. Si `changes` falla, els jobs de codi corren igualment.
 
 | Job        | Què fa                                                                                                                            |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `changes`  | Detecta els fitxers canviats i decideix quins jobs de codi s'executen; no fa `npm ci`                                             |
 | `checks`   | `format:check`, `lint`, `typecheck`, `docs:check`, `knip` i tests de `packages/contracts`: el primer senyal                       |
 | `backend`  | `db:migrate`, `db:check` i cobertura del back                                                                                     |
 | `frontend` | cobertura del front                                                                                                               |
 | `docker`   | `docker compose build` amb els dos Dockerfile; abans copia `back/.env.example` a `back/.env`, que Compose exigeix per al servei   |
 | `e2e`      | Playwright: suite ràpida (tres projectes) i build de producció amb service worker; Chromium cachejat i informe només en fallada   |
 | `audit`    | `npm audit --omit=dev --audit-level=high`: bloquejant per a les dependències de producció amb vulnerabilitats `high` o `critical` |
+
+Relació de canvis amb els jobs de codi (`checks` i `audit` corren sempre, també amb canvis només de documentació; al `schedule` només corre `audit`):
+
+| Canvi                                                                            | Jobs de codi que s'executen            |
+| -------------------------------------------------------------------------------- | -------------------------------------- |
+| Només documentació (`README.md`, `docs/**` que no siguin els casos següents)     | Cap                                    |
+| `docs/DEV.md` o `docs/OSM_SYNC.md` (`apiDocs.test.ts` llegeix la taula de rutes) | `backend`                              |
+| Només `back/**`                                                                  | `backend`, `docker`, `e2e`             |
+| Només `packages/contracts/**`                                                    | `backend`, `frontend`, `docker`, `e2e` |
+| Només `front/**` o `docs/manuals/**` (el manual s'importa al bundle)             | `frontend`, `docker`, `e2e`            |
+| Només `e2e/**` o les configuracions de Playwright                                | `e2e`                                  |
+| Només `docker-compose.yml` o `.dockerignore`                                     | `docker`                               |
+| `package.json`, `package-lock.json`, `.npmrc`, `.nvmrc` o `.github/workflows/**` | Tots                                   |
+
+Si el càlcul de canvis falla, tots els jobs de codi es tornen a executar. Patrons nous de dependències o de configuració s'han d'afegir a les regles del job `changes`; si no, el job corresponent s'ometrà encara que el canvi l'afecti.
 
 `audit` és **bloquejant**: `npm audit --omit=dev --audit-level=high` només mira les dependències de producció (les que entren a la imatge) i, dins d'aquestes, una vulnerabilitat `high` o `critical` atura el PR; les `low` i `moderate` es veuen al log sense bloquejar. Les dependències de desenvolupament queden fora de l'abast del job a propòsit: no es despleguen i les vigila Dependabot. Si falla, el PR arregla la versió dins del mateix canvi (`npm install <paquet>@<versió-arreglada>` a l'arrel i el `package-lock.json` regenerat); si encara no hi ha versió arreglada, l'excepció es documenta al PR i qualsevol canvi que relaxi la comprovació es revisa com qualsevol altre, no s'amaga amb `continue-on-error`.
 

@@ -7,7 +7,9 @@ on:
   # Un cop al dia sobre `main`: una CVE publicada entre dos commits no té cap
   # push que la dispari, i amb l'audit bloquejant el que ha de fer és posar-se
   # vermell l'endemà. Els altres jobs no corren en aquest cas (no hi ha codi
-  # nou a provar): miren `github.event_name` abans de començar.
+  # nou a provar): miren `github.event_name` abans de començar. El workflow no
+  # filtra per rutes a `on`: així els checks obligatoris sempre reben un estat
+  # i no queden pendents; el job `changes` decideix quins jobs de codi corren.
   schedule:
     - cron: "0 5 * * *"
 
@@ -23,6 +25,84 @@ permissions:
   contents: read
 
 jobs:
+  # Detecta quins fitxers canvien perquè la resta de jobs puguin ometre's quan
+  # no els toca. No fa `npm ci`. Si el càlcul falla, els jobs de codi corren
+  # igualment (els seus `if` miren també `needs.changes.result`).
+  changes:
+    name: Canvis detectats
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docker: ${{ steps.filter.outputs.docker }}
+      e2e: ${{ steps.filter.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: filter
+        name: Calcula els fitxers canviats
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          base="$BASE_SHA"
+          head="$HEAD_SHA"
+          # Primera pujada, força o historial incomplet: compara amb l'arbre buit
+          # i fes córrer tots els jobs de codi.
+          if ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            base=4b825dc642cb6eb9a060e54bf8d69288fbee4904
+          fi
+          git -c core.quotepath=false diff --name-only "$base" "$head" > changed.txt
+
+          all=false
+          backend=false
+          frontend=false
+          docker=false
+          e2e=false
+          while IFS= read -r file; do
+            case "$file" in
+              # Manifestos, lockfile, versió de Node i el mateix workflow afecten tot.
+              .github/workflows/*|package.json|package-lock.json|.npmrc|.nvmrc)
+                all=true ;;
+              # Back i contractes: tests del back, imatges i proves de navegador.
+              back/*|packages/contracts/*)
+                backend=true; docker=true; e2e=true ;;
+              # Aquestes dues guies les llegeix el test de rutes de l'API (`apiDocs.test.ts`).
+              docs/DEV.md|docs/OSM_SYNC.md)
+                backend=true ;;
+              # Front i manual: el manual s'importa al bundle amb `?raw`.
+              front/*|docs/manuals/*)
+                frontend=true; docker=true; e2e=true ;;
+              # Proves de navegador i les seves configuracions.
+              e2e/*|playwright.config.ts|playwright.production.config.ts)
+                e2e=true ;;
+              # Només la construcció d'imatges.
+              docker-compose.yml|.dockerignore)
+                docker=true ;;
+            esac
+          done < changed.txt
+          if [ "$all" = true ]; then
+            backend=true
+            frontend=true
+            docker=true
+            e2e=true
+          fi
+
+          echo "Fitxers canviats:"
+          cat changed.txt
+          echo "backend=$backend frontend=$frontend docker=$docker e2e=$e2e"
+          {
+            echo "backend=$backend"
+            echo "frontend=$frontend"
+            echo "docker=$docker"
+            echo "e2e=$e2e"
+          } >> "$GITHUB_OUTPUT"
+
   # Les comprovacions barates i sense estat comparteixen un sol `npm ci`: el
   # format, el lint, els tipus, la documentació, el codi mort i els contractes
   # no necessiten res més. És el primer senyal: si falla, no cal esperar la resta.
@@ -62,7 +142,10 @@ jobs:
   # cadascuna pagui el seu `npm ci`.
   backend:
     name: Backend (BD i cobertura)
-    if: github.event_name != 'schedule'
+    needs: changes
+    # Si `changes` falla, corre igualment; si s'omet un job, GitHub el dona per
+    # superat i el check obligatori no queda pendent.
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -83,7 +166,8 @@ jobs:
 
   frontend:
     name: Front (cobertura)
-    if: github.event_name != 'schedule'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.frontend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -104,7 +188,8 @@ jobs:
   # trencaven al desplegament; ara una imatge trencada atura el PR.
   docker:
     name: Imatges Docker (build)
-    if: github.event_name != 'schedule'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.docker == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -125,7 +210,8 @@ jobs:
     # Aquest nom és el check que es marca obligatori a `main`; canviar-lo sense
     # actualitzar la protecció de branca deixa els PR sense aquest fre.
     name: Navegador (Playwright)
-    if: github.event_name != 'schedule'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name != 'schedule' && (needs.changes.result != 'success' || needs.changes.outputs.e2e == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
