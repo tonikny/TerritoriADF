@@ -91,7 +91,7 @@ test("crear un punt d'interès, veure'l a Informes, editar-lo i esborrar-lo", as
 
   // Capa de nodes: amagar i tornar a mostrar els punts, i ensenyar els títols.
   await page.getByRole("button", { name: "Capes del mapa" }).click();
-  const puntsCheckbox = page.getByRole("checkbox", { name: "Punts d'interès" });
+  const puntsCheckbox = page.getByRole("checkbox", { name: "Punts d'interès", exact: true });
   await expect(puntsCheckbox).toBeChecked();
   await puntsCheckbox.uncheck();
   await expect(page.locator(".punt-interes-marker")).toHaveCount(0);
