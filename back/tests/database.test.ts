@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(28);
+    expect(tables.map((table) => table.name)).toHaveLength(29);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -346,6 +346,44 @@ describe("claus CHECK (0020)", () => {
       id: string;
     }>;
     expect(rows).toEqual([]);
+  });
+
+  it("rebutja un punt d'interès amb icona, visibilitat o coordenades fora de regla i s'esborra amb l'ADF", () => {
+    const handle = migrated();
+    handle.sqlite
+      .prepare("INSERT INTO adfs (id, nom, osm_relations) VALUES (278, 'ADF 278', '[]')")
+      .run();
+
+    const base = "INSERT INTO punts_interes (id, adf_id, titol, icona, lat, lon) VALUES ";
+    handle.sqlite.prepare(`${base} ('p-ok', 278, 'Presa', '💧', 41.6, 1.5)`).run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO punts_interes (id, adf_id, titol, icona, lat, lon, visibilitat) VALUES ('p-shared', 278, 'Trobada', '🤝', 41.6, 1.5, 'TOTES_ADFS')",
+      )
+      .run();
+
+    expect(() =>
+      handle.sqlite.prepare(`${base} ('p-icona', 278, 'Prova', 'inventat', 41.6, 1.5)`).run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite.prepare(`${base} ('p-titol', 278, '   ', '📌', 41.6, 1.5)`).run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite.prepare(`${base} ('p-lat', 278, 'Prova', '📌', 95, 1.5)`).run(),
+    ).toThrow(/CHECK constraint failed/);
+    expect(() =>
+      handle.sqlite
+        .prepare(
+          "INSERT INTO punts_interes (id, adf_id, titol, icona, lat, lon, visibilitat) VALUES ('p-vis', 278, 'Prova', '📌', 41.6, 1.5, 'PUBLICA')",
+        )
+        .run(),
+    ).toThrow(/CHECK constraint failed/);
+
+    handle.sqlite.prepare("DELETE FROM adfs WHERE id = 278").run();
+    const rows = handle.sqlite.prepare("SELECT count(*) AS c FROM punts_interes").get() as {
+      c: number;
+    };
+    expect(rows.c).toBe(0);
   });
 
   it("rebutja comptadors negatius", () => {

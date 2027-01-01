@@ -31,6 +31,14 @@ export function useMapLayers() {
     storageKey("incidencies_visible"),
     true,
   );
+  const [puntsInteresVisible, setPuntsInteresVisible] = useLocalStorage<boolean>(
+    storageKey("punts_interes_visible"),
+    true,
+  );
+  const [puntsInteresTitols, setPuntsInteresTitols] = useLocalStorage<boolean>(
+    storageKey("punts_interes_titols"),
+    false,
+  );
   const [trackingVisible, setTrackingVisible] = useLocalStorage<boolean>(
     TRACKING_STORAGE_KEY,
     false,
@@ -55,6 +63,10 @@ export function useMapLayers() {
     setHidrantsVisible,
     incidenciesVisible,
     setIncidenciesVisible,
+    puntsInteresVisible,
+    setPuntsInteresVisible,
+    puntsInteresTitols,
+    setPuntsInteresTitols,
     trackingVisible,
     setTrackingVisible,
     terrain3d,

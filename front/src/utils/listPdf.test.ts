@@ -7,9 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Adf } from "@territoriadf/contracts/adfs";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 
 import { exportTablesToPdf } from "./pdfExport";
-import { exportHidrantListPdf, exportIncidenciaListPdf } from "./listPdf";
+import { exportHidrantListPdf, exportIncidenciaListPdf, exportPuntInteresListPdf } from "./listPdf";
 
 vi.mock("./pdfExport", () => ({
   exportTablesToPdf: vi.fn().mockResolvedValue(undefined),
@@ -18,6 +19,7 @@ vi.mock("./pdfExport", () => ({
 vi.mock("./urlParams", () => ({
   getNodeShareUrl: (id: string) => `https://example.test/?node=${id}`,
   getIncidenciaShareUrl: (id: string) => `https://example.test/?incidencia=${id}`,
+  getPuntInteresShareUrl: (id: string) => `https://example.test/?punt=${id}`,
 }));
 
 const ADF: Adf = {
@@ -96,6 +98,25 @@ const INCIDENCIA: IncidenciaFeature = {
   },
 };
 
+const PUNT: PuntInteresFeature = {
+  type: "Feature",
+  id: "p1",
+  geometry: { type: "Point", coordinates: [1.8, 42.1] },
+  properties: {
+    id: "p1",
+    adf_id: 278,
+    titol: "Punt d'aigua",
+    descripcio: null,
+    icona: "💧",
+    lat: 42.1,
+    lon: 1.8,
+    visibilitat: "ADF_PRIVADA",
+    creat_per: null,
+    creat_at: "2026-12-20T09:00:00.000Z",
+    actualitzat_at: "2026-12-20T09:30:00.000Z",
+  },
+};
+
 function optionsOfLastCall() {
   const calls = vi.mocked(exportTablesToPdf).mock.calls;
   return calls.at(-1)![0];
@@ -168,6 +189,39 @@ describe("exportHidrantListPdf", () => {
     expect(options.subtitle).toContain("Totes les ADFs");
     expect(options.subtitle).toContain("Sense filtres");
     expect(options.tables[0]!.rows).toEqual([]);
+  });
+});
+
+describe("exportPuntInteresListPdf", () => {
+  it("munta la taula de punts d'interès amb visibilitat i enllaç al punt", async () => {
+    await exportPuntInteresListPdf({
+      adf: ADF,
+      punts: [PUNT],
+      total: 2,
+      filterDescription: "Títol: aigua",
+    });
+
+    const options = optionsOfLastCall();
+    expect(options.title).toBe("Punts d'interès");
+    expect(options.fileName).toBe("punts-interes-278-2026-12-26.pdf");
+    expect(options.subtitle).toContain("ADF 278 Montseny");
+    expect(options.subtitle).toContain("Filtres — Títol: aigua");
+    expect(options.tables).toHaveLength(1);
+    expect(options.tables[0]!.title).toBe("Punts d'interès (1 de 2)");
+    expect(options.tables[0]!.columns.map((column) => column.header)).toEqual([
+      "Títol",
+      "Visibilitat",
+      "Actualitzat",
+      "Enllaç",
+    ]);
+    expect(options.tables[0]!.rows).toEqual([
+      [
+        "Punt d'aigua",
+        "🔒 Només la pròpia ADF",
+        new Date("2026-12-20T09:30:00.000Z").toLocaleString("ca-ES"),
+        { kind: "link", url: "https://example.test/?punt=p1" },
+      ],
+    ]);
   });
 });
 

@@ -53,6 +53,13 @@ vi.mock("@/features/incidencies/useIncidencies", () => ({
   useIncidencies: () => ({ features: [] }),
 }));
 
+vi.mock("@/features/punts-interes/usePuntsInteres", () => ({
+  usePuntsInteres: () => ({
+    features: [],
+    getById: vi.fn(() => Promise.resolve(null)),
+  }),
+}));
+
 vi.mock("@/features/map-view/useMapEngine", () => ({
   useMapEngine: () => ({
     engine: "maplibre",
@@ -80,6 +87,10 @@ vi.mock("@/features/map-view/useMapLayers", () => ({
   useMapLayers: () => ({
     hidrantsVisible: true,
     incidenciesVisible: true,
+    puntsInteresVisible: true,
+    puntsInteresTitols: false,
+    setPuntsInteresVisible: vi.fn(),
+    setPuntsInteresTitols: vi.fn(),
     trackingVisible: false,
     activeTechnicalLayer: null,
   }),

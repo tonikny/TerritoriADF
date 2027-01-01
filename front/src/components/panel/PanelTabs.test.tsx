@@ -5,6 +5,7 @@ import { buildTabs } from "./PanelTabs";
 
 const base = {
   features: [],
+  puntInteresFeatures: [],
   positions: {},
   hasSession: false,
 };

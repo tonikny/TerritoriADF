@@ -1,6 +1,7 @@
 import type { PanelTab } from "@/components/layout/Panel";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { Position } from "@territoriadf/contracts/tracking";
 import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
@@ -16,10 +17,12 @@ import {
 
 export function buildTabs({
   features,
+  puntInteresFeatures,
   positions,
   hasSession,
   onSelectNode,
   onSelectIncidencia,
+  onSelectPuntInteres,
   onSelectHidrantById,
   onCenterCoordinates,
   engine,
@@ -27,11 +30,13 @@ export function buildTabs({
   onEngineChange,
 }: {
   features: HidrantFeature[];
+  puntInteresFeatures: PuntInteresFeature[];
   positions: Record<string, Position>;
   /** Sense sessió no hi ha Activitat (l'API demana autenticació). */
   hasSession: boolean;
   onSelectNode?: (feature: HidrantFeature) => void;
   onSelectIncidencia?: (feature: IncidenciaFeature) => void;
+  onSelectPuntInteres?: (feature: PuntInteresFeature) => void;
   onSelectHidrantById?: (id: string) => void;
   onCenterCoordinates?: (coords: [number, number]) => void;
   engine?: EngineId;
@@ -86,8 +91,11 @@ export function buildTabs({
         <TabBoundary>
           <InformesTab
             features={features}
+            puntInteresFeatures={puntInteresFeatures}
+            hasSession={hasSession}
             onSelectNode={onSelectNode}
             onSelectIncidencia={onSelectIncidencia}
+            onSelectPuntInteres={onSelectPuntInteres}
           />
         </TabBoundary>
       ),

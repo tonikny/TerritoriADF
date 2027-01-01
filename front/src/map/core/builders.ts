@@ -5,6 +5,7 @@
 // cap mapa (vegeu `builders.test.ts`) i `MapPanel` només decideix *què* es pinta.
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { Position } from "@territoriadf/contracts/tracking";
 import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
@@ -19,6 +20,7 @@ import {
   ageColor,
   hidrantIcon,
   incidenciaIcon,
+  puntInteresIcon,
   trackingPin,
 } from "@/map/shared/markerIcons";
 
@@ -104,6 +106,42 @@ export function incidenciaMarkers(
       ringClassName: INCIDENCIA_RING,
       // Per sobre dels hidrants (sense zIndex, per tant 0).
       zIndex: 1,
+      draggable: editingThis,
+      onClick: editingThis ? undefined : () => onSelect(feature),
+      onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,
+    };
+  });
+}
+
+export interface PuntInteresMarkerOptions {
+  selectedId: string | null;
+  /** Punt en edició: només aquest es pot arrossegar. */
+  editingId: string | null;
+  draftPosition: LatLon | null;
+  showTitol: boolean;
+  onSelect: (feature: PuntInteresFeature) => void;
+  onDrag: (feature: PuntInteresFeature, position: LatLon) => void;
+}
+
+/**
+ * Marcadors de punts d'interès. Es pinten per sobre d'hidrants i incidències
+ * (zIndex 2). El punt en edició es pot arrossegar com una incidència.
+ */
+export function puntInteresMarkers(
+  features: readonly PuntInteresFeature[],
+  { selectedId, editingId, draftPosition, showTitol, onSelect, onDrag }: PuntInteresMarkerOptions,
+): MapMarkerSpec[] {
+  return features.map((feature) => {
+    const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
+    const editingThis = editingId === feature.id;
+    return {
+      id: `punt-interes-${feature.id}`,
+      position: editingThis && draftPosition !== null ? draftPosition : origin,
+      icon: puntInteresIcon(feature, showTitol),
+      label: `Punt d'interès ${feature.properties.titol}`,
+      selected: selectedId === feature.id,
+      ringClassName: HIDRANT_RING,
+      zIndex: 2,
       draggable: editingThis,
       onClick: editingThis ? undefined : () => onSelect(feature),
       onDragEnd: editingThis ? (next) => onDrag(feature, next) : undefined,

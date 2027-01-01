@@ -5,7 +5,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "./AuthContext";
 import { adfLabel } from "@/utils/adfLabel";
-import { getQueryParam, setAdfUrlParam, setNodeUrlParam } from "@/utils/urlParams";
+import {
+  getQueryParam,
+  setAdfUrlParam,
+  setNodeUrlParam,
+  setPuntInteresUrlParam,
+} from "@/utils/urlParams";
 import { APP_NAME } from "@/utils/appInfo";
 import type { Adf } from "@territoriadf/contracts/adfs";
 import { getAdfs, getAdfBoundary } from "@/shared/api/adfs";
@@ -43,6 +48,7 @@ export const AdfProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         document.title = `${APP_NAME} - Mapa d'hidrants`;
         setAdfUrlParam(null);
         setNodeUrlParam(null);
+        setPuntInteresUrlParam(null);
       }
       setAuthActiveAdfId(adf?.id ?? null);
     },

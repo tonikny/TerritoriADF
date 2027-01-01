@@ -16,6 +16,10 @@ type Props = {
   onHidrantsVisibleChange: (visible: boolean) => void;
   incidenciesVisible: boolean;
   onIncidenciesVisibleChange: (visible: boolean) => void;
+  puntsInteresVisible: boolean;
+  onPuntsInteresVisibleChange: (visible: boolean) => void;
+  puntsInteresTitols: boolean;
+  onPuntsInteresTitolsChange: (visible: boolean) => void;
   trackingVisible: boolean;
   onTrackingVisibleChange: (visible: boolean) => void;
   canTrack: boolean;
@@ -40,6 +44,10 @@ export function LayersPanel({
   onHidrantsVisibleChange,
   incidenciesVisible,
   onIncidenciesVisibleChange,
+  puntsInteresVisible,
+  onPuntsInteresVisibleChange,
+  puntsInteresTitols,
+  onPuntsInteresTitolsChange,
   trackingVisible,
   onTrackingVisibleChange,
   canTrack,
@@ -192,9 +200,10 @@ export function LayersPanel({
                   <span>{layer.label}</span>
                 </label>
               ))}
+            </fieldset>
 
-              <div className="my-1 border-t border-soft" />
-
+            <fieldset className="m-0 mt-1 p-0 border-0 border-t border-soft pt-1.5">
+              <legend className={legendClass}>Nodes</legend>
               <label className={rowClass}>
                 <input
                   type="checkbox"
@@ -211,6 +220,24 @@ export function LayersPanel({
                 />
                 <span>Incidències</span>
               </label>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                <label className={rowClass}>
+                  <input
+                    type="checkbox"
+                    checked={puntsInteresVisible}
+                    onChange={(event) => onPuntsInteresVisibleChange(event.target.checked)}
+                  />
+                  <span>Punts d'interès</span>
+                </label>
+                <label className={rowClass}>
+                  <input
+                    type="checkbox"
+                    checked={puntsInteresTitols}
+                    onChange={(event) => onPuntsInteresTitolsChange(event.target.checked)}
+                  />
+                  <span>Títols</span>
+                </label>
+              </div>
               {canTrack && (
                 <label className={rowClass}>
                   <input

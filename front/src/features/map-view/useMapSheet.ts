@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import type { Adf } from "@territoriadf/contracts/adfs";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type { IncidenciaFeature } from "@territoriadf/contracts/incidencies";
+import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 import type { SessionUser } from "@territoriadf/contracts/users";
 
 import { fromLngLat } from "@/map/core/geometry";
@@ -11,11 +12,12 @@ import type { FocusCommand, LatLon } from "@/map/core/types";
 import { getBottomSheetInset } from "@/map/shared/uiInset";
 import { viewerKey } from "@/shared/query/keys";
 import { isPointInBoundary } from "@/utils/boundary";
-import { setIncidenciaUrlParam, setNodeUrlParam } from "@/utils/urlParams";
+import { setIncidenciaUrlParam, setNodeUrlParam, setPuntInteresUrlParam } from "@/utils/urlParams";
 import type { CreateType } from "./createType";
 
 /**
- * Què hi ha obert al bottomsheet: un hidrant, una incidència o una creació.
+ * Què hi ha obert al bottomsheet: un hidrant, una incidència, un punt
+ * d'interès o una creació.
  *
  * És un sol hook perquè només hi pot haver una cosa oberta: obrir-ne una en
  * tanca una altra. Els guards de creació són els mateixos per a les tres vies
@@ -25,6 +27,7 @@ import type { CreateType } from "./createType";
 export function useMapSheet({
   features,
   incidenciaFeatures,
+  puntInteresFeatures,
   user,
   activeAdf,
   boundaryGeojson,
@@ -33,6 +36,7 @@ export function useMapSheet({
 }: {
   features: readonly HidrantFeature[];
   incidenciaFeatures: readonly IncidenciaFeature[];
+  puntInteresFeatures: readonly PuntInteresFeature[];
   user: SessionUser | null;
   activeAdf: Adf | null;
   boundaryGeojson: string | null;
@@ -41,9 +45,11 @@ export function useMapSheet({
 }) {
   const [selectedNode, setSelectedNode] = useState<HidrantFeature | null>(null);
   const [selectedIncidencia, setSelectedIncidencia] = useState<IncidenciaFeature | null>(null);
+  const [selectedPuntInteres, setSelectedPuntInteres] = useState<PuntInteresFeature | null>(null);
   const [editing, setEditing] = useState(false);
   const [draftPosition, setDraftPosition] = useState<LatLon | null>(null);
   const [incidenciaDraftPosition, setIncidenciaDraftPosition] = useState<LatLon | null>(null);
+  const [puntInteresDraftPosition, setPuntInteresDraftPosition] = useState<LatLon | null>(null);
   const [createPosition, setCreatePosition] = useState<LatLon | null>(null);
   const [createForm, setCreateForm] = useState<CreateType>(null);
 
@@ -51,11 +57,14 @@ export function useMapSheet({
   const close = useCallback(() => {
     setNodeUrlParam(null);
     setIncidenciaUrlParam(null);
+    setPuntInteresUrlParam(null);
     setSelectedNode(null);
     setSelectedIncidencia(null);
+    setSelectedPuntInteres(null);
     setEditing(false);
     setDraftPosition(null);
     setIncidenciaDraftPosition(null);
+    setPuntInteresDraftPosition(null);
     setCreatePosition(null);
     setCreateForm(null);
   }, []);
@@ -94,6 +103,16 @@ export function useMapSheet({
     [close, onFocus],
   );
 
+  const selectPuntInteres = useCallback(
+    (feature: PuntInteresFeature) => {
+      close();
+      setPuntInteresUrlParam(feature.id);
+      setSelectedPuntInteres(feature);
+      onFocus(fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]));
+    },
+    [close, onFocus],
+  );
+
   /** Selecció per id (llistes, alertes, enllaços interns). */
   const selectNodeById = useCallback(
     (id: string) => {
@@ -111,7 +130,7 @@ export function useMapSheet({
         return;
       }
       if (user.role !== "admin" && user.adf_id && activeAdf && activeAdf.id !== user.adf_id) {
-        toast.warning("Només pots crear hidrants i incidències a la teva ADF");
+        toast.warning("Només pots crear hidrants, incidències i punts d'interès a la teva ADF");
         return;
       }
       if (!isPointInBoundary(target.lat, target.lon, boundaryGeojson)) {
@@ -138,6 +157,7 @@ export function useMapSheet({
     if (editing) {
       setDraftPosition(null);
       setIncidenciaDraftPosition(null);
+      setPuntInteresDraftPosition(null);
     }
     setEditing(!editing);
   }, [editing]);
@@ -169,18 +189,34 @@ export function useMapSheet({
     }
   }, [incidenciaFeatures, selectedIncidencia]);
 
+  // I per al punt d'interès, després d'editar-lo o si l'han esborrat d'una altra sessió.
+  useEffect(() => {
+    if (!selectedPuntInteres) {
+      return;
+    }
+    const updated = puntInteresFeatures.find((feature) => feature.id === selectedPuntInteres.id);
+    if (updated && updated !== selectedPuntInteres) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sincronitza la selecció amb dades refrescades
+      setSelectedPuntInteres(updated);
+    }
+  }, [puntInteresFeatures, selectedPuntInteres]);
+
   return {
     selectedNode,
     selectedIncidencia,
+    selectedPuntInteres,
     editing,
     draftPosition,
     incidenciaDraftPosition,
+    puntInteresDraftPosition,
     setEditing,
     toggleEditing,
     setDraftPosition,
     setIncidenciaDraftPosition,
+    setPuntInteresDraftPosition,
     selectNode,
     selectIncidencia,
+    selectPuntInteres,
     selectNodeById,
     close,
     creation: {

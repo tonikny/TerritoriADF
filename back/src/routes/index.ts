@@ -24,6 +24,7 @@ import { registerMapEngineRoutes } from "./mapEngine.js";
 import { registerMonitoringRoutes } from "./monitoring.js";
 import { registerOsmRoutes } from "./osm.js";
 import { registerOverpassRoutes } from "./overpass.js";
+import { registerPuntInteresRoutes } from "./puntsInteres.js";
 import { registerRoutingRoutes } from "./route.js";
 import { registerTelegramNotificationRoutes } from "./sendToTelegram.js";
 import { registerTelegramRoutes } from "./telegram.js";
@@ -63,6 +64,7 @@ export function registerRoutes(app: FastifyInstance, deps: ServiceDeps = default
   registerAgendaRoutes(app, deps);
   registerAgendaSummaryRoutes(app);
   registerAgendaTaskRoutes(app, deps);
+  registerPuntInteresRoutes(app, deps);
   registerFederationRoutes(app);
   registerFederationAnnouncementRoutes(app, deps);
   registerFederationAnnouncementAttachmentRoutes(app, deps);

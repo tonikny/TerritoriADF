@@ -20,6 +20,10 @@ export function setIncidenciaUrlParam(incidenciaId: string | null): void {
   setUrlParam("incidencia", incidenciaId);
 }
 
+export function setPuntInteresUrlParam(puntId: string | null): void {
+  setUrlParam("punt", puntId);
+}
+
 export function setAdfUrlParam(adfId: number | null): void {
   setUrlParam("adf", adfId ? adfId.toString() : null);
 }
@@ -32,6 +36,7 @@ export function setEngineUrlParam(engine: "maplibre" | "leaflet" | null): void {
 export function getNodeShareUrl(nodeId: string): string {
   const url = new URL(window.location.href);
   url.searchParams.delete("incidencia");
+  url.searchParams.delete("punt");
   url.searchParams.set("node", nodeId);
   return url.toString();
 }
@@ -39,6 +44,16 @@ export function getNodeShareUrl(nodeId: string): string {
 export function getIncidenciaShareUrl(incidenciaId: string): string {
   const url = new URL(window.location.href);
   url.searchParams.delete("node");
+  url.searchParams.delete("punt");
   url.searchParams.set("incidencia", incidenciaId);
+  return url.toString();
+}
+
+/** Enllaç d'un punt d'interès: `?punt=<id>` sobre la URL actual de l'app (sense `/mapa`). */
+export function getPuntInteresShareUrl(puntId: string): string {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("node");
+  url.searchParams.delete("incidencia");
+  url.searchParams.set("punt", puntId);
   return url.toString();
 }

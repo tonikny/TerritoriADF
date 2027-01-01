@@ -360,6 +360,9 @@ export {
   agendaTaskAssignees,
 } from "./agendaTable.js";
 
+// Punts d'interès de les ADFs.
+export { puntsInteres } from "./puntsInteresTable.js";
+
 // Federacions d'ADFs (ADR 0037).
 export {
   federations,

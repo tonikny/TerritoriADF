@@ -41,6 +41,12 @@ const PERMISSIONS = [
   "manage_federations",
   "manage_federation_announcements",
   "manage_federation_agenda",
+  "view_punts_interes",
+  "create_punt_interes",
+  "edit_punt_interes",
+  "delete_punt_interes",
+  "delete_any_punt_interes",
+  "publish_punt_interes",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -67,6 +73,12 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "export_list_pdf",
     "view_agenda",
     "manage_agenda",
+    "view_punts_interes",
+    "create_punt_interes",
+    "edit_punt_interes",
+    "delete_punt_interes",
+    "delete_any_punt_interes",
+    "publish_punt_interes",
   ],
   voluntari: [
     "create_hydrant",
@@ -74,6 +86,10 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "view_own_adf_positions",
     "create_incidencia",
     "view_agenda",
+    "view_punts_interes",
+    "create_punt_interes",
+    "edit_punt_interes",
+    "delete_punt_interes",
   ],
 };
 
