@@ -6,11 +6,11 @@ import type { EngineId } from "@/map/core/types";
 import type { EngineChoice } from "@/map/core/engineSelection";
 import { MapaTab } from "@/features/adfs/MapaTab";
 import {
-  AgendaTab,
+  ActivitatTab,
   InformesTab,
-  MesTab,
   OsmSyncPanel,
   SeguimentTab,
+  SistemaTab,
   TabBoundary,
 } from "./LazyTabs";
 
@@ -28,7 +28,7 @@ export function buildTabs({
 }: {
   features: HidrantFeature[];
   positions: Record<string, Position>;
-  /** Sense sessió no hi ha Agenda (l'API demana autenticació). */
+  /** Sense sessió no hi ha Activitat (l'API demana autenticació). */
   hasSession: boolean;
   onSelectNode?: (feature: HidrantFeature) => void;
   onSelectIncidencia?: (feature: IncidenciaFeature) => void;
@@ -58,12 +58,12 @@ export function buildTabs({
 
   if (hasSession) {
     tabs.push({
-      id: "agenda",
-      label: "Agenda",
+      id: "activitat",
+      label: "Activitat",
       ownBottomInset: true,
       content: (
         <TabBoundary>
-          <AgendaTab />
+          <ActivitatTab />
         </TabBoundary>
       ),
     });
@@ -93,11 +93,11 @@ export function buildTabs({
       ),
     },
     {
-      id: "mes",
-      label: "Més",
+      id: "sistema",
+      label: "Sistema",
       content: (
         <TabBoundary>
-          <MesTab engine={engine} engineChoice={engineChoice} onEngineChange={onEngineChange} />
+          <SistemaTab engine={engine} engineChoice={engineChoice} onEngineChange={onEngineChange} />
         </TabBoundary>
       ),
     },

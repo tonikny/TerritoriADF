@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
+  agendaEventAttendSchema,
   agendaEventCreateSchema,
   agendaEventUpdateSchema,
   agendaQuerySchema,
@@ -27,6 +28,7 @@ import {
   requirePermission,
 } from "../plugins/authorize.js";
 import {
+  assertEventVisible,
   assertManageable,
   assertRange,
   assertVisibilityChange,
@@ -128,6 +130,7 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         lloc: request.body.lloc ?? null,
         visibilitat,
         recordatori_minuts: request.body.recordatori_minuts ?? null,
+        assistents: [],
         creat_per: user.id,
         creat_at: timestamp,
         actualitzat_at: timestamp,
@@ -243,6 +246,40 @@ export function registerAgendaRoutes(app: FastifyInstance, deps: ServiceDeps = d
         summary: `Esdeveniment «${existing.titol}» esborrat`,
       });
       return reply.code(204).send();
+    },
+  );
+
+  typed.patch(
+    "/api/agenda/:id/assistencia",
+    {
+      preHandler: [requireAuth, requirePermission("view_agenda")],
+      schema: {
+        tags: ["agenda"],
+        summary: "Afegeix o treu la persona de la sessió com a assistent a l'esdeveniment",
+        params: idParamsSchema,
+        body: agendaEventAttendSchema,
+      },
+    },
+    async (request, reply) => {
+      const user = request.authUser!;
+      const event = findAgendaOrThrow(request.params.id);
+      assertEventVisible(event, user);
+      const timestamp = deps.clock.nowIso();
+      const changed = request.body.assistent
+        ? AgendaRepository.addAttendee(event.id, user.id, timestamp)
+        : AgendaRepository.removeAttendee(event.id, user.id, timestamp);
+      if (changed) {
+        audit(request, {
+          action: request.body.assistent ? "agenda.join" : "agenda.leave",
+          entity: "agenda",
+          entityId: event.id,
+          adfId: event.adf_id,
+          summary: request.body.assistent
+            ? `S'ha afegit la persona de la sessió a l'esdeveniment «${event.titol}»`
+            : `La persona de la sessió s'ha tret de l'esdeveniment «${event.titol}»`,
+        });
+      }
+      return reply.send(AgendaRepository.findById(event.id) ?? event);
     },
   );
 }

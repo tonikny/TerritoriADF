@@ -186,6 +186,7 @@ describe("recordatoris de l'agenda", () => {
       lloc: "Local de l'ADF",
       visibilitat: "ADF_PRIVADA",
       recordatori_minuts: 60,
+      assistents: [],
       creat_per: null,
       creat_at: "2026-12-01T00:00:00.000Z",
       actualitzat_at: "2026-12-01T00:00:00.000Z",

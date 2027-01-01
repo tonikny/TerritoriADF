@@ -82,7 +82,7 @@ describe("taules STRICT (0019)", () => {
     runMigrations(handle);
 
     const tables = appTables(handle);
-    expect(tables.map((table) => table.name)).toHaveLength(26);
+    expect(tables.map((table) => table.name)).toHaveLength(28);
     expect(
       tables.filter((table) => !/\bSTRICT\s*$/i.test(table.sql)).map((table) => table.name),
     ).toEqual([]);
@@ -258,6 +258,58 @@ describe("claus CHECK (0020)", () => {
         )
         .run(),
     ).toThrow(/CHECK constraint failed/);
+  });
+
+  it("esborrar un usuari, una tasca o un esdeveniment esborra les seves assignacions i assistències", () => {
+    const handle = migrated();
+    handle.sqlite
+      .prepare("INSERT INTO adfs (id, nom, osm_relations) VALUES (278, 'ADF 278', '[]')")
+      .run();
+    handle.sqlite
+      .prepare("INSERT INTO users (id, username, password_hash) VALUES ('u1', '278/001', 'x')")
+      .run();
+    handle.sqlite
+      .prepare("INSERT INTO users (id, username, password_hash) VALUES ('u2', '278/002', 'x')")
+      .run();
+    handle.sqlite
+      .prepare("INSERT INTO agenda_tasks (id, adf_id, titol) VALUES ('t-278', 278, 'Prova')")
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO agenda_task_assignees (task_id, user_id) VALUES ('t-278', 'u1'), ('t-278', 'u2')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO agenda_events (id, adf_id, titol, tipus, inici, fi) VALUES ('e-278', 278, 'Prova', 'altre', '2026-12-16T09:00:00Z', '2026-12-16T10:00:00Z')",
+      )
+      .run();
+    handle.sqlite
+      .prepare(
+        "INSERT INTO agenda_event_attendees (event_id, user_id) VALUES ('e-278', 'u1'), ('e-278', 'u2')",
+      )
+      .run();
+
+    handle.sqlite.prepare("DELETE FROM users WHERE id = 'u1'").run();
+    const afterUser = handle.sqlite
+      .prepare("SELECT user_id FROM agenda_task_assignees WHERE task_id = 't-278'")
+      .all() as Array<{ user_id: string }>;
+    expect(afterUser).toEqual([{ user_id: "u2" }]);
+    const attendeesAfterUser = handle.sqlite
+      .prepare("SELECT user_id FROM agenda_event_attendees WHERE event_id = 'e-278'")
+      .all() as Array<{ user_id: string }>;
+    expect(attendeesAfterUser).toEqual([{ user_id: "u2" }]);
+
+    handle.sqlite.prepare("DELETE FROM agenda_tasks WHERE id = 't-278'").run();
+    handle.sqlite.prepare("DELETE FROM agenda_events WHERE id = 'e-278'").run();
+    const remaining = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM agenda_task_assignees")
+      .get() as { c: number };
+    const remainingAttendees = handle.sqlite
+      .prepare("SELECT count(*) AS c FROM agenda_event_attendees")
+      .get() as { c: number };
+    expect(remaining.c).toBe(0);
+    expect(remainingAttendees.c).toBe(0);
   });
 
   it("rebutja una agenda de federació inconsistent i la esborra amb la federació", () => {

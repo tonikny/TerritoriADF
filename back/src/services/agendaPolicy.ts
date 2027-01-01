@@ -75,6 +75,31 @@ export function assertManageable(event: AgendaEvent, requester: AgendaRequester)
 }
 
 /**
+ * L'esdeveniment és visible per a qui demana: admin, membre de l'ADF creadora,
+ * qualsevol usuari amb sessió si és `TOTES_ADFS`, o membre de la mateixa
+ * federació si és `FEDERACIO`. Si no, 404 per no revelar-ne l'existència.
+ */
+export function assertEventVisible(event: AgendaEvent, requester: AgendaRequester): void {
+  if (requester.role === "admin") {
+    return;
+  }
+  if (requester.adf_id !== null && event.adf_id === requester.adf_id) {
+    return;
+  }
+  if (event.visibilitat === "TOTES_ADFS") {
+    return;
+  }
+  if (
+    event.visibilitat === "FEDERACIO" &&
+    requester.federation_id !== null &&
+    event.federation_id === requester.federation_id
+  ) {
+    return;
+  }
+  throw new NotFoundError("Esdeveniment no trobat", "AGENDA_NOT_FOUND");
+}
+
+/**
  * Convertir un esdeveniment de federació en un de l'ADF només ho pot fer
  * l'admin o la coordinació de l'ADF creadora; el rol de federació sol no el
  * pot treure de l'àmbit de la federació.

@@ -39,15 +39,7 @@ vi.mock("./useAgenda", () => ({
     create: state.create,
     update: state.update,
     remove: vi.fn(),
-  }),
-}));
-vi.mock("./useAgendaTasks", () => ({
-  useAgendaTasks: () => ({ tasks: [], loading: false, error: null }),
-  useAgendaTaskMutations: () => ({
-    create: vi.fn(),
-    update: vi.fn(),
-    toggle: vi.fn(),
-    remove: vi.fn(),
+    attendSelf: vi.fn(),
   }),
 }));
 vi.mock("react-toastify", () => ({
@@ -71,6 +63,7 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
     lloc: "Local de l'ADF",
     visibilitat: "ADF_PRIVADA",
     recordatori_minuts: null,
+    assistents: [],
     creat_per: "u1",
     creat_at: "2026-01-01T00:00:00.000Z",
     actualitzat_at: "2026-01-01T00:00:00.000Z",
@@ -81,15 +74,13 @@ function eventInCurrentMonth(overrides: Partial<AgendaEvent> = {}): AgendaEvent 
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  state.user = {
-    id: "u1",
-    username: "278/001",
+  Object.assign(state.user, {
     role: "coordinador",
     adf_id: 278,
     federation_id: null,
     federation_role: null,
     permissions: ["view_agenda", "manage_agenda"],
-  };
+  });
   state.activeAdf = { id: 278, nom: "ADF 278", federation_id: 1 };
   state.events = [];
   state.create.mockReset();
@@ -127,7 +118,9 @@ describe("AgendaTab", () => {
     );
     render(<AgendaTab />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+    const crear = screen.getByRole("button", { name: /Nou esdeveniment/ });
+    expect(crear.parentElement?.className).not.toContain("bg-coord-soft");
+    fireEvent.click(crear);
     const select = screen.getByLabelText("Visibilitat") as HTMLSelectElement;
     expect(Array.from(select.options).map((option) => option.value)).toEqual(["FEDERACIO"]);
     expect(select.value).toBe("FEDERACIO");
@@ -200,6 +193,17 @@ describe("AgendaTab", () => {
     expect(screen.getByRole("button", { name: "Setmana següent" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Avui" })).toBeTruthy();
     expect(screen.queryByText("Sense activitats")).toBeNull();
+  });
+
+  it("posa les etiquetes Inici i Fi davant de la data, no a sobre", () => {
+    render(<AgendaTab />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Nou esdeveniment/ }));
+
+    for (const label of ["Inici", "Fi"]) {
+      const row = screen.getByText(label).parentElement;
+      expect(row?.className).not.toContain("flex-wrap");
+    }
   });
 
   it("obre els camps nadius de data i hora des de tot el control", async () => {

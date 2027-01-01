@@ -13,6 +13,8 @@ export type GlyphName =
   | "tracking"
   | "report"
   | "users"
+  | "userPlus"
+  | "userMinus"
   | "settings"
   | "help"
   | "edit"
@@ -82,6 +84,20 @@ const PATHS: Record<GlyphName, ReactNode> = {
       <circle cx="9.5" cy="8.5" r="3.2" />
       <path d="M3.5 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" />
       <path d="M16 5.6a3 3 0 0 1 0 5.8M17.5 14.9c2 .5 3.3 2 3.3 4.1" />
+    </>
+  ),
+  userPlus: (
+    <>
+      <circle cx="9.5" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" />
+      <path d="M18.5 8.5v5M16 11h5" />
+    </>
+  ),
+  userMinus: (
+    <>
+      <circle cx="9.5" cy="8.5" r="3.2" />
+      <path d="M3.5 19.5c0-3 2.7-4.8 6-4.8s6 1.8 6 4.8" />
+      <path d="M16 11h5" />
     </>
   ),
   settings: (

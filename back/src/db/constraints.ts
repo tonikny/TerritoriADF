@@ -38,9 +38,7 @@ const inList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(", "));
 
 export function adfConstraints(t: Cols<"federation_id">) {
-  return {
-    federationIdx: index("idx_adfs_federation").on(t.federation_id),
-  };
+  return { federationIdx: index("idx_adfs_federation").on(t.federation_id) };
 }
 
 export function hidrantConstraints(t: Cols<"adf_id" | "osm_id" | "sync_status" | "lat" | "lon">) {
@@ -110,9 +108,7 @@ export function incidenciaConstraints(
 }
 
 export function incidenciaEventConstraints(t: Cols<"incidencia_id">) {
-  return {
-    incidenciaIdx: index("idx_events_incidencia").on(t.incidencia_id),
-  };
+  return { incidenciaIdx: index("idx_events_incidencia").on(t.incidencia_id) };
 }
 
 export function telegramBotConstraints(t: Cols<"adf_id" | "bot_id" | "chat_id" | "estat">) {
@@ -128,9 +124,7 @@ export function telegramBotConstraints(t: Cols<"adf_id" | "bot_id" | "chat_id" |
 }
 
 export function telegramLinkConstraints(t: Cols<"code_hash">) {
-  return {
-    codeUnq: unique().on(t.code_hash), // un sol ús
-  };
+  return { codeUnq: unique().on(t.code_hash) }; // un sol ús
 }
 
 export function monitoringIssueConstraints(
@@ -324,6 +318,11 @@ export function federationAnnouncementAttachmentConstraints(t: Cols<"mime_type" 
   };
 }
 
+export function agendaEventAttendeeConstraints(t: Cols<"event_id" | "user_id">) {
+  const userIdx = index("idx_agenda_event_attendees_user").on(t.user_id);
+  return { pk: primaryKey({ columns: [t.event_id, t.user_id] }), userIdx };
+}
+
 export function agendaTaskConstraints(t: Cols<"adf_id" | "data" | "feta">) {
   return {
     adfIdx: index("idx_agenda_tasks_adf").on(t.adf_id),
@@ -332,6 +331,13 @@ export function agendaTaskConstraints(t: Cols<"adf_id" | "data" | "feta">) {
       "agenda_tasks_data_check",
       sql`${t.data} IS NULL OR ${t.data} GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'`,
     ),
+  };
+}
+
+export function agendaTaskAssigneeConstraints(t: Cols<"task_id" | "user_id">) {
+  return {
+    pk: primaryKey({ columns: [t.task_id, t.user_id] }),
+    userIdx: index("idx_agenda_task_assignees_user").on(t.user_id),
   };
 }
 export function auditLogConstraints(t: Cols<"at" | "entity" | "entity_id" | "adf_id">) {

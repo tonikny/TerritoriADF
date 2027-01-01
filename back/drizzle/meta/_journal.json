@@ -267,6 +267,20 @@
       "when": 1798573112649,
       "tag": "0037_attachment_files",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1798751726143,
+      "tag": "0038_agenda_task_assignees",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1798755267729,
+      "tag": "0039_agenda_event_attendees",
+      "breakpoints": true
     }
   ]
 }

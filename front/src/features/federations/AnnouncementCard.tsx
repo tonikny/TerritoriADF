@@ -1,7 +1,8 @@
 import type { FederationAnnouncement } from "@territoriadf/contracts/federations";
 
 import { ActionGlyph } from "@/shared/ui/Glyphs";
-import { iconButtonClass } from "@/styles/uiStyles";
+import { iconButtonClass, roleSurfaceClass } from "@/styles/uiStyles";
+import type { RoleTone } from "@/styles/uiStyles";
 import { adfLabel } from "@/utils/adfLabel";
 import { AnnouncementAttachment } from "./AnnouncementAttachment";
 import { AnnouncementBody } from "./AnnouncementBody";
@@ -20,6 +21,7 @@ export function AnnouncementCard({
   announcement,
   federationId,
   canManage,
+  tone,
   linked,
   autoMarkRead,
   onEdit,
@@ -29,6 +31,8 @@ export function AnnouncementCard({
   announcement: FederationAnnouncement;
   federationId: number;
   canManage: boolean;
+  /** To de les accions de gestió: blau per a coordinació, vermell per a administració. */
+  tone?: RoleTone | undefined;
   /** Cert quan és el comunicat enllaçat des de Telegram. */
   linked: boolean;
   /** Marca'l en desplegar el text; amb el filtre de no llegits no, perquè desapareixeria. */
@@ -57,7 +61,7 @@ export function AnnouncementCard({
           )}
         </div>
         {canManage && (
-          <div className="flex shrink-0 gap-1.5">
+          <div className={`flex shrink-0 gap-1.5 ${tone ? `p-1 ${roleSurfaceClass(tone)}` : ""}`}>
             <button
               type="button"
               onClick={() => onEdit(announcement)}

@@ -2,6 +2,7 @@ import type {
   AgendaEvent,
   AgendaEventCreate,
   AgendaEventUpdate,
+  AgendaSummary,
   AgendaTask,
   AgendaTaskCreate,
   AgendaTaskUpdate,
@@ -16,6 +17,18 @@ export function getAgenda(
   signal?: AbortSignal,
 ): Promise<AgendaEvent[]> {
   return request<AgendaEvent[]>("/api/agenda", {
+    query: { adf: adfId, des_de: from, fins_a: to },
+    signal,
+  });
+}
+
+export function getAgendaSummary(
+  adfId: number,
+  from: string,
+  to: string,
+  signal?: AbortSignal,
+): Promise<AgendaSummary> {
+  return request<AgendaSummary>("/api/agenda/resum", {
     query: { adf: adfId, des_de: from, fins_a: to },
     signal,
   });
@@ -41,6 +54,13 @@ export function deleteAgendaEvent(id: string, adfId: number): Promise<void> {
   return request<void>(`/api/agenda/${encodeURIComponent(id)}`, {
     method: "DELETE",
     query: { adf: adfId },
+  });
+}
+
+export function setAgendaEventAttendee(id: string, assistent: boolean): Promise<AgendaEvent> {
+  return request<AgendaEvent>(`/api/agenda/${encodeURIComponent(id)}/assistencia`, {
+    method: "PATCH",
+    body: { assistent },
   });
 }
 
@@ -72,6 +92,18 @@ export function setAgendaTaskDone(id: string, adfId: number, feta: boolean): Pro
     method: "PATCH",
     query: { adf: adfId },
     body: { feta },
+  });
+}
+
+export function setAgendaTaskAssignee(
+  id: string,
+  adfId: number,
+  assignat: boolean,
+): Promise<AgendaTask> {
+  return request<AgendaTask>(`/api/agenda/tasques/${encodeURIComponent(id)}/assignat`, {
+    method: "PATCH",
+    query: { adf: adfId },
+    body: { assignat },
   });
 }
 

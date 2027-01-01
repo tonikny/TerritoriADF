@@ -22,6 +22,12 @@ const isoUtcSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/, "Cal una data ISO 8601 en UTC")
   .refine((value) => !Number.isNaN(Date.parse(value)), "Data invàlida");
 
+/** Persona assistent a un esdeveniment: id i nom d'usuari. */
+export interface AgendaEventAttendee {
+  id: string;
+  username: string;
+}
+
 export interface AgendaEvent {
   id: string;
   adf_id: number;
@@ -37,6 +43,8 @@ export interface AgendaEvent {
   visibilitat: AgendaVisibilitat;
   /** Minuts abans de l'inici per enviar el recordatori; `null` si no n'hi ha. */
   recordatori_minuts: number | null;
+  /** Persones assistents, ordenades pel nom d'usuari. */
+  assistents: AgendaEventAttendee[];
   creat_per: string | null;
   creat_at: string;
   actualitzat_at: string;
@@ -89,6 +97,12 @@ export const agendaQuerySchema = z.object({
   tipus: agendaTipusSchema.optional(),
 });
 
+/** Autoassistència: `true` afegeix l'usuari de la sessió i `false` el treu. */
+export const agendaEventAttendSchema = z.object({
+  assistent: z.boolean(),
+});
+export type AgendaEventAttend = z.infer<typeof agendaEventAttendSchema>;
+
 /** Data límit d'una tasca: dia local `YYYY-MM-DD` (sense hora). */
 const dateKeySchema = z
   .string()
@@ -98,7 +112,13 @@ const dateKeySchema = z
     return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }, "Data invàlida");
 
-/** Tasca d'una ADF dins la pestanya Agenda (privada de l'ADF). */
+/** Membre assignat a una tasca: id i nom d'usuari. */
+export interface AgendaTaskAssignee {
+  id: string;
+  username: string;
+}
+
+/** Tasca d'una ADF dins la pestanya Activitat (privada de l'ADF). */
 export interface AgendaTask {
   id: string;
   adf_id: number;
@@ -107,16 +127,24 @@ export interface AgendaTask {
   /** Data límit `YYYY-MM-DD`; `null` si no en té. */
   data: string | null;
   feta: boolean;
+  /** Instant ISO UTC en què es va marcar feta; `null` si és pendent o és antiga. */
+  feta_at: string | null;
+  /** Membres assignats (de la mateixa ADF), ordenats pel nom d'usuari. */
+  assignats: AgendaTaskAssignee[];
   creat_per: string | null;
   creat_at: string;
   actualitzat_at: string;
 }
+
+/** Llista d'ids de membres assignats a la tasca. */
+const taskAssigneesSchema = z.array(z.string().min(1)).max(100);
 
 export const agendaTaskCreateSchema = z.object({
   adf_id: z.coerce.number().int().positive().optional(),
   titol: z.string().trim().min(1).max(200),
   descripcio: z.string().max(2000).nullable().optional(),
   data: dateKeySchema.nullable().optional(),
+  assignats: taskAssigneesSchema.optional(),
 });
 export type AgendaTaskCreate = z.infer<typeof agendaTaskCreateSchema>;
 
@@ -125,6 +153,7 @@ export const agendaTaskUpdateSchema = z.object({
   titol: z.string().trim().min(1).max(200).optional(),
   descripcio: z.string().max(2000).nullable().optional(),
   data: dateKeySchema.nullable().optional(),
+  assignats: taskAssigneesSchema.optional(),
 });
 export type AgendaTaskUpdate = z.infer<typeof agendaTaskUpdateSchema>;
 
@@ -133,6 +162,20 @@ export const agendaTaskDoneSchema = z.object({
 });
 export type AgendaTaskDone = z.infer<typeof agendaTaskDoneSchema>;
 
+/** Autoassignació: `true` afegeix l'usuari de la sessió i `false` el treu. */
+export const agendaTaskSelfAssigneeSchema = z.object({
+  assignat: z.boolean(),
+});
+export type AgendaTaskSelfAssignee = z.infer<typeof agendaTaskSelfAssigneeSchema>;
+
 export const agendaTasksQuerySchema = z.object({
   adf: z.coerce.number().int().positive().optional(),
 });
+
+/** Comptadors de la pestanya Activitat. */
+export interface AgendaSummary {
+  /** Esdeveniments del rang amb la mateixa visibilitat que `GET /api/agenda`. */
+  upcoming_events: number;
+  /** Tasques de l'ADF sense marcar com a fetes; 0 si el visor no en pot veure les privades. */
+  pending_tasks: number;
+}

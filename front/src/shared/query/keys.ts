@@ -38,6 +38,12 @@ export const queryKeys = {
   agenda: (adfId: number | null, viewer: string, from: string, to: string) =>
     ["agenda", adfId, viewer, from, to] as const,
   agendaPrefix: (adfId: number | null, viewer: string) => ["agenda", adfId, viewer] as const,
+  // Comptadors de la pestanya Activitat: pengen del prefix d'agenda perquè una
+  // mutació d'esdeveniments els refresqui, i tenen el seu propi prefix per a les tasques.
+  agendaSummary: (adfId: number | null, viewer: string, from: string, to: string) =>
+    ["agenda", adfId, viewer, "summary", from, to] as const,
+  agendaSummaryPrefix: (adfId: number | null, viewer: string) =>
+    ["agenda", adfId, viewer, "summary"] as const,
   // Tasques de l'agenda: llista per ADF i visor, amb el seu propi prefix.
   agendaTasks: (adfId: number | null, viewer: string) => ["agenda-tasks", adfId, viewer] as const,
   agendaTasksPrefix: (adfId: number | null, viewer: string) =>
