@@ -489,6 +489,32 @@ html:fullscreen body {
   animation: hydrant-pulse 1.5s ease-in-out infinite;
 }
 
+/* Títol opcional d'un marcador (punts d'interès i incidències). El marcador
+   sencer no captura el ratolí: només la icona i el títol visible són clicables,
+   i el títol també obre la fitxa del node. */
+.marker-titol {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.marker-titol--hover {
+  visibility: hidden;
+}
+
+.leaflet-marker-icon:hover .marker-titol--hover,
+.leaflet-marker-icon:focus-visible .marker-titol--hover,
+.maplibregl-marker:hover .marker-titol--hover {
+  visibility: visible;
+}
+
+/* El marcador apuntat o enfocat puja per damunt dels altres i del relleu, però
+   queda per sota dels popups (40) i dels controls de la UI (990). */
+.leaflet-marker-icon:hover,
+.leaflet-marker-icon:focus-visible,
+.maplibregl-marker:hover {
+  z-index: 35 !important;
+}
+
 /* Avís inicial que assenyala la pestanya de l'ADF mentre no n'hi ha cap triada.
    El text no es mou (es veuria borrós): només apareix amb un fade i la línia
    discontínua flueix cap a la icona. */

@@ -138,6 +138,24 @@ describe("MaplibreMarker", () => {
     expect(element.hasAttribute("aria-label")).toBe(false);
   });
 
+  it("un clic sobre el títol del marcador també obre la fitxa", () => {
+    const onClick = vi.fn();
+    render(
+      <MaplibreMarker
+        spec={spec({
+          onClick,
+          icon: {
+            ...ICON_HTML,
+            html: '<span class="marker-titol">Títol del punt</span><b>GI</b>',
+          },
+        })}
+      />,
+    );
+
+    fireEvent.click(screen.getByText("Títol del punt"));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it("un clic crida el clic del spec i obre el popup", () => {
     const onClick = vi.fn();
     render(<MaplibreMarker spec={spec({ onClick, popup: <p>Fitxa</p> })} />);
@@ -193,6 +211,15 @@ describe("MaplibreMarker", () => {
 
     const layers = screen.getAllByTestId("layer").map((el) => el.dataset.layer);
     expect(layers).toEqual(["circle-c1-fill", "circle-c1-line"]);
+  });
+
+  it("posa z-index 0 si el spec no en porta i el conserva si en porta", () => {
+    render(<MaplibreMarker spec={spec()} />);
+    expect(captured.marker?.style).toEqual({ zIndex: 0 });
+    cleanup();
+
+    render(<MaplibreMarker spec={spec({ zIndex: 2 })} />);
+    expect(captured.marker?.style).toEqual({ zIndex: 2 });
   });
 
   it("la selecció dibuixa un anell darrere del marcador", () => {

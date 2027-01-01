@@ -16,6 +16,7 @@ import {
   userMarker,
 } from "@/map/core/builders";
 import { fromLngLat } from "@/map/core/geometry";
+import { titolMode } from "@/map/core/titolMode";
 import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 
 /**
@@ -52,6 +53,7 @@ export function useMapMarkers({
   showPuntsInteres,
   showPuntsInteresTitols,
   showIncidenciesTitols,
+  zoom,
   showTracking,
   canCreate,
   onSelectNode,
@@ -90,6 +92,8 @@ export function useMapMarkers({
   showPuntsInteres: boolean;
   showPuntsInteresTitols: boolean;
   showIncidenciesTitols: boolean;
+  /** Zoom neutral (convenció Leaflet): decideix si els títols surten tots o només en hover. */
+  zoom: number;
   showTracking: boolean;
   canCreate: boolean;
   onSelectNode: (feature: HidrantFeature) => void;
@@ -134,7 +138,7 @@ export function useMapMarkers({
           selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
           draftPosition: incidenciaDraftPosition,
-          showTitol: showIncidenciesTitols,
+          titolMode: titolMode(showIncidenciesTitols, zoom),
           onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
         }),
@@ -147,7 +151,7 @@ export function useMapMarkers({
           selectedId: measuring ? null : selectedPuntInteresId,
           editingId: editing ? selectedPuntInteresId : null,
           draftPosition: puntInteresDraftPosition,
-          showTitol: showPuntsInteresTitols,
+          titolMode: titolMode(showPuntsInteresTitols, zoom),
           onSelect: selectPuntInteres,
           onDrag: (_feature, position) => onDragPuntInteres(position),
         }),
@@ -208,9 +212,10 @@ export function useMapMarkers({
     selectedPuntInteresId,
     showHidrants,
     showIncidencies,
+    showIncidenciesTitols,
     showPuntsInteres,
     showPuntsInteresTitols,
-    showIncidenciesTitols,
     showTracking,
+    zoom,
   ]);
 }

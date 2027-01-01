@@ -212,6 +212,7 @@ function MapPanelView() {
     showPuntsInteres: layers.puntsInteresVisible,
     showPuntsInteresTitols: layers.puntsInteresTitols,
     showIncidenciesTitols: layers.incidenciesTitols,
+    zoom: (focus.view ?? focus.initialView).zoom,
     showTracking: !!user && layers.trackingVisible,
     canCreate: !!user,
     onSelectNode: sheet.selectNode,

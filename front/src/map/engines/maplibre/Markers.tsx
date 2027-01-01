@@ -181,7 +181,7 @@ export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
         anchor="center"
         offset={offset}
         draggable={Boolean(spec.draggable)}
-        style={{ zIndex: spec.zIndex }}
+        style={{ zIndex: spec.zIndex ?? 0 }}
         onClick={() => {
           if (spec.interactive === false) {
             return;
