@@ -6,7 +6,7 @@ Aquest manual explica com fer servir TerritoriADF: el mapa, els hidrants, les in
 
 - Veure el mapa d'una ADF i moure't per la zona.
 - Consultar els hidrants, les incidències i els punts d'interès.
-- Consultar l'agenda de la teva ADF i, si et toca, gestionar-ne les activitats.
+- Consultar l'agenda i les tasques de la teva ADF, apuntar-t'hi i, si et toca, gestionar-les.
 - Canviar el mapa base, les capes i la mida del text.
 - Instal·lar-ho com una app al mòbil.
 
@@ -162,7 +162,7 @@ L'app instal·lada s'obre més de pressa i ocupa tota la pantalla.
 
 ## 10. Privacitat i límits {#privacitat-limits}
 
-- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda i filtre dels comunicats) i l'ADF que has triat.
+- Pots consultar el mapa sense compte. El navegador desa les teves preferències (mapa base, capes, mida de text, motor, vista de l'agenda, secció d'Activitat i filtre dels comunicats) i l'ADF que has triat.
 - Sense sessió, el mapa és **només de consulta**: no es poden editar hidrants, crear incidències o punts d'interès ni veure dades privades de les ADFs (els punts d'interès no surten sense sessió).
 - Les posicions de les unitats no són públiques i no surten sense sessió.
 - La primera visita i les dades noves necessiten connexió. Les dades de l'ADF ja carregades i el mapa baixat es poden consultar sense connexió.
@@ -309,7 +309,7 @@ El camp de visibilitat surt en gris: les teves incidències es queden a la teva 
 Els punts d'interès són anotacions de servei al mapa (aigua, trobada, zona de càrrega, risc, taller…). No són hidrants ni incidències i no van a OpenStreetMap.
 
 1. **Crear-ne un:** fes **clic dret** o **pulsació llarga** al punt del mapa i tria **Punt d'interès**. Escriu un **títol**, tria una **icona** de la graella, afegeix una descripció si cal i prem **Crea el punt**. Només es pot crear dins del límit de la teva ADF.
-2. **Veure'ls:** surten com una rodona blanca amb la icona a dins i una punta. A **Capes → Nodes** pots amagar-los o marcar **Títols** per veure el nom per damunt de la rodona. Toca'n un per obrir la fitxa.
+2. **Veure'ls:** surten com una rodona blanca amb la icona a dins i una punta. A **Capes → Nodes** pots amagar-los o marcar **Títols** per veure el nom per damunt de la rodona. Toca'n un per obrir la fitxa; també surten a **Informes → Punts d'interès**.
 3. **Compartir i navegar:** a la fitxa tens **Compartir ubicació** (enllaç amb el punt obert), **Mostra ruta** i **Obre a l'app de mapes**.
 4. **Editar-lo:** prem el llapis, canvia el que calgui i, si ho necessites, arrossega el marcador fins a la posició correcta. Prem **Guardar**. Si tanques amb canvis sense desar, l'app t'avisa.
 5. **Esborrar-lo:** a l'edició, prem **Esborrar punt** i confirma. El botó surt per als punts que has creat tu; també el pot esborrar qui gestiona la teva ADF.

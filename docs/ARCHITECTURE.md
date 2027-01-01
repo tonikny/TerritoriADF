@@ -7,7 +7,7 @@ Aquest document descriu l'organització actual del codi, el contracte dels motor
 TerritoriADF és una SPA amb dos workspaces:
 
 - **`front/`**: React 19 + TypeScript + Vite + Tailwind CSS 4. El mapa té dos adaptadors intercanviables: **MapLibre GL JS 6** (per defecte) i **Leaflet 1.9 + React Leaflet 5** (fallback).
-- **`back/`**: Fastify 5 + TypeScript + Drizzle ORM + SQLite. Gestiona autenticació, hidrants, incidències, OSM, Telegram, tracking MQTT i backups.
+- **`back/`**: Fastify 5 + TypeScript + Drizzle ORM + SQLite. Gestiona autenticació, hidrants, incidències, punts d'interès, agenda, federacions, OSM, Telegram, tracking MQTT i backups.
 - **`docs/`**: guies d'ús, desplegament, OSM, MQTT, PWA, el llibre d'estil ([`STYLEGUIDE.md`](STYLEGUIDE.md)) i aquesta referència d'arquitectura.
 
 ## 2. Estructura del repositori
@@ -210,7 +210,7 @@ El motor triat també decideix què es baixa i quan. `front/src/main.tsx` resol 
 - callbacks de clic, context menu, long press i canvi de vista;
 - senyal d'error fatal per fer el fallback.
 
-`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). En canviar d'ADF es tanca el que hi hagi obert al panell (hidrant, incidència o creació): pertany a l'ADF anterior.
+`MapPanel` és el propietari de l'estat (ADF, capes, selecció, vista i dades). En canviar d'ADF es tanca el que hi hagi obert al panell (hidrant, incidència, punt d'interès o creació): pertany a l'ADF anterior.
 
 El contingut de la pestanya activa es munta **una sola vegada**: `Panel` mira l'amplada (`useMediaQuery` amb el tall `tb`, 56rem) i el posa al panell lateral o al full inferior, no als dos. Amb tots dos contenidors al DOM, cada pestanya es muntava dues vegades i les dues còpies feien les seves consultes (per exemple, dues vegades per segon el seguiment d'un job d'OSM). Els adaptadors no guarden estat de negoci: només pinten les especificacions i retornen esdeveniments. No es fan servir `CustomEvents` ni `querySelector` per comunicar-se amb el mapa.
 
