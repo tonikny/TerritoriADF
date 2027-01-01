@@ -59,7 +59,9 @@ Tots viuen a `@theme` d'`index.css` i es fan servir com a utilitats (`bg-primary
   `roleSurfaceClass("admin")` en vermell. Les etiquetes de rol, `roleTagClass`;
   els botons de coordinació, `coordButtonClass`; els acordions,
   `tone="coord"` o `tone="admin"` de `CollapsibleSection`. No es mesclen tons
-  amb vores d'un altre color ni fons sense vora.
+  amb vores d'un altre color ni fons sense vora. L'etiqueta del nom al mapa
+  també fa servir el to del rol: blanca per a voluntariat, blava per a
+  coordinació i vermella per a administració, amb fons translúcid.
 - **Prohibit**: colors de la paleta de Tailwind (`red-*`, `orange-*`, `gray-*`,
   `neutral-*`…). Si falta un to, s'afegeix un token, no una utilitat.
 
@@ -199,7 +201,7 @@ separadors de files. Els comptadors són `rounded-full bg-accent text-ink text-x
 
 ### Barra de pestanyes i bottom sheet
 
-- La barra té cinc pestanyes i les etiquetes van a `text-sm` (14 px). Va sobre `accent`; la pestanya activa **inverteix** els colors
+- La barra té cinc pestanyes amb sessió (quatre sense sessió, perquè **Activitat** no surt) i les etiquetes van a `text-sm` (14 px). Va sobre `accent`; la pestanya activa **inverteix** els colors
   (`bg-primary text-accent`, `rounded-t-lg`; la primera cel·la només arrodoneix
   la dreta perquè l'esquerra la retalla el panell).
 - `--sheet-bar-h` és l'única font de l'alçada de la barra tancada
