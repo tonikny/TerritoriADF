@@ -1,5 +1,6 @@
 import type { AdfBbox, AdfCenter } from "@territoriadf/contracts/adfs";
 import type { GeoBounds, LatLon, ViewState } from "./types";
+import { ZOOM_THRESHOLDS } from "./zoomThresholds";
 
 const EARTH_RADIUS_M = 6_371_008.8;
 const DEG_TO_RAD = Math.PI / 180;
@@ -63,7 +64,10 @@ export function viewForAdf(
   adf: { bbox: AdfBbox | null; center: AdfCenter | null } | null,
 ): ViewState {
   if (adf?.center) {
-    return { center: { lat: adf.center[0], lon: adf.center[1] }, zoom: 14 };
+    return {
+      center: { lat: adf.center[0], lon: adf.center[1] },
+      zoom: ZOOM_THRESHOLDS.adfCenter,
+    };
   }
   return DEFAULT_VIEW;
 }

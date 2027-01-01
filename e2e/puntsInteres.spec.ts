@@ -105,6 +105,10 @@ test("crear un punt d'interès, veure'l a Informes, editar-lo i esborrar-lo", as
     await page.mouse.move(box.x + box.width / 2, box.y + box.height - 8);
   }
   await expect(marker.locator(".marker-titol")).toBeVisible();
+  // El títol és llarg: en prémer el marcador es mostra sencer.
+  await marker.dispatchEvent("pointerdown");
+  await expect(marker.locator(".marker-titol-full")).toBeVisible();
+  await marker.dispatchEvent("pointerup");
   await page.getByRole("button", { name: "Capes del mapa" }).click();
 
   // Informes: cerca i obertura del punt.

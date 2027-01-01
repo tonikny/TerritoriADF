@@ -16,7 +16,7 @@ import {
   userMarker,
 } from "@/map/core/builders";
 import { fromLngLat } from "@/map/core/geometry";
-import { titolMode } from "@/map/core/titolMode";
+import { titolMode } from "@/map/core/zoomThresholds";
 import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 
 /**
@@ -107,6 +107,7 @@ export function useMapMarkers({
 }): MapMarkerSpec[] {
   return useMemo(() => {
     const markers: MapMarkerSpec[] = [];
+    const nodeMarkers: MapMarkerSpec[] = [];
 
     // Amb la mesura activa, el clic sobre un node marca el punt en lloc de
     // seleccionar-lo: el gest és el mateix que al mapa buit.
@@ -120,7 +121,7 @@ export function useMapMarkers({
       measuring ? onMeasure(pointOf(feature)) : onSelectPuntInteres(feature);
 
     if (showHidrants) {
-      markers.push(
+      nodeMarkers.push(
         ...hidrantMarkers(features, {
           selectedId: measuring ? null : selectedNodeId,
           editingId: editing ? selectedNodeId : null,
@@ -133,7 +134,7 @@ export function useMapMarkers({
     }
 
     if (showIncidencies) {
-      markers.push(
+      nodeMarkers.push(
         ...incidenciaMarkers(incidenciaFeatures, {
           selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
@@ -146,7 +147,7 @@ export function useMapMarkers({
     }
 
     if (showPuntsInteres) {
-      markers.push(
+      nodeMarkers.push(
         ...puntInteresMarkers(puntInteresFeatures, {
           selectedId: measuring ? null : selectedPuntInteresId,
           editingId: editing ? selectedPuntInteresId : null,
@@ -157,6 +158,8 @@ export function useMapMarkers({
         }),
       );
     }
+
+    markers.push(...nodeMarkers);
 
     if (showTracking) {
       markers.push(...trackingMarkers(positions, renderTrackingPopup));

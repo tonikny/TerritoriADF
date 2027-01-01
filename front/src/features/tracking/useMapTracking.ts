@@ -8,6 +8,7 @@ import { usePositions } from "./usePositions";
 import { getBottomSheetInset } from "@/map/shared/uiInset";
 
 import type { FocusCommand } from "@/map/core/types";
+import { ZOOM_THRESHOLDS } from "@/map/core/zoomThresholds";
 
 /**
  * Posició pròpia (GPS) i posicions OwnTracks de la resta d'unitats.
@@ -54,7 +55,7 @@ export function useMapTracking({
     requestFocus({
       kind: "point",
       position,
-      zoom: 17,
+      zoom: ZOOM_THRESHOLDS.node,
       insetBottom: getBottomSheetInset(),
     });
   }, [tracking, position, requestFocus]);

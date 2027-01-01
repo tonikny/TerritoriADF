@@ -1,4 +1,4 @@
-import type { TitolMode } from "@/map/core/titolMode";
+import type { TitolMode } from "@/map/core/zoomThresholds";
 import type { MarkerIcon } from "@/map/core/types";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type {
@@ -53,10 +53,26 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
   };
 }
 
+/** Amplada màxima de l'etiqueta d'un marcador, en píxels CSS. */
+const TITOL_MAX_WIDTH = 180;
+
+/** Amplada estimada del text d'un títol i el seu farciment. */
+function titolLabelWidth(titol: string): number {
+  return Math.ceil(titol.length * 7) + 14;
+}
+
 /** Etiqueta de títol que es pinta per damunt d'un marcador. */
 function titolLabelHtml(titol: string, width: number, mode: TitolMode): string {
   const hoverClass = mode === "hover" ? " marker-titol--hover" : "";
   return `<span class="marker-titol${hoverClass}" style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`;
+}
+
+/**
+ * Etiqueta amb el títol sencer, amagada fins que es prem el marcador. Només es
+ * posa si el títol curt quedarà retallat amb punts suspensius.
+ */
+function titolFullHtml(titol: string): string {
+  return `<span class="marker-titol-full">${escapeXml(titol)}</span>`;
 }
 
 /** Alçada que ocupa l'etiqueta de títol per damunt del marcador. */
@@ -78,13 +94,15 @@ function withTitol(
   if (mode === "none" || !titol) {
     return { kind: "html", className, ...parts };
   }
-  const labelWidth = Math.min(180, Math.max(28, Math.ceil(titol.length * 7) + 14));
+  const estimated = titolLabelWidth(titol);
+  const labelWidth = Math.min(TITOL_MAX_WIDTH, Math.max(28, estimated));
   const width = Math.max(labelWidth, parts.size[0]);
   const height = parts.size[1] + TITOL_LABEL_HEIGHT;
+  const full = estimated > TITOL_MAX_WIDTH ? titolFullHtml(titol) : "";
   return {
     kind: "html",
     className,
-    html: `<div style="width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none">${titolLabelHtml(titol, labelWidth, mode)}<div style="flex:none;pointer-events:auto;cursor:pointer">${parts.html}</div></div>`,
+    html: `<div style="position:relative;width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none">${full}${titolLabelHtml(titol, labelWidth, mode)}<div style="flex:none;pointer-events:auto;cursor:pointer">${parts.html}</div></div>`,
     size: [width, height],
     anchor: [(width - parts.size[0]) / 2 + parts.anchor[0], TITOL_LABEL_HEIGHT + parts.anchor[1]],
   };

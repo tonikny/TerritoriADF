@@ -11,7 +11,7 @@ import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
 
 import { clampToMaxDistance, fromLngLat } from "./geometry";
-import type { TitolMode } from "./titolMode";
+import type { TitolMode } from "./zoomThresholds";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "./types";
 import {
   CREATE_ICON,

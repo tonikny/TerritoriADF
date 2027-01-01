@@ -156,6 +156,35 @@ describe("MaplibreMarker", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it("els marcadors amb acció són botons que s'activen amb Enter i Espai", () => {
+    const onClick = vi.fn();
+    render(<MaplibreMarker spec={spec({ label: "Hidrant Major 3", onClick })} />);
+
+    const element = screen.getByTestId("marker");
+    expect(element.getAttribute("role")).toBe("button");
+    expect(element.getAttribute("tabindex")).toBe("0");
+    fireEvent.keyDown(element, { key: "Enter" });
+    fireEvent.keyDown(element, { key: " " });
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
+  it("el títol complet es mostra mentre es prem el marcador", () => {
+    render(
+      <MaplibreMarker
+        spec={spec({
+          icon: {
+            ...ICON_HTML,
+            html: '<span class="marker-titol-full">Títol llarg</span><b>GI</b>',
+          },
+        })}
+      />,
+    );
+
+    const element = screen.getByTestId("marker");
+    fireEvent.pointerDown(element);
+    expect(element.classList.contains("marker-titol-open")).toBe(true);
+  });
+
   it("un clic crida el clic del spec i obre el popup", () => {
     const onClick = vi.fn();
     render(<MaplibreMarker spec={spec({ onClick, popup: <p>Fitxa</p> })} />);
@@ -222,11 +251,15 @@ describe("MaplibreMarker", () => {
     expect(captured.marker?.style).toEqual({ zIndex: 2 });
   });
 
-  it("la selecció dibuixa un anell darrere del marcador", () => {
+  it("la selecció dibuixa un anell dins del mateix marcador, centrat a l'àncora", () => {
     const { container } = render(
       <MaplibreMarker spec={spec({ selected: true, ringClassName: "ring-selected" })} />,
     );
 
-    expect(container.querySelector(".ring-selected")).toBeTruthy();
+    const ring = container.querySelector<HTMLElement>(".ring-selected");
+    expect(ring).toBeTruthy();
+    expect(ring?.style.left).toBe("-10px");
+    expect(ring?.style.top).toBe("10px");
+    expect(container.querySelectorAll("[data-testid='marker']")).toHaveLength(1);
   });
 });

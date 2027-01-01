@@ -4,7 +4,7 @@ import type { PuntInteresFeature } from "@territoriadf/contracts/puntsInteres";
 
 import { incidenciaIcon, puntInteresIcon } from "./markerIcons";
 
-const LLARG = "Títol molt llarg que no hauria de passar de l'amplada màxima del marcador";
+const LLARG = "Títol molt llarg que hauria de quedar retallat dins del marcador";
 
 function html(icon: ReturnType<typeof puntInteresIcon>): string {
   if (icon.kind !== "html") {
@@ -30,6 +30,23 @@ describe("títols llargs dels marcadors", () => {
     expect(html(icon)).toContain("text-overflow:ellipsis");
     expect(html(icon)).toContain("overflow:hidden");
     expect(html(icon)).toContain("white-space:nowrap");
+    // El títol sencer també hi és per poder-lo ensenyar en prémer el marcador.
+    expect(html(icon)).toContain('class="marker-titol-full"');
+    expect(html(icon)).toContain(LLARG);
+  });
+
+  it("no afegeix el títol complet si el títol cap a l'etiqueta", () => {
+    const icon = puntInteresIcon(
+      {
+        type: "Feature",
+        id: "p1",
+        geometry: { type: "Point", coordinates: [2.3, 41.5] },
+        properties: { id: "p1", titol: "Pou", icona: "💧" },
+      } as unknown as PuntInteresFeature,
+      "always",
+    );
+
+    expect(html(icon)).not.toContain("marker-titol-full");
   });
 
   it("talla el títol d'una incidència a l'amplada màxima amb punts suspensius", () => {
