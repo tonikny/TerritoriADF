@@ -39,12 +39,22 @@ function makeNative(options: { loaded?: boolean; pitch?: number; layers?: string
   const native = {
     fitBounds: vi.fn(),
     flyTo: vi.fn(),
+    jumpTo: vi.fn(),
+    isMoving: vi.fn(() => false),
+    getContainer: vi.fn(() => canvas),
+    project: vi.fn(() => ({ x: 0, y: 0 })),
+    calculateAnchoredCameraOptions: vi.fn(() => ({ center: [0, 0], zoom: 11 })),
     getZoom: vi.fn(() => 11),
     loaded: vi.fn(() => options.loaded ?? true),
     on: vi.fn((type: string, handler: (event: unknown) => void) => {
       listeners.set(type, [...(listeners.get(type) ?? []), handler]);
     }),
-    off: vi.fn(),
+    off: vi.fn((type: string, listener: (event: unknown) => void) => {
+      listeners.set(
+        type,
+        (listeners.get(type) ?? []).filter((current) => current !== listener),
+      );
+    }),
     once: vi.fn(),
     getCenter: vi.fn(() => ({ lat: 42, lng: 1.5 })),
     getPitch: vi.fn(() => options.pitch ?? 0),
@@ -84,9 +94,7 @@ function props(overrides: Partial<MapEngineProps> = {}): MapEngineProps {
 }
 
 function handler(native: Native, type: string) {
-  const calls = (native.on as unknown as { mock: { calls: [string, (e: unknown) => void][] } }).mock
-    .calls;
-  return calls.filter(([name]) => name === type).at(-1)?.[1];
+  return native.on.mock.calls.filter(([name]) => name === type).at(-1)?.[1];
 }
 
 beforeEach(() => {
@@ -107,11 +115,19 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+  document.body.innerHTML = "";
   mapState.current = null;
   mapProps.value = null;
 });
 
 describe("MaplibreMapEngine", () => {
+  const raster = { id: "osm", tiles: ["/tiles/osm/{z}/{x}/{y}.png"] };
+  const polygon = {
+    id: "1",
+    geometry: { type: "Polygon" as const, coordinates: [] },
+    style: {},
+  };
+
   it("converteix la vista inicial i bloqueja el pitch sense relleu", () => {
     makeNative();
     render(<MaplibreMapEngine {...props()} />);
@@ -139,18 +155,13 @@ describe("MaplibreMapEngine", () => {
 
   it("un focus de límits encaixa el mapa amb el padding", () => {
     const { native } = makeNative();
-    render(
-      <MaplibreMapEngine
-        {...props({
-          focus: {
-            kind: "bounds",
-            bounds: { south: 1, west: 2, north: 3, east: 4 },
-            padding: 30,
-            token: 1,
-          },
-        })}
-      />,
-    );
+    const focus = {
+      kind: "bounds" as const,
+      bounds: { south: 1, west: 2, north: 3, east: 4 },
+      padding: 30,
+      token: 1,
+    };
+    render(<MaplibreMapEngine {...props({ focus })} />);
 
     expect(native.fitBounds).toHaveBeenCalledWith(
       [
@@ -163,19 +174,14 @@ describe("MaplibreMapEngine", () => {
 
   it("un focus de punt converteix el zoom i respecta l'offset del full", () => {
     const { native } = makeNative();
-    render(
-      <MaplibreMapEngine
-        {...props({
-          focus: {
-            kind: "point",
-            position: { lat: 42.1, lon: 1.8 },
-            zoom: 12,
-            insetBottom: 200,
-            token: 2,
-          },
-        })}
-      />,
-    );
+    const focus = {
+      kind: "point" as const,
+      position: { lat: 42.1, lon: 1.8 },
+      zoom: 12,
+      insetBottom: 200,
+      token: 2,
+    };
+    render(<MaplibreMapEngine {...props({ focus })} />);
 
     expect(native.flyTo).toHaveBeenCalledWith({
       center: [1.8, 42.1],
@@ -188,13 +194,13 @@ describe("MaplibreMapEngine", () => {
 
   it("un focus de punt amb keepZoom conserva el zoom del mapa", () => {
     const { native } = makeNative();
-    render(
-      <MaplibreMapEngine
-        {...props({
-          focus: { kind: "point", position: { lat: 1, lon: 2 }, keepZoom: true, token: 9 },
-        })}
-      />,
-    );
+    const focus = {
+      kind: "point" as const,
+      position: { lat: 1, lon: 2 },
+      keepZoom: true,
+      token: 9,
+    };
+    render(<MaplibreMapEngine {...props({ focus })} />);
 
     expect(native.flyTo).toHaveBeenCalledWith(
       expect.objectContaining({ zoom: native.getZoom(), offset: [0, 0] }),
@@ -203,16 +209,41 @@ describe("MaplibreMapEngine", () => {
 
   it("si el mapa encara no ha carregat, repeteix el focus en carregar-se", () => {
     const { native } = makeNative({ loaded: false });
-    render(
-      <MaplibreMapEngine
-        {...props({
-          focus: { kind: "point", position: { lat: 1, lon: 2 }, token: 3 },
-        })}
-      />,
-    );
+    const focus = { kind: "point" as const, position: { lat: 1, lon: 2 }, token: 3 };
+    render(<MaplibreMapEngine {...props({ focus })} />);
 
     expect(native.flyTo).toHaveBeenCalledTimes(1);
     expect(native.once).toHaveBeenCalledWith("load", expect.any(Function));
+  });
+
+  it("en tancar el bottomsheet no mou el mapa", async () => {
+    const sheet = document.body.appendChild(document.createElement("div"));
+    sheet.setAttribute("data-bottom-sheet", "open");
+    const { native, listeners, canvas } = makeNative();
+    Object.defineProperty(canvas, "clientWidth", { configurable: true, value: 400 });
+    Object.defineProperty(canvas, "clientHeight", { configurable: true, value: 800 });
+    native.project.mockReturnValue({ x: 0, y: 0 });
+    // El `jumpTo` real emet `moveend` de manera síncrona: el bucle no hi ha de reentrar.
+    native.jumpTo.mockImplementation(() => listeners.get("moveend")?.forEach((fn) => fn({})));
+    const focus = {
+      kind: "point" as const,
+      position: { lat: 42.1, lon: 1.8 },
+      zoom: 12,
+      insetBottom: 200,
+      token: 2,
+    };
+    render(<MaplibreMapEngine {...props({ focus })} />);
+
+    act(() => (listeners.get("moveend") ?? []).forEach((listener) => listener({})));
+    const cameras = [native.jumpTo, native.flyTo, native.easeTo, native.fitBounds];
+    const beforeClose = cameras.map((fn) => fn.mock.calls.length);
+
+    act(() => sheet.setAttribute("data-bottom-sheet", "closed"));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(cameras.map((fn) => fn.mock.calls.length)).toEqual(beforeClose);
+    expect(native.off).toHaveBeenCalledWith("moveend", expect.any(Function));
+    expect(native.off).toHaveBeenCalledWith("idle", expect.any(Function));
   });
 
   it("informa la vista amb la convenció neutral", () => {
@@ -220,9 +251,7 @@ describe("MaplibreMapEngine", () => {
     const onViewChange = vi.fn();
     render(<MaplibreMapEngine {...props({ onViewChange })} />);
 
-    act(() => {
-      handler(native, "moveend")?.({});
-    });
+    act(() => handler(native, "moveend")?.({}));
 
     expect(onViewChange).toHaveBeenCalledWith({
       center: { lat: 42, lon: 1.5 },
@@ -299,14 +328,7 @@ describe("MaplibreMapEngine", () => {
     const { native } = makeNative({
       layers: ["polygon-1-fill", "raster-osm", "polygon-1-line"],
     });
-    render(
-      <MaplibreMapEngine
-        {...props({
-          baseRaster: { id: "osm", tiles: ["/tiles/osm/{z}/{x}/{y}.png"] },
-          polygons: [{ id: "1", geometry: { type: "Polygon", coordinates: [] }, style: {} }],
-        })}
-      />,
-    );
+    render(<MaplibreMapEngine {...props({ baseRaster: raster, polygons: [polygon] })} />);
 
     expect(native.moveLayer).toHaveBeenCalledWith("raster-osm");
     expect(native.moveLayer.mock.calls.map(([id]) => String(id))).toEqual([
@@ -321,11 +343,7 @@ describe("MaplibreMapEngine", () => {
       layers: ["polygon-1-fill", "raster-osm"],
     });
     native.isStyleLoaded.mockReturnValue(false);
-    render(
-      <MaplibreMapEngine
-        {...props({ baseRaster: { id: "osm", tiles: ["/tiles/osm/{z}/{x}/{y}.png"] } })}
-      />,
-    );
+    render(<MaplibreMapEngine {...props({ baseRaster: raster })} />);
 
     expect(native.moveLayer).not.toHaveBeenCalled();
   });
@@ -334,14 +352,7 @@ describe("MaplibreMapEngine", () => {
     const { native } = makeNative({
       layers: ["raster-osm", "polygon-1-fill", "polygon-1-line"],
     });
-    render(
-      <MaplibreMapEngine
-        {...props({
-          baseRaster: { id: "osm", tiles: ["/tiles/osm/{z}/{x}/{y}.png"] },
-          polygons: [{ id: "1", geometry: { type: "Polygon", coordinates: [] }, style: {} }],
-        })}
-      />,
-    );
+    render(<MaplibreMapEngine {...props({ baseRaster: raster, polygons: [polygon] })} />);
 
     expect(native.moveLayer).not.toHaveBeenCalled();
   });
@@ -362,10 +373,6 @@ describe("MaplibreMapEngine", () => {
     const onError = mapProps.value?.onError as (event: { error?: unknown }) => void;
     onError({ error });
 
-    if (fatal) {
-      expect(onFatalError).toHaveBeenCalledWith(error);
-    } else {
-      expect(onFatalError).not.toHaveBeenCalled();
-    }
+    expect(onFatalError.mock.calls).toEqual(fatal ? [[error]] : []);
   });
 });

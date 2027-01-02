@@ -16,6 +16,7 @@ import {
   userMarker,
 } from "@/map/core/builders";
 import { fromLngLat } from "@/map/core/geometry";
+import { titolMode } from "@/map/core/zoomThresholds";
 import type { LatLon, MapMarkerSpec } from "@/map/core/types";
 
 /**
@@ -51,6 +52,8 @@ export function useMapMarkers({
   showIncidencies,
   showPuntsInteres,
   showPuntsInteresTitols,
+  showIncidenciesTitols,
+  zoom,
   showTracking,
   canCreate,
   onSelectNode,
@@ -88,6 +91,9 @@ export function useMapMarkers({
   showIncidencies: boolean;
   showPuntsInteres: boolean;
   showPuntsInteresTitols: boolean;
+  showIncidenciesTitols: boolean;
+  /** Zoom neutral (convenció Leaflet): decideix si els títols surten tots o només en hover. */
+  zoom: number;
   showTracking: boolean;
   canCreate: boolean;
   onSelectNode: (feature: HidrantFeature) => void;
@@ -99,6 +105,9 @@ export function useMapMarkers({
   onOpenCreate: (position: LatLon) => void;
   renderTrackingPopup: (username: string, position: Position) => ReactNode;
 }): MapMarkerSpec[] {
+  const incidenciaTitolMode = titolMode(showIncidenciesTitols, zoom);
+  const puntInteresTitolMode = titolMode(showPuntsInteresTitols, zoom);
+
   return useMemo(() => {
     const markers: MapMarkerSpec[] = [];
 
@@ -132,6 +141,7 @@ export function useMapMarkers({
           selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
           draftPosition: incidenciaDraftPosition,
+          titolMode: incidenciaTitolMode,
           onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
         }),
@@ -144,7 +154,7 @@ export function useMapMarkers({
           selectedId: measuring ? null : selectedPuntInteresId,
           editingId: editing ? selectedPuntInteresId : null,
           draftPosition: puntInteresDraftPosition,
-          showTitol: showPuntsInteresTitols,
+          titolMode: puntInteresTitolMode,
           onSelect: selectPuntInteres,
           onDrag: (_feature, position) => onDragPuntInteres(position),
         }),
@@ -203,10 +213,11 @@ export function useMapMarkers({
     selectedIncidenciaId,
     selectedNodeId,
     selectedPuntInteresId,
+    incidenciaTitolMode,
+    puntInteresTitolMode,
     showHidrants,
     showIncidencies,
     showPuntsInteres,
-    showPuntsInteresTitols,
     showTracking,
   ]);
 }

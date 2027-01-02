@@ -3,8 +3,23 @@ import turfCircle from "@turf/circle";
 import { Layer, Marker, Popup, Source } from "@vis.gl/react-maplibre";
 import type { Marker as MaplibreMarkerInstance, Popup as MaplibrePopupInstance } from "maplibre-gl";
 import type { MapMarkerSpec, MarkerIcon } from "@/map/core/types";
+import { ringOffset } from "@/map/shared/markerRing";
+import { useMarkerTitleReveal } from "@/map/shared/useMarkerTitleReveal";
 
-function MarkerContent({ icon }: { icon: MarkerIcon }) {
+function MarkerRing({ className, anchor }: { className: string; anchor: [number, number] }) {
+  const [left, top] = ringOffset(anchor);
+  return (
+    <div className={className} style={{ position: "absolute", left, top, pointerEvents: "none" }} />
+  );
+}
+
+function MarkerContent({
+  icon,
+  ringClassName,
+}: {
+  icon: MarkerIcon;
+  ringClassName?: string | undefined;
+}) {
   if (icon.kind === "image") {
     return (
       <span
@@ -43,6 +58,7 @@ function MarkerContent({ icon }: { icon: MarkerIcon }) {
             pointerEvents: "none",
           }}
         />
+        {ringClassName && <MarkerRing className={ringClassName} anchor={icon.anchor} />}
       </span>
     );
   }
@@ -50,9 +66,20 @@ function MarkerContent({ icon }: { icon: MarkerIcon }) {
   return (
     <div
       className={icon.className ?? ""}
-      style={{ width: icon.size[0], height: icon.size[1], pointerEvents: "none" }}
-      dangerouslySetInnerHTML={{ __html: icon.html }}
-    />
+      style={{
+        position: "relative",
+        width: icon.size[0],
+        height: icon.size[1],
+        pointerEvents: "none",
+      }}
+    >
+      {/* Node estable: l'anell és un germà i en seleccionar no substituïm el DOM clicat. */}
+      <div
+        style={{ position: "absolute", inset: 0 }}
+        dangerouslySetInnerHTML={{ __html: icon.html }}
+      />
+      {ringClassName && <MarkerRing className={ringClassName} anchor={icon.anchor} />}
+    </div>
   );
 }
 
@@ -109,22 +136,53 @@ export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
     setMarkerElement(instance?.getElement() ?? null);
   }, []);
 
+  const icon = spec.icon;
+  const activate = useCallback(() => {
+    if (spec.interactive === false) {
+      return;
+    }
+    spec.onClick?.();
+    if (spec.popup) {
+      setPopupOpen(true);
+    }
+  }, [spec]);
+  const interactive =
+    spec.interactive !== false && (spec.onClick !== undefined || spec.popup !== undefined);
+  useMarkerTitleReveal(markerElement);
+
+  // El nom accessible i el teclat: els marcadors amb acció són botons que entren
+  // al `Tab` i s'activen amb Enter o Espai, com a Leaflet. Els decoratius només
+  // porten el nom descriptiu.
   useEffect(() => {
     if (!markerElement) {
       return;
     }
     if (spec.label) {
-      // `role="img"` i no `button`: MapLibre no posa el marcador al `Tab`, i un
-      // botó que no es pot activar amb el teclat enganyaria. El nom descriu el
-      // punt; per operar-hi, el teclat fa servir la llista del panell.
-      markerElement.setAttribute("role", "img");
       markerElement.setAttribute("aria-label", spec.label);
     } else {
-      markerElement.removeAttribute("role");
       markerElement.removeAttribute("aria-label");
     }
-  }, [markerElement, spec.label]);
-  const icon = spec.icon;
+    if (interactive) {
+      markerElement.setAttribute("role", "button");
+      markerElement.setAttribute("tabindex", "0");
+    } else {
+      if (spec.label) {
+        markerElement.setAttribute("role", "img");
+      } else {
+        markerElement.removeAttribute("role");
+      }
+      markerElement.removeAttribute("tabindex");
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        activate();
+      }
+    };
+    markerElement.addEventListener("keydown", handleKeyDown);
+    return () => markerElement.removeEventListener("keydown", handleKeyDown);
+  }, [markerElement, spec.label, interactive, activate]);
   // MapLibre només admet ancoratges centrats; desplacem el marcador perquè
   // qualsevol `icon.anchor` (com la punta de la cua d'OwnTracks) quedi al punt.
   const offset: [number, number] = [
@@ -161,19 +219,6 @@ export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
   return (
     <>
       <CircleShape spec={spec} />
-      {spec.selected && spec.ringClassName && (
-        <Marker
-          longitude={spec.position.lon}
-          latitude={spec.position.lat}
-          anchor="center"
-          style={{ pointerEvents: "none", zIndex: (spec.zIndex ?? 0) + 1 }}
-        >
-          <div
-            className={spec.ringClassName}
-            style={{ width: 44, height: 44, pointerEvents: "none" }}
-          />
-        </Marker>
-      )}
       <Marker
         ref={attachMarker}
         longitude={spec.position.lon}
@@ -181,21 +226,13 @@ export function MaplibreMarker({ spec }: { spec: MapMarkerSpec }) {
         anchor="center"
         offset={offset}
         draggable={Boolean(spec.draggable)}
-        style={{ zIndex: spec.zIndex }}
-        onClick={() => {
-          if (spec.interactive === false) {
-            return;
-          }
-          spec.onClick?.();
-          if (spec.popup) {
-            setPopupOpen(true);
-          }
-        }}
+        style={{ zIndex: spec.zIndex ?? 0 }}
+        onClick={activate}
         onDragEnd={(event) => {
           spec.onDragEnd?.({ lat: event.lngLat.lat, lon: event.lngLat.lng });
         }}
       >
-        <MarkerContent icon={icon} />
+        <MarkerContent icon={icon} ringClassName={spec.selected ? spec.ringClassName : undefined} />
       </Marker>
       {spec.popup && popupOpen && (
         <Popup

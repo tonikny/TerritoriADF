@@ -11,6 +11,7 @@ import type { MultiPolygon, Polygon } from "geojson";
 import type { ReactNode } from "react";
 
 import { clampToMaxDistance, fromLngLat } from "./geometry";
+import type { TitolMode } from "./zoomThresholds";
 import type { LatLon, MapMarkerSpec, MapPolygonSpec, MapPolylineSpec } from "./types";
 import {
   CREATE_ICON,
@@ -82,6 +83,7 @@ export interface IncidenciaMarkerOptions {
   /** Incidència en edició: només aquesta es pot arrossegar, sense límit. */
   editingId: string | null;
   draftPosition: LatLon | null;
+  titolMode: TitolMode;
   onSelect: (feature: IncidenciaFeature) => void;
   onDrag: (feature: IncidenciaFeature, position: LatLon) => void;
 }
@@ -92,7 +94,7 @@ export interface IncidenciaMarkerOptions {
  */
 export function incidenciaMarkers(
   features: readonly IncidenciaFeature[],
-  { selectedId, editingId, draftPosition, onSelect, onDrag }: IncidenciaMarkerOptions,
+  { selectedId, editingId, draftPosition, titolMode, onSelect, onDrag }: IncidenciaMarkerOptions,
 ): MapMarkerSpec[] {
   return features.map((feature) => {
     const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
@@ -100,7 +102,7 @@ export function incidenciaMarkers(
     return {
       id: `incidencia-${feature.id}`,
       position: editingThis && draftPosition !== null ? draftPosition : origin,
-      icon: incidenciaIcon(feature),
+      icon: incidenciaIcon(feature, titolMode),
       label: `Incidència ${feature.properties.titol}`,
       selected: selectedId === feature.id,
       ringClassName: INCIDENCIA_RING,
@@ -118,7 +120,7 @@ export interface PuntInteresMarkerOptions {
   /** Punt en edició: només aquest es pot arrossegar. */
   editingId: string | null;
   draftPosition: LatLon | null;
-  showTitol: boolean;
+  titolMode: TitolMode;
   onSelect: (feature: PuntInteresFeature) => void;
   onDrag: (feature: PuntInteresFeature, position: LatLon) => void;
 }
@@ -129,7 +131,7 @@ export interface PuntInteresMarkerOptions {
  */
 export function puntInteresMarkers(
   features: readonly PuntInteresFeature[],
-  { selectedId, editingId, draftPosition, showTitol, onSelect, onDrag }: PuntInteresMarkerOptions,
+  { selectedId, editingId, draftPosition, titolMode, onSelect, onDrag }: PuntInteresMarkerOptions,
 ): MapMarkerSpec[] {
   return features.map((feature) => {
     const origin = fromLngLat(feature.geometry.coordinates[0], feature.geometry.coordinates[1]);
@@ -137,7 +139,7 @@ export function puntInteresMarkers(
     return {
       id: `punt-interes-${feature.id}`,
       position: editingThis && draftPosition !== null ? draftPosition : origin,
-      icon: puntInteresIcon(feature, showTitol),
+      icon: puntInteresIcon(feature, titolMode),
       label: `Punt d'interès ${feature.properties.titol}`,
       selected: selectedId === feature.id,
       ringClassName: HIDRANT_RING,

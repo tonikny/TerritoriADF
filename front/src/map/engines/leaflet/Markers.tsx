@@ -1,8 +1,9 @@
-import { memo } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type L from "leaflet";
 import { Circle, Marker, Popup } from "react-leaflet";
 import type { MapMarkerSpec } from "@/map/core/types";
-import { ringIcon, toLeafletIcon } from "./icons";
+import { useMarkerTitleReveal } from "@/map/shared/useMarkerTitleReveal";
+import { toLeafletIcon } from "./icons";
 
 /**
  * Memoïtzat: les especificacions ja venen memoïtzades de `useMapMarkers` i, si
@@ -10,13 +11,30 @@ import { ringIcon, toLeafletIcon } from "./icons";
  * mou), `setIcon` reinicia el gest i el drag es perd a mig camí.
  */
 export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMarkerSpec }) {
+  const [markerElement, setMarkerElement] = useState<HTMLElement | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
+  const attachMarker = useCallback((instance: L.Marker | null) => {
+    markerRef.current = instance;
+    setMarkerElement(instance?.getElement() ?? null);
+  }, []);
+  // Leaflet crea un element nou quan canvia la icona (`setIcon`): cal tornar a
+  // enllaçar-hi els oients del títol complet.
+  useEffect(() => {
+    setMarkerElement(markerRef.current?.getElement() ?? null);
+  }, [spec.icon, spec.selected]);
+  useMarkerTitleReveal(markerElement);
   const position: [number, number] = [spec.position.lat, spec.position.lon];
   const circleCenter: [number, number] = spec.circle?.center
     ? [spec.circle.center.lat, spec.circle.center.lon]
     : position;
+  const ringClassName = spec.selected ? spec.ringClassName : undefined;
+  // En seleccionar una icona d'imatge passa a ser un divIcon amb l'anell a dins.
+  const isHtmlIcon =
+    spec.icon.kind === "html" || (Boolean(ringClassName) && spec.icon.kind === "image");
   // Leaflet només posa `alt` a les icones d'imatge. Amb una icona HTML (posició
-  // pròpia, incidència) el nom accessible del botó surt del `title`.
-  const title = spec.icon.kind === "html" ? spec.label : undefined;
+  // pròpia, incidència o imatge amb anell) el nom accessible del botó surt del
+  // `title`.
+  const title = isHtmlIcon ? spec.label : undefined;
 
   return (
     <>
@@ -33,18 +51,10 @@ export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMa
           }}
         />
       )}
-      {spec.selected && spec.ringClassName && (
-        <Marker
-          position={position}
-          icon={ringIcon(spec.ringClassName)}
-          interactive={false}
-          keyboard={false}
-          zIndexOffset={(spec.zIndex ?? 0) + 1}
-        />
-      )}
       <Marker
+        ref={attachMarker}
         position={position}
-        icon={toLeafletIcon(spec.icon)}
+        icon={toLeafletIcon(spec.icon, ringClassName)}
         // Leaflet posa `role="button"` i `tabindex` a tots els marcadors: amb
         // `alt` el botó té nom, i un marcador decoratiu no entra al `Tab`.
         alt={spec.label ?? "Marcador del mapa"}

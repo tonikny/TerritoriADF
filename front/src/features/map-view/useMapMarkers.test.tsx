@@ -41,7 +41,15 @@ const hidrantFeature = hidrant("h1", [2.31, 41.51]);
 const incidenciaFeature = incidencia("i1", [2.32, 41.52]);
 const puntInteresFeature = puntInteres("p1", [2.33, 41.53]);
 
-function setup({ measuring }: { measuring: boolean }) {
+function setup({
+  measuring,
+  zoom = 15,
+  titols = false,
+}: {
+  measuring: boolean;
+  zoom?: number;
+  titols?: boolean;
+}) {
   const onMeasure = vi.fn();
   const onSelectNode = vi.fn();
   const onSelectIncidencia = vi.fn();
@@ -72,7 +80,9 @@ function setup({ measuring }: { measuring: boolean }) {
       showHidrants: true,
       showIncidencies: true,
       showPuntsInteres: true,
-      showPuntsInteresTitols: false,
+      showPuntsInteresTitols: titols,
+      showIncidenciesTitols: titols,
+      zoom,
       showTracking: false,
       canCreate: false,
       onSelectNode,
@@ -147,6 +157,44 @@ describe("useMapMarkers sense la mesura de rumb", () => {
     expect(onSelectPuntInteres).toHaveBeenCalledWith(puntInteresFeature);
   });
 
+  it("amb els títols actius, per sota del llindar de zoom surten només en hover", () => {
+    const { marker } = setup({ measuring: false, zoom: 13, titols: true });
+
+    const incidencia = marker("incidencia-i1");
+    expect(incidencia.icon.kind).toBe("html");
+    if (incidencia.icon.kind !== "html") {
+      throw new Error("La icona de la incidència ha de ser HTML");
+    }
+    expect(incidencia.icon.html).toContain("marker-titol--hover");
+
+    const punt = marker("punt-interes-p1");
+    if (punt.icon.kind !== "html") {
+      throw new Error("La icona del punt ha de ser HTML");
+    }
+    expect(punt.icon.html).toContain("marker-titol--hover");
+  });
+
+  it("amb els títols actius i prou zoom, tots els títols surten alhora", () => {
+    const { marker } = setup({ measuring: false, zoom: 14, titols: true });
+
+    const incidencia = marker("incidencia-i1");
+    if (incidencia.icon.kind !== "html") {
+      throw new Error("La icona de la incidència ha de ser HTML");
+    }
+    expect(incidencia.icon.html).toContain('class="marker-titol"');
+    expect(incidencia.icon.html).not.toContain("marker-titol--hover");
+  });
+
+  it("amb els títols apagats no surt cap etiqueta encara que hi hagi zoom", () => {
+    const { marker } = setup({ measuring: false, zoom: 18, titols: false });
+
+    const punt = marker("punt-interes-p1");
+    if (punt.icon.kind !== "html") {
+      throw new Error("La icona del punt ha de ser HTML");
+    }
+    expect(punt.icon.html).not.toContain("marker-titol");
+  });
+
   it("el punt en edició es pot arrossegar i avisa de la posició nova", () => {
     const onDragPuntInteres = vi.fn();
     const { result: view, unmount } = renderHook(() =>
@@ -174,6 +222,8 @@ describe("useMapMarkers sense la mesura de rumb", () => {
         showIncidencies: false,
         showPuntsInteres: true,
         showPuntsInteresTitols: false,
+        showIncidenciesTitols: false,
+        zoom: 15,
         showTracking: false,
         canCreate: false,
         onSelectNode: vi.fn(),

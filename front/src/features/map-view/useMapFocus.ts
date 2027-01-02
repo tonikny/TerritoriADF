@@ -5,6 +5,7 @@ import type { Adf } from "@territoriadf/contracts/adfs";
 import { DEFAULT_VIEW, bboxToBounds, fromLngLat, viewForAdf } from "@/map/core/geometry";
 import { getBottomSheetInset } from "@/map/shared/uiInset";
 import type { FocusCommand, LatLon, MapFocus, ViewState } from "@/map/core/types";
+import { ZOOM_THRESHOLDS } from "@/map/core/zoomThresholds";
 import { clearSavedView, useMapViewPersistence } from "@/map/shared/useMapViewPersistence";
 
 /** Comptador de mòdul: només cal que el token sigui únic i creixent. */
@@ -15,7 +16,11 @@ function focusForAdf(adf: Adf | null): FocusCommand {
     return { kind: "bounds", bounds: bboxToBounds(adf.bbox), padding: 0 };
   }
   if (adf?.center) {
-    return { kind: "point", position: { lat: adf.center[0], lon: adf.center[1] }, zoom: 14 };
+    return {
+      kind: "point",
+      position: { lat: adf.center[0], lon: adf.center[1] },
+      zoom: ZOOM_THRESHOLDS.adfCenter,
+    };
   }
   return { kind: "point", position: DEFAULT_VIEW.center, zoom: DEFAULT_VIEW.zoom };
 }
@@ -62,7 +67,7 @@ export function useMapFocus({ adf, hasDeepLink }: { adf: Adf | null; hasDeepLink
         requestFocus({
           kind: "point",
           position: target,
-          zoom: 17,
+          zoom: ZOOM_THRESHOLDS.node,
           keepZoom: options?.keepZoom ?? false,
           insetBottom: getBottomSheetInset(),
         });
@@ -77,7 +82,7 @@ export function useMapFocus({ adf, hasDeepLink }: { adf: Adf | null; hasDeepLink
       requestFocus({
         kind: "point",
         position: fromLngLat(coordinates[0], coordinates[1]),
-        zoom: 15,
+        zoom: ZOOM_THRESHOLDS.focus,
         insetBottom: getBottomSheetInset(),
       }),
     [requestFocus],

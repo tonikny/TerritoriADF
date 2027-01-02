@@ -89,6 +89,7 @@ vi.mock("@/features/map-view/useMapLayers", () => ({
     incidenciesVisible: true,
     puntsInteresVisible: true,
     puntsInteresTitols: false,
+    incidenciesTitols: false,
     setPuntsInteresVisible: vi.fn(),
     setPuntsInteresTitols: vi.fn(),
     trackingVisible: false,

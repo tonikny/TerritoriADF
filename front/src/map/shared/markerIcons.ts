@@ -1,3 +1,4 @@
+import type { TitolMode } from "@/map/core/zoomThresholds";
 import type { MarkerIcon } from "@/map/core/types";
 import type { HidrantFeature } from "@territoriadf/contracts/hidrants";
 import type {
@@ -52,27 +53,78 @@ export function hidrantIcon(feature: HidrantFeature): MarkerIcon {
   };
 }
 
+/** Amplada màxima de l'etiqueta d'un marcador, en píxels CSS. */
+const TITOL_MAX_WIDTH = 180;
+
+/** Amplada estimada del text d'un títol i el seu farciment. */
+function titolLabelWidth(titol: string): number {
+  return Math.ceil(titol.length * 7) + 14;
+}
+
+/** Etiqueta de títol que es pinta per damunt d'un marcador. */
+function titolLabelHtml(titol: string, width: number, mode: TitolMode): string {
+  const hoverClass = mode === "hover" ? " marker-titol--hover" : "";
+  return `<span class="marker-titol${hoverClass}" style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`;
+}
+
 /**
- * Punt d'interès: rodona blanca amb la vora blau-verd, la icona triada a dins
- * i una petita punta a les 7h. Amb `showTitol`, el títol surt en una etiqueta
- * per damunt de la rodona. La mida del marcador s'amplia per encabir el text i
- * l'ancoratge continua al centre de la rodona.
+ * Etiqueta amb el títol sencer, amagada fins que es prem el marcador. Només es
+ * posa si el títol curt quedarà retallat amb punts suspensius.
  */
-export function puntInteresIcon(feature: PuntInteresFeature, showTitol = false): MarkerIcon {
-  const emoji = feature.properties.icona;
-  const titol = showTitol ? feature.properties.titol : "";
-  const width = titol ? Math.min(180, Math.max(28, Math.ceil(titol.length * 7) + 14)) : 28;
-  const height = titol ? 54 : 34;
-  const label = titol
-    ? `<span style="display:block;max-width:${width}px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:2px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,0.92);color:#0f172a;font-size:11px;font-weight:600;line-height:1.3;box-shadow:0 1px 2px rgba(15,23,42,0.3)">${escapeXml(titol)}</span>`
-    : "";
+function titolFullHtml(titol: string): string {
+  return `<span class="marker-titol-full">${escapeXml(titol)}</span>`;
+}
+
+/** Alçada que ocupa l'etiqueta de títol per damunt del marcador. */
+const TITOL_LABEL_HEIGHT = 20;
+
+/**
+ * Marcador HTML amb una etiqueta de títol per damunt si el mode ho permet.
+ * La mida s'amplia per encabir el text i l'ancoratge es desplaça el mateix que
+ * l'etiqueta, perquè el punt geogràfic no es mogui. El contenidor no captura el
+ * ratolí: només la icona i el títol visible són clicables, i així l'espai buit
+ * de l'etiqueta no tapa el mapa.
+ */
+function withTitol(
+  className: string,
+  parts: { html: string; size: [number, number]; anchor: [number, number] },
+  titol: string,
+  mode: TitolMode,
+): MarkerIcon {
+  if (mode === "none" || !titol) {
+    return { kind: "html", className, ...parts };
+  }
+  const estimated = titolLabelWidth(titol);
+  const labelWidth = Math.min(TITOL_MAX_WIDTH, Math.max(28, estimated));
+  const width = Math.max(labelWidth, parts.size[0]);
+  const height = parts.size[1] + TITOL_LABEL_HEIGHT;
+  const full = estimated > TITOL_MAX_WIDTH ? titolFullHtml(titol) : "";
   return {
     kind: "html",
-    className: "punt-interes-marker",
-    html: `<div style="width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">${label}<div style="position:relative;width:28px;height:34px"><svg width="28" height="34" viewBox="0 0 28 34" style="display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(15,23,42,0.45))"><path d="M10.86 26.61 L4 31.32 L4.65 23.03 A13 13 0 1 1 10.86 26.61 Z" fill="#ffffff" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:absolute;left:0;top:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1">${emoji}</span></div></div>`,
+    className,
+    html: `<div style="position:relative;width:${width}px;height:${height}px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;pointer-events:none">${full}${titolLabelHtml(titol, labelWidth, mode)}<div style="flex:none;pointer-events:auto;cursor:pointer">${parts.html}</div></div>`,
     size: [width, height],
-    anchor: [width / 2, titol ? 34 : 14],
+    anchor: [(width - parts.size[0]) / 2 + parts.anchor[0], TITOL_LABEL_HEIGHT + parts.anchor[1]],
   };
+}
+
+/**
+ * Punt d'interès: rodona blanca amb la vora blau-verd, la icona triada a dins
+ * i una petita punta a les 7h. Amb un mode de títol actiu, el nom surt en una
+ * etiqueta per damunt de la rodona.
+ */
+export function puntInteresIcon(feature: PuntInteresFeature, mode: TitolMode = "none"): MarkerIcon {
+  const emoji = feature.properties.icona;
+  return withTitol(
+    "punt-interes-marker",
+    {
+      html: `<div style="position:relative;width:28px;height:34px"><svg width="28" height="34" viewBox="0 0 28 34" style="display:block;overflow:visible;filter:drop-shadow(0 1px 2px rgba(15,23,42,0.45))"><path d="M10.86 26.61 L4 31.32 L4.65 23.03 A13 13 0 1 1 10.86 26.61 Z" fill="#ffffff" stroke="#0e7490" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:absolute;left:0;top:0;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1">${emoji}</span></div>`,
+      size: [28, 34],
+      anchor: [14, 14],
+    },
+    feature.properties.titol,
+    mode,
+  );
 }
 
 /**
@@ -193,7 +245,10 @@ export function incidenciaMarkerSvg(
   return incidenciaMarkerParts({ tipus, precisio, fill: color }).html;
 }
 
-export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
+/**
+ * Incidència amb títol opcional per damunt, com els punts d'interès.
+ */
+export function incidenciaIcon(feature: IncidenciaFeature, mode: TitolMode = "none"): MarkerIcon {
   const { properties } = feature;
   // Leaflet no posa `alt` a les icones HTML (només a les imatges), així que el
   // nom accessible del marcador surt d'aquí.
@@ -203,14 +258,7 @@ export function incidenciaIcon(feature: IncidenciaFeature): MarkerIcon {
     fill: INCIDENCIA_PRIORITY_COLORS[properties.prioritat],
     label: `Incidència ${properties.titol}`,
   });
-
-  return {
-    kind: "html",
-    className: "incidencia-marker",
-    html: parts.html,
-    size: parts.size,
-    anchor: parts.anchor,
-  };
+  return withTitol("incidencia-marker", parts, properties.titol, mode);
 }
 
 export function ageColor(receivedAt: number): string {

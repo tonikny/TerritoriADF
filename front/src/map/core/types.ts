@@ -61,7 +61,7 @@ export type MapMarkerSpec = {
   icon: MarkerIcon;
   /** Nom per a lectors de pantalla i teclat (l'adaptador el posa a l'`alt`). */
   label?: string | undefined;
-  /** Anell de selecció dibuixat sota el marcador (classe CSS pròpia). */
+  /** Anell de selecció dibuixat dins del marcador, centrat al punt (classe CSS pròpia). */
   selected?: boolean | undefined;
   ringClassName?: string | undefined;
   /** `false` per marcadors decoratius (anells, etc.). */

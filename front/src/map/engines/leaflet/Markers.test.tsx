@@ -150,14 +150,16 @@ describe("LeafletMarker", () => {
     });
   });
 
-  it("un marcador seleccionat dibuixa l'anell a sota i sense interacció", () => {
+  it("un marcador seleccionat dibuixa l'anell dins del mateix marcador, centrat a l'àncora", () => {
     render(<LeafletMarker spec={spec({ selected: true, ringClassName: "ring-selected" })} />);
 
-    expect(captured.markers).toHaveLength(2);
-    expect(captured.divIcons[0]).toMatchObject({ html: '<div class="ring-selected"></div>' });
-    expect(captured.markers[0]?.interactive).toBe(false);
-    expect(captured.markers[0]?.keyboard).toBe(false);
-    expect(captured.markers[1]?.interactive).toBe(true);
+    expect(captured.markers).toHaveLength(1);
+    expect(mainMarker().interactive).toBe(true);
+    expect(captured.divIcons[0]).toMatchObject({ iconAnchor: [12, 32] });
+    const html = String(captured.divIcons[0]?.html);
+    expect(html).toContain('class="ring-selected"');
+    expect(html).toContain("left:-10px;top:10px");
+    expect(html).toContain('src="/icons/hidrant.png"');
   });
 
   it("el nom del spec arriba com a alt i un marcador decoratiu no entra al Tab", () => {
@@ -185,6 +187,15 @@ describe("LeafletMarker", () => {
     // Amb una imatge el nom ja arriba per `alt`: el `title` no cal.
     render(<LeafletMarker spec={spec({ label: "Hidrant Major 3" })} />);
     expect(mainMarker().title).toBeUndefined();
+    cleanup();
+
+    // Amb l'anell, la imatge passa a un divIcon i el nom ha d'anar al `title`.
+    render(
+      <LeafletMarker
+        spec={spec({ label: "Hidrant Major 3", selected: true, ringClassName: "ring-selected" })}
+      />,
+    );
+    expect(mainMarker().title).toBe("Hidrant Major 3");
   });
 
   it("el clic del marcador només informa si és interactiu", () => {

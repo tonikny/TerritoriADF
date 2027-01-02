@@ -91,13 +91,24 @@ test("crear un punt d'interès, veure'l a Informes, editar-lo i esborrar-lo", as
 
   // Capa de nodes: amagar i tornar a mostrar els punts, i ensenyar els títols.
   await page.getByRole("button", { name: "Capes del mapa" }).click();
-  const puntsCheckbox = page.getByRole("checkbox", { name: "Punts d'interès" });
+  const puntsCheckbox = page.getByRole("checkbox", { name: "Punts d'interès", exact: true });
   await expect(puntsCheckbox).toBeChecked();
   await puntsCheckbox.uncheck();
   await expect(page.locator(".punt-interes-marker")).toHaveCount(0);
   await puntsCheckbox.check();
-  await page.getByRole("checkbox", { name: "Títols" }).check();
-  await expect(page.locator(".punt-interes-marker", { hasText: title })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Títols dels punts d'interès" }).check();
+  const marker = page.locator(".punt-interes-marker", { hasText: title });
+  // Per sota del llindar de zoom el títol surt en passar el ratolí per damunt
+  // del pin (a baix del marcador); el text ja és al DOM des del primer moment.
+  const box = await marker.boundingBox();
+  if (box) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height - 8);
+  }
+  await expect(marker.locator(".marker-titol")).toBeVisible();
+  // El títol és llarg: en prémer el marcador es mostra sencer.
+  await marker.dispatchEvent("pointerdown");
+  await expect(marker.locator(".marker-titol-full")).toBeVisible();
+  await marker.dispatchEvent("pointerup");
   await page.getByRole("button", { name: "Capes del mapa" }).click();
 
   // Informes: cerca i obertura del punt.

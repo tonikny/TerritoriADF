@@ -17,6 +17,7 @@ import {
   userMarker,
 } from "./builders";
 import { distanceMeters } from "./geometry";
+import type { MarkerIcon } from "./types";
 import { incidenciaIcon } from "@/map/shared/markerIcons";
 
 /** `noUncheckedIndexedAccess` fa que un índex pugui ser `undefined`: si falta
@@ -36,6 +37,13 @@ function hidrant(id: string, coordinates: [number, number] = [2.3, 41.5]): Hidra
     geometry: { type: "Point", coordinates },
     properties: { ui_fields: {} },
   } as unknown as HidrantFeature;
+}
+
+function htmlIcon(icon: MarkerIcon): Extract<MarkerIcon, { kind: "html" }> {
+  if (icon.kind !== "html") {
+    throw new Error("La icona ha de ser HTML");
+  }
+  return icon;
 }
 
 function incidencia(id: string): IncidenciaFeature {
@@ -149,6 +157,7 @@ describe("incidenciaMarkers", () => {
         selectedId: "x",
         editingId: null,
         draftPosition: null,
+        titolMode: "none",
         onSelect,
         onDrag: vi.fn(),
       }),
@@ -173,20 +182,13 @@ describe("incidenciaMarkers", () => {
         properties: { ...base.properties, titol: "Foc <nord>", tipus, prioritat, precisio },
       } as IncidenciaFeature);
 
-    const alta = icon("FOC", "ALTA");
-    expect(alta.kind).toBe("html");
+    const alta = htmlIcon(icon("FOC", "ALTA"));
     expect(alta.size).toEqual([25, 41]);
     expect(alta.anchor).toEqual([12.5, 41]);
-    if (alta.kind !== "html") {
-      throw new Error("La icona d'incidència ha de ser HTML");
-    }
     expect(alta.html).toContain('fill="#dc2626"');
     expect(alta.html).toContain('aria-label="Incidència Foc &lt;nord&gt;"');
 
-    const fum = icon("FUM", "BAIXA");
-    if (fum.kind !== "html") {
-      throw new Error("La icona d'incidència ha de ser HTML");
-    }
+    const fum = htmlIcon(icon("FUM", "BAIXA"));
     expect(fum.html).toContain('fill="#15803d"');
     expect(fum.html).not.toBe(alta.html);
 
@@ -194,11 +196,32 @@ describe("incidenciaMarkers", () => {
     const area = icon("GENERICA", "MITJANA", "AREA");
     expect(area.size).toEqual([29, 29]);
     expect(area.anchor).toEqual([14.5, 14.5]);
-    if (area.kind !== "html") {
-      throw new Error("La icona d'incidència ha de ser HTML");
-    }
-    expect(area.html).toContain("<circle");
-    expect(area.html).not.toContain("M12.5 1.2");
+    const areaHtml = htmlIcon(area).html;
+    expect(areaHtml).toContain("<circle");
+    expect(areaHtml).not.toContain("M12.5 1.2");
+  });
+
+  it("amb títol, l'etiqueta surt per damunt i l'ancoratge es desplaça amb el text", () => {
+    const base = incidencia("x");
+    const baseIcon = {
+      ...base,
+      properties: { ...base.properties, titol: "Foc <nord>", tipus: "FOC", prioritat: "ALTA" },
+    } as IncidenciaFeature;
+    const icon = htmlIcon(incidenciaIcon(baseIcon, "always"));
+    expect(icon.html).toContain("Foc &lt;nord&gt;");
+    expect(icon.html).toContain('class="marker-titol"');
+    expect(icon.size).toEqual([84, 61]);
+    expect(icon.anchor).toEqual([42, 61]);
+
+    // En hover el text hi és al DOM però la classe el manté amagat fins al ratolí.
+    const hover = htmlIcon(incidenciaIcon(baseIcon, "hover"));
+    expect(hover.html).toContain('class="marker-titol marker-titol--hover"');
+    expect(hover.size).toEqual(icon.size);
+
+    // Amb el títol tancat no hi ha cap etiqueta.
+    const closed = htmlIcon(incidenciaIcon(baseIcon, "none"));
+    expect(closed.html).not.toContain("marker-titol");
+    expect(closed.size).toEqual([25, 41]);
   });
 
   it("en edició la deixa arrossegar sense cercle de límit", () => {
@@ -209,6 +232,7 @@ describe("incidenciaMarkers", () => {
         selectedId: "x",
         editingId: "x",
         draftPosition: draft,
+        titolMode: "none",
         onSelect: vi.fn(),
         onDrag,
       }),

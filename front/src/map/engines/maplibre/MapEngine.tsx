@@ -6,6 +6,7 @@ import { isMissingTerrainTile } from "@/map/core/terrainTiles";
 import type { MapEngineProps, MapFocus, ViewState } from "@/map/core/types";
 import { toEngineZoom, toNeutralZoom } from "@/map/core/zoom";
 import { attachLongPress, isRecentLongPress } from "@/map/shared/longPress";
+import { onBottomSheetClosed } from "@/map/shared/uiInset";
 import { MaplibreMarker } from "./Markers";
 import { MaplibreRaster } from "./Rasters";
 import { MaplibrePolygon, MaplibrePolyline } from "./Shapes";
@@ -67,10 +68,11 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
 
       // MapLibre mesura `duration` en mil·lisegons (Leaflet, en segons): amb 1.2
       // feia un salt instantani en comptes del vol.
+      const insetBottom = focus.insetBottom ?? 0;
       native.flyTo({
         center: [focus.position.lon, focus.position.lat],
         zoom,
-        offset: focus.insetBottom ? [0, -Math.round(focus.insetBottom / 2)] : [0, 0],
+        offset: insetBottom ? [0, -Math.round(insetBottom / 2)] : [0, 0],
         animate: true,
         duration: 1200,
       });
@@ -83,6 +85,65 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
     apply();
     if (!native.loaded()) {
       native.once("load", apply);
+    }
+
+    if (focus.kind === "point") {
+      const instance = native;
+      const container = instance.getContainer();
+      const position: [number, number] = [focus.position.lon, focus.position.lat];
+      const target: [number, number] = [
+        container.clientWidth / 2,
+        (container.clientHeight - (focus.insetBottom ?? 0)) / 2,
+      ];
+      let stopped = false;
+      let aligning = false;
+
+      function align() {
+        if (stopped || aligning || instance.isMoving()) {
+          return;
+        }
+        aligning = true;
+        // Amb relleu, canviar el centre canvia l'elevació i la perspectiva. Es
+        // recalcula l'ancoratge fins que el punt torna a la posició prevista.
+        for (let pass = 0; pass < 8 && !stopped; pass += 1) {
+          const current = instance.project(position);
+          if (Math.abs(current.x - target[0]) < 0.25 && Math.abs(current.y - target[1]) < 0.25) {
+            break;
+          }
+          instance.jumpTo(
+            instance.calculateAnchoredCameraOptions({
+              anchorLocation: position,
+              anchorScreenPoint: target,
+            }),
+          );
+        }
+        aligning = false;
+      }
+
+      const onMoveEnd = () => align();
+      const onIdle = () => {
+        align();
+        stop();
+      };
+
+      function stop() {
+        stopped = true;
+        instance.off("moveend", onMoveEnd);
+        instance.off("idle", onIdle);
+        container.removeEventListener("pointerdown", stop);
+        container.removeEventListener("wheel", stop);
+      }
+
+      instance.on("moveend", onMoveEnd);
+      instance.on("idle", onIdle);
+      container.addEventListener("pointerdown", stop);
+      container.addEventListener("wheel", stop, { passive: true });
+      const stopWatchingSheet = onBottomSheetClosed(stop);
+      return () => {
+        native.off("load", apply);
+        stop();
+        stopWatchingSheet();
+      };
     }
 
     return () => {
