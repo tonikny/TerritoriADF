@@ -28,10 +28,6 @@ const SKY_3D: SkySpecification = {
   "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 8, 1, 14, 0.3],
 };
 
-function bottomPadding(bottom: number) {
-  return { top: 0, bottom, left: 0, right: 0 };
-}
-
 const EMPTY_STYLE: StyleSpecification = {
   version: 8,
   sky: SKY_3D,
@@ -71,13 +67,12 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
           : native.getZoom();
 
       // MapLibre mesura `duration` en mil·lisegons (Leaflet, en segons): amb 1.2
-      // feia un salt instantani en comptes del vol. Amb `padding` el punt és el
-      // centre real del mapa; `offset` el desplaçava quan el relleu canviava
-      // l'elevació del centre en carregar-se les tessel·les DEM.
+      // feia un salt instantani en comptes del vol.
+      const insetBottom = focus.insetBottom ?? 0;
       native.flyTo({
         center: [focus.position.lon, focus.position.lat],
         zoom,
-        padding: bottomPadding(focus.insetBottom ?? 0),
+        offset: insetBottom ? [0, -Math.round(insetBottom / 2)] : [0, 0],
         animate: true,
         duration: 1200,
       });
@@ -92,22 +87,67 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
       native.once("load", apply);
     }
 
-    // El padding només té sentit mentre el full tapa el mapa. En tancar-se es
-    // retira mantenint el centre visual actual a la meitat de la pantalla.
-    let stopWatchingSheet: (() => void) | undefined;
-    if (focus.kind === "point" && (focus.insetBottom ?? 0) > 0) {
-      stopWatchingSheet = onBottomSheetClosed(() => {
-        const container = native.getContainer();
-        native.jumpTo({
-          center: native.unproject([container.clientWidth / 2, container.clientHeight / 2]),
-          padding: bottomPadding(0),
-        });
-      });
+    if (focus.kind === "point") {
+      const instance = native;
+      const container = instance.getContainer();
+      const position: [number, number] = [focus.position.lon, focus.position.lat];
+      const target: [number, number] = [
+        container.clientWidth / 2,
+        (container.clientHeight - (focus.insetBottom ?? 0)) / 2,
+      ];
+      let stopped = false;
+
+      function align() {
+        if (stopped || instance.isMoving()) {
+          return;
+        }
+        // Amb relleu, canviar el centre canvia l'elevació i la perspectiva. Es
+        // recalcula l'ancoratge fins que el punt torna a la posició prevista.
+        for (let pass = 0; pass < 8; pass += 1) {
+          const current = instance.project(position);
+          if (Math.abs(current.x - target[0]) < 0.25 && Math.abs(current.y - target[1]) < 0.25) {
+            break;
+          }
+          instance.jumpTo(
+            instance.calculateAnchoredCameraOptions({
+              anchorLocation: position,
+              anchorScreenPoint: target,
+            }),
+          );
+        }
+      }
+
+      const onMoveEnd = () => align();
+      const onIdle = () => {
+        align();
+        stop();
+      };
+
+      function stop() {
+        if (stopped) {
+          return;
+        }
+        stopped = true;
+        instance.off("moveend", onMoveEnd);
+        instance.off("idle", onIdle);
+        container.removeEventListener("pointerdown", stop);
+        container.removeEventListener("wheel", stop);
+      }
+
+      instance.on("moveend", onMoveEnd);
+      instance.on("idle", onIdle);
+      container.addEventListener("pointerdown", stop);
+      container.addEventListener("wheel", stop, { passive: true });
+      const stopWatchingSheet = onBottomSheetClosed(stop);
+      return () => {
+        native.off("load", apply);
+        stop();
+        stopWatchingSheet();
+      };
     }
 
     return () => {
       native.off("load", apply);
-      stopWatchingSheet?.();
     };
   }, [map, focus]);
 }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 //
-// Avis quan es tanca el bottomsheet: el MapLibre retira el padding inferior.
+// Avis quan es tanca el bottomsheet: el MapLibre atura la correcció de l'ancoratge.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { onBottomSheetClosed } from "./uiInset";

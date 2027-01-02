@@ -235,7 +235,7 @@ Els dos adaptadors implementen les mateixes peces: `Rasters`, `Shapes`, `Markers
 ### 3.5 3D, atribució i controls
 
 - El terreny i el hillshade només existeixen a MapLibre (`capabilities.terrain`). Fan servir les tessel·les Terrain-RGB de 5 m de l'ICGC (encoding Mapbox, 512 px, minzoom 6, maxzoom 14; només cobreixen Catalunya) a través de `/tiles/icgc-terrain/`, que el Nginx del host cacheja a `tiles_cache`. El toggle s'amaga a Leaflet. El control «x2» duplica l'exageració del terreny (1,3 → 2,6) i es desa a `localStorage`.
-- En enfocar un punt amb el bottomsheet obert, MapLibre centra la càmera amb `padding` inferior en lloc d'`offset`: així el marcador no es desplaça quan l'elevació del centre canvia en carregar-se les tessel·les DEM. En tancar-se el full, el padding es retira mantenint el centre visual a la pantalla.
+- En enfocar un punt, MapLibre fa servir `offset` durant el vol i, quan el mapa deixa de moure's o arriba a `idle`, recalcula l'ancoratge amb el relleu fins que el punt queda al centre de la zona visible. En tancar-se el bottomsheet només s'atura aquesta correcció: el mapa no es mou i no queda cap padding actiu.
 - Sense 3D, MapLibre fixa `maxPitch = 0` i el pitch es reinicia; el drag horitzontal continua permetent la rotació.
 - El mode 3D pinta cel i fosca amb el `sky` de MapLibre (`MapEngine.tsx`), amb l'horitzó del mateix color que el fons del mapa perquè la transició no es noti. En 2D no és visible perquè el pitch és 0.
 - L'atribució de MapLibre es pinta en un overlay propi (`ui/MapAttribution`): mostra OSM o IGN, les superposicions i el terreny en una sola línia si hi caben, i les separa en línies abans de topar amb el zoom. Amb terreny, la segona línia és `© ICGC, MDT 5 m (CC BY 4.0)`.
