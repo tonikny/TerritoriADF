@@ -96,14 +96,16 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
         (container.clientHeight - (focus.insetBottom ?? 0)) / 2,
       ];
       let stopped = false;
+      let aligning = false;
 
       function align() {
-        if (stopped || instance.isMoving()) {
+        if (stopped || aligning || instance.isMoving()) {
           return;
         }
+        aligning = true;
         // Amb relleu, canviar el centre canvia l'elevació i la perspectiva. Es
         // recalcula l'ancoratge fins que el punt torna a la posició prevista.
-        for (let pass = 0; pass < 8; pass += 1) {
+        for (let pass = 0; pass < 8 && !stopped; pass += 1) {
           const current = instance.project(position);
           if (Math.abs(current.x - target[0]) < 0.25 && Math.abs(current.y - target[1]) < 0.25) {
             break;
@@ -115,6 +117,7 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
             }),
           );
         }
+        aligning = false;
       }
 
       const onMoveEnd = () => align();
@@ -124,9 +127,6 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
       };
 
       function stop() {
-        if (stopped) {
-          return;
-        }
         stopped = true;
         instance.off("moveend", onMoveEnd);
         instance.off("idle", onIdle);

@@ -222,7 +222,9 @@ describe("MaplibreMapEngine", () => {
     const { native, listeners, canvas } = makeNative();
     Object.defineProperty(canvas, "clientWidth", { configurable: true, value: 400 });
     Object.defineProperty(canvas, "clientHeight", { configurable: true, value: 800 });
-    native.project.mockReturnValueOnce({ x: 0, y: 0 }).mockReturnValue({ x: 200, y: 300 });
+    native.project.mockReturnValue({ x: 0, y: 0 });
+    // El `jumpTo` real emet `moveend` de manera síncrona: el bucle no hi ha de reentrar.
+    native.jumpTo.mockImplementation(() => listeners.get("moveend")?.forEach((fn) => fn({})));
     const focus = {
       kind: "point" as const,
       position: { lat: 42.1, lon: 1.8 },
@@ -233,7 +235,6 @@ describe("MaplibreMapEngine", () => {
     render(<MaplibreMapEngine {...props({ focus })} />);
 
     act(() => (listeners.get("moveend") ?? []).forEach((listener) => listener({})));
-    expect(native.jumpTo).toHaveBeenCalledTimes(1);
     const cameras = [native.jumpTo, native.flyTo, native.easeTo, native.fitBounds];
     const beforeClose = cameras.map((fn) => fn.mock.calls.length);
 
