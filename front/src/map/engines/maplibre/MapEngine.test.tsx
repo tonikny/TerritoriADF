@@ -161,26 +161,21 @@ describe("MaplibreMapEngine", () => {
     );
   });
 
-  it("un focus de punt converteix el zoom i respecta l'offset del full", () => {
+  it("un focus de punt converteix el zoom i reserva el fondo del full amb padding", () => {
     const { native } = makeNative();
-    render(
-      <MaplibreMapEngine
-        {...props({
-          focus: {
-            kind: "point",
-            position: { lat: 42.1, lon: 1.8 },
-            zoom: 12,
-            insetBottom: 200,
-            token: 2,
-          },
-        })}
-      />,
-    );
+    const focus = {
+      kind: "point" as const,
+      position: { lat: 42.1, lon: 1.8 },
+      zoom: 12,
+      insetBottom: 200,
+      token: 2,
+    };
+    render(<MaplibreMapEngine {...props({ focus })} />);
 
     expect(native.flyTo).toHaveBeenCalledWith({
       center: [1.8, 42.1],
       zoom: toEngineZoom(12),
-      offset: [0, -100],
+      padding: { top: 0, bottom: 200, left: 0, right: 0 },
       animate: true,
       duration: 1200,
     });
@@ -197,7 +192,10 @@ describe("MaplibreMapEngine", () => {
     );
 
     expect(native.flyTo).toHaveBeenCalledWith(
-      expect.objectContaining({ zoom: native.getZoom(), offset: [0, 0] }),
+      expect.objectContaining({
+        zoom: native.getZoom(),
+        padding: { top: 0, bottom: 0, left: 0, right: 0 },
+      }),
     );
   });
 

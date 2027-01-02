@@ -6,6 +6,7 @@ import { isMissingTerrainTile } from "@/map/core/terrainTiles";
 import type { MapEngineProps, MapFocus, ViewState } from "@/map/core/types";
 import { toEngineZoom, toNeutralZoom } from "@/map/core/zoom";
 import { attachLongPress, isRecentLongPress } from "@/map/shared/longPress";
+import { onBottomSheetClosed } from "@/map/shared/uiInset";
 import { MaplibreMarker } from "./Markers";
 import { MaplibreRaster } from "./Rasters";
 import { MaplibrePolygon, MaplibrePolyline } from "./Shapes";
@@ -26,6 +27,10 @@ const SKY_3D: SkySpecification = {
   "fog-ground-blend": 0.5,
   "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 8, 1, 14, 0.3],
 };
+
+function bottomPadding(bottom: number) {
+  return { top: 0, bottom, left: 0, right: 0 };
+}
 
 const EMPTY_STYLE: StyleSpecification = {
   version: 8,
@@ -66,11 +71,13 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
           : native.getZoom();
 
       // MapLibre mesura `duration` en mil·lisegons (Leaflet, en segons): amb 1.2
-      // feia un salt instantani en comptes del vol.
+      // feia un salt instantani en comptes del vol. Amb `padding` el punt és el
+      // centre real del mapa; `offset` el desplaçava quan el relleu canviava
+      // l'elevació del centre en carregar-se les tessel·les DEM.
       native.flyTo({
         center: [focus.position.lon, focus.position.lat],
         zoom,
-        offset: focus.insetBottom ? [0, -Math.round(focus.insetBottom / 2)] : [0, 0],
+        padding: bottomPadding(focus.insetBottom ?? 0),
         animate: true,
         duration: 1200,
       });
@@ -85,8 +92,22 @@ function useFocus(map: ReturnType<typeof useMap>["current"], focus?: MapFocus | 
       native.once("load", apply);
     }
 
+    // El padding només té sentit mentre el full tapa el mapa. En tancar-se es
+    // retira mantenint el centre visual actual a la meitat de la pantalla.
+    let stopWatchingSheet: (() => void) | undefined;
+    if (focus.kind === "point" && (focus.insetBottom ?? 0) > 0) {
+      stopWatchingSheet = onBottomSheetClosed(() => {
+        const container = native.getContainer();
+        native.jumpTo({
+          center: native.unproject([container.clientWidth / 2, container.clientHeight / 2]),
+          padding: bottomPadding(0),
+        });
+      });
+    }
+
     return () => {
       native.off("load", apply);
+      stopWatchingSheet?.();
     };
   }, [map, focus]);
 }
