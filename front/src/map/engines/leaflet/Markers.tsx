@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import type L from "leaflet";
 import { Circle, Marker, Popup } from "react-leaflet";
 import type { MapMarkerSpec } from "@/map/core/types";
@@ -12,9 +12,16 @@ import { toLeafletIcon } from "./icons";
  */
 export const LeafletMarker = memo(function LeafletMarker({ spec }: { spec: MapMarkerSpec }) {
   const [markerElement, setMarkerElement] = useState<HTMLElement | null>(null);
+  const markerRef = useRef<L.Marker | null>(null);
   const attachMarker = useCallback((instance: L.Marker | null) => {
+    markerRef.current = instance;
     setMarkerElement(instance?.getElement() ?? null);
   }, []);
+  // Leaflet crea un element nou quan canvia la icona (`setIcon`): cal tornar a
+  // enllaçar-hi els oients del títol complet.
+  useEffect(() => {
+    setMarkerElement(markerRef.current?.getElement() ?? null);
+  }, [spec.icon, spec.selected]);
   useMarkerTitleReveal(markerElement);
   const position: [number, number] = [spec.position.lat, spec.position.lon];
   const circleCenter: [number, number] = spec.circle?.center

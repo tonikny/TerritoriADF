@@ -531,6 +531,7 @@ html:fullscreen body {
 .leaflet-marker-icon:hover .marker-titol--hover,
 .leaflet-marker-icon:focus-visible .marker-titol--hover,
 .maplibregl-marker:hover .marker-titol--hover,
+.maplibregl-marker:focus-visible .marker-titol--hover,
 .marker-titol-open .marker-titol--hover {
   visibility: visible;
 }
@@ -539,7 +540,8 @@ html:fullscreen body {
    queda per sota dels popups (40) i dels controls de la UI (990). */
 .leaflet-marker-icon:hover,
 .leaflet-marker-icon:focus-visible,
-.maplibregl-marker:hover {
+.maplibregl-marker:hover,
+.maplibregl-marker:focus-visible {
   z-index: 35 !important;
 }
 

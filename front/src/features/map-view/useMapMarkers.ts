@@ -105,9 +105,11 @@ export function useMapMarkers({
   onOpenCreate: (position: LatLon) => void;
   renderTrackingPopup: (username: string, position: Position) => ReactNode;
 }): MapMarkerSpec[] {
+  const incidenciaTitolMode = titolMode(showIncidenciesTitols, zoom);
+  const puntInteresTitolMode = titolMode(showPuntsInteresTitols, zoom);
+
   return useMemo(() => {
     const markers: MapMarkerSpec[] = [];
-    const nodeMarkers: MapMarkerSpec[] = [];
 
     // Amb la mesura activa, el clic sobre un node marca el punt en lloc de
     // seleccionar-lo: el gest és el mateix que al mapa buit.
@@ -121,7 +123,7 @@ export function useMapMarkers({
       measuring ? onMeasure(pointOf(feature)) : onSelectPuntInteres(feature);
 
     if (showHidrants) {
-      nodeMarkers.push(
+      markers.push(
         ...hidrantMarkers(features, {
           selectedId: measuring ? null : selectedNodeId,
           editingId: editing ? selectedNodeId : null,
@@ -134,12 +136,12 @@ export function useMapMarkers({
     }
 
     if (showIncidencies) {
-      nodeMarkers.push(
+      markers.push(
         ...incidenciaMarkers(incidenciaFeatures, {
           selectedId: measuring ? null : selectedIncidenciaId,
           editingId: editing ? selectedIncidenciaId : null,
           draftPosition: incidenciaDraftPosition,
-          titolMode: titolMode(showIncidenciesTitols, zoom),
+          titolMode: incidenciaTitolMode,
           onSelect: selectIncidencia,
           onDrag: (_feature, position) => onDragIncidencia(position),
         }),
@@ -147,19 +149,17 @@ export function useMapMarkers({
     }
 
     if (showPuntsInteres) {
-      nodeMarkers.push(
+      markers.push(
         ...puntInteresMarkers(puntInteresFeatures, {
           selectedId: measuring ? null : selectedPuntInteresId,
           editingId: editing ? selectedPuntInteresId : null,
           draftPosition: puntInteresDraftPosition,
-          titolMode: titolMode(showPuntsInteresTitols, zoom),
+          titolMode: puntInteresTitolMode,
           onSelect: selectPuntInteres,
           onDrag: (_feature, position) => onDragPuntInteres(position),
         }),
       );
     }
-
-    markers.push(...nodeMarkers);
 
     if (showTracking) {
       markers.push(...trackingMarkers(positions, renderTrackingPopup));
@@ -213,12 +213,11 @@ export function useMapMarkers({
     selectedIncidenciaId,
     selectedNodeId,
     selectedPuntInteresId,
+    incidenciaTitolMode,
+    puntInteresTitolMode,
     showHidrants,
     showIncidencies,
-    showIncidenciesTitols,
     showPuntsInteres,
-    showPuntsInteresTitols,
     showTracking,
-    zoom,
   ]);
 }
