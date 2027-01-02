@@ -3,8 +3,15 @@ import turfCircle from "@turf/circle";
 import { Layer, Marker, Popup, Source } from "@vis.gl/react-maplibre";
 import type { Marker as MaplibreMarkerInstance, Popup as MaplibrePopupInstance } from "maplibre-gl";
 import type { MapMarkerSpec, MarkerIcon } from "@/map/core/types";
-import { ringHtml, ringOffset } from "@/map/shared/markerRing";
+import { ringOffset } from "@/map/shared/markerRing";
 import { useMarkerTitleReveal } from "@/map/shared/useMarkerTitleReveal";
+
+function MarkerRing({ className, anchor }: { className: string; anchor: [number, number] }) {
+  const [left, top] = ringOffset(anchor);
+  return (
+    <div className={className} style={{ position: "absolute", left, top, pointerEvents: "none" }} />
+  );
+}
 
 function MarkerContent({
   icon,
@@ -14,7 +21,6 @@ function MarkerContent({
   ringClassName?: string | undefined;
 }) {
   if (icon.kind === "image") {
-    const [ringLeft, ringTop] = ringOffset(icon.anchor);
     return (
       <span
         style={{
@@ -52,22 +58,11 @@ function MarkerContent({
             pointerEvents: "none",
           }}
         />
-        {ringClassName && (
-          <div
-            className={ringClassName}
-            style={{
-              position: "absolute",
-              left: ringLeft,
-              top: ringTop,
-              pointerEvents: "none",
-            }}
-          />
-        )}
+        {ringClassName && <MarkerRing className={ringClassName} anchor={icon.anchor} />}
       </span>
     );
   }
 
-  const ring = ringClassName ? ringHtml(ringClassName, icon.anchor) : "";
   return (
     <div
       className={icon.className ?? ""}
@@ -77,8 +72,14 @@ function MarkerContent({
         height: icon.size[1],
         pointerEvents: "none",
       }}
-      dangerouslySetInnerHTML={{ __html: `${icon.html}${ring}` }}
-    />
+    >
+      {/* Node estable: l'anell és un germà i en seleccionar no substituïm el DOM clicat. */}
+      <div
+        style={{ position: "absolute", inset: 0 }}
+        dangerouslySetInnerHTML={{ __html: icon.html }}
+      />
+      {ringClassName && <MarkerRing className={ringClassName} anchor={icon.anchor} />}
+    </div>
   );
 }
 

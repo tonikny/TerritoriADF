@@ -111,7 +111,21 @@ describe("MaplibreMarker", () => {
     const { container } = render(<MaplibreMarker spec={spec({ icon: ICON_HTML })} />);
 
     const html = container.querySelector(".marker-gi");
-    expect(html?.innerHTML).toBe("<b>GI</b>");
+    expect(html?.querySelector("b")?.textContent).toBe("GI");
+  });
+
+  it("en seleccionar una icona HTML el contingut clicat no es substitueix", () => {
+    const { container, rerender } = render(<MaplibreMarker spec={spec({ icon: ICON_HTML })} />);
+    const content = container.querySelector(".marker-gi b");
+
+    rerender(
+      <MaplibreMarker
+        spec={spec({ icon: ICON_HTML, selected: true, ringClassName: "ring-selected" })}
+      />,
+    );
+
+    expect(container.querySelector(".marker-gi b")).toBe(content);
+    expect(container.querySelector(".ring-selected")).toBeTruthy();
   });
 
   it("desplaça el marcador perquè l'àncora quedi al punt", () => {
